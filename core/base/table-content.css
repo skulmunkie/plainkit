@@ -27,6 +27,10 @@ pk-table {
     & [data-tone="warning"] { --pk-table-tone: var(--color-warning); }
     & [data-tone="positive"] { --pk-table-tone: var(--color-positive); }
     & [data-tone="critical"] { --pk-table-tone: var(--color-critical); }
+    /* sticky-column reaches the authored first column (the element's own rule cannot reach light DOM); a toned row keeps its tint over the panel. */
+    &[sticky-column] :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--color-panel); }
+    &[sticky-column][sticky-header] thead th:first-child { z-index: calc(var(--z-sticky) + 1); }
+    &[sticky-column] :is(tr[data-tone], tbody[data-tone] > tr) > td:first-child { background: color-mix(in srgb, var(--pk-table-tone, var(--color-accent)) 10%, var(--color-panel)); }
 }
 
 /* A data table: tighter cells, a per-column filter row, and the toolbar and pager chrome. */
@@ -43,6 +47,12 @@ pk-table.dg-body {
     /* a form control in a raw table cell asks for its own intrinsic width (about 12rem), so a table of name, amount and action overflowed 375px and the last column scrolled out of view (#1698):
        on a phone the control fills its cell and the column keeps an 8rem floor (a 44px touch target inside the cell padding and the box padding). */
     pk-table:not(.dg-body) td:has(> :is(pk-input, pk-select, pk-textarea)) { min-inline-size: 8rem; & > :is(pk-input, pk-select, pk-textarea) { inline-size: 100%; contain: inline-size; } }
+
+    /* authored cells: data-hide-phone drops the column (mark the th and every td, as the data-driven table does); data-phone-stack on a tbody or a tr stacks each row's cells in source order, one per line and the header row goes visually hidden (put it on every tbody of the table; a rowspan is ignored once the row is a flex box, so a middle cell stacks where it sits in the source) */
+    pk-table [data-hide-phone] { display: none; }
+    pk-table table:has(:is(tbody[data-phone-stack], tr[data-phone-stack])) { display: block; & thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+    pk-table :is(tbody[data-phone-stack], tbody:has(> tr[data-phone-stack])) { display: block; }
+    pk-table :is(tbody[data-phone-stack] > tr, tr[data-phone-stack]) { display: flex; flex-wrap: wrap; & > :is(th, td) { flex: 1 1 100%; min-inline-size: 0; border-block-end: 0; } & > :not(:first-child) { border-block-start: 0; } & > :last-child { border-block-end: 1px solid var(--color-border); } }
 
     /* a table grid: rows scroll in a bounded frame, the header and the identity column stay put */
     pk-table.dg-body {
