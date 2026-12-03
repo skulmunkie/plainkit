@@ -79,6 +79,27 @@ export const dataDisplayCases = [
         t.ok(phone.inpW >= 44 && phone.inpH >= 44, `the amount input keeps the touch target (${phone.inpW}x${phone.inpH}px)`);
         const wide = await at(1200); t.ok(wide.inpW > 100, `on a wide screen the input keeps its usual width (${wide.inpW}px)`);
     }],
+    ['pk-table raw mode (#2151), 375px: data-hide-phone drops the column, sticky-column pins the first cell, data-phone-stack puts each cell on separate lines; at 1200px all columns show side by side', async t => {
+        const { sampleDoc } = await import('../../site/gallery/frame.js');
+        const html = '<pk-table label="Compare" sticky-column><table><thead><tr><th>Item</th><th data-hide-phone>Note</th><th>Left</th><th>Match</th><th>Right</th></tr></thead><tbody data-phone-stack><tr><td>Alpha</td><td data-hide-phone>First</td><td>1.00</td><td rowspan="2">Group 1</td><td>1.00</td></tr><tr><td>Beta</td><td data-hide-phone>Second</td><td>2.00</td><td>2.10</td></tr></tbody></table></pk-table>';
+        const at = async width => {
+            const host = t.stage(''), f = document.createElement('iframe');
+            f.title = 'sample'; f.style.width = `${width}px`; f.style.height = '400px'; f.style.border = '0';
+            const loaded = new Promise(r => f.addEventListener('load', r, { once: true })); host.append(f); f.srcdoc = sampleDoc(html); await loaded;
+            const el = await until(() => f.contentDocument.querySelector('pk-table')?.shadowRoot?.querySelector('[part="scroll"]') && f.contentDocument.querySelector('pk-table'), 'the table');
+            await new Promise(r => setTimeout(r, 300));
+            const rc = s => el.querySelector(s).getBoundingClientRect(), tds = [...el.querySelector('tbody tr').children].map(c => c.getBoundingClientRect()).filter(r => r.width > 0);
+            return { noteTh: rc('th:nth-child(2)').width, noteTd: rc('td:nth-child(2)').width, firstPos: f.contentWindow.getComputedStyle(el.querySelector('td')).position, tds, row: rc('tbody tr'), host: rc('table') };
+        };
+        const ph = await at(375);
+        t.ok(ph.noteTh === 0 && ph.noteTd === 0, `the data-hide-phone column is gone (th ${ph.noteTh}px, td ${ph.noteTd}px)`);
+        t.ok(ph.firstPos === 'sticky', `the first column is sticky (${ph.firstPos})`);
+        const tops = ph.tds.map(r => Math.round(r.top));
+        t.ok(ph.tds.length === 4 && tops.every((v, i) => i === 0 || v > tops[i - 1]), `the cells stack, one per line, in source order (tops ${tops.join(', ')})`);
+        t.ok(ph.row.width > 300 && ph.tds.every(r => Math.abs(r.width - ph.row.width) <= 1), `each stacked cell fills the row, and the row the table (${Math.round(ph.row.width)}px)`);
+        const wide = await at(1200);
+        t.ok(wide.noteTh > 0 && wide.tds.length === 5 && wide.tds[0].top === wide.tds[4].top, 'at 1200px the note column shows and the cells share one line');
+    }],
     // ---- the gallery's inline pattern views run the pattern's script inside the sample frame -------------------------------------------------
     ['gallery inline patterns: notifications, unsaved settings and onboarding respond to clicks and edits in the sample frame, at desktop and phone width, with nothing in the log', async t => {
         for (const width of [1200, 375]) {
