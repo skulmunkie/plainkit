@@ -19,7 +19,7 @@ export default Base => class extends Base {
         tr.addEventListener('click', () => { if (this.open) this.hide(); else this.show(); });
         this.part('clear').addEventListener('click', () => this.clear());
         pop.addEventListener('mousedown', e => e.preventDefault());
-        pop.addEventListener('click', e => { const o = e.target.closest('.op'); if (o && o.getAttribute('aria-disabled') !== 'true') this.pick(o); });
+        pop.addEventListener('click', e => { const o = e.target.closest('.op, .cr'); if (o && o.getAttribute('aria-disabled') !== 'true') this.pick(o); });
         this.addEventListener('focusout', e => {
             const rt = e.relatedTarget;
             if (rt && (rt === this || this.contains(rt))) return;
@@ -44,20 +44,28 @@ export default Base => class extends Base {
         this.$found = found ?? []; this.$opts = true; this.requestUpdate();
     }
     ops() { return [...this.part('popup').querySelectorAll('.op')]; }
-    live() { return this.ops().filter(o => !o.hidden && o.getAttribute('aria-disabled') !== 'true'); }
+    rows() { return [...this.part('popup').querySelectorAll('.op, .cr')]; }
+    live() { return this.rows().filter(o => !o.hidden && o.getAttribute('aria-disabled') !== 'true'); }
     ctl() { return this.mode === 'select' ? this.part('trigger') : this.part('control'); }
     chosen() { return this.ops().find(o => o.dataset.value === this.value && this.value !== ''); }
-    highlight(op) { highlightRow(this.ops(), op, this.ctl(), 'hl'); }
+    highlight(op) { highlightRow(this.rows(), op, this.ctl(), 'hl'); }
     // The one way the element opens or closes itself: it says so, so a host that mirrors `open` hears it.
     setOpen(open) { if (this.open !== open) this.emit('pk-combo-toggle', { open: this.open = open }, { cancelable: false }); }
     show() { this.$query = ''; this.setOpen(true); this.filter(); const c = this.chosen(); this.highlight(c?.hidden ? null : c); }
     hide() { this.setOpen(false); this.highlight(null); }
+    // The Add row of a creatable combobox: listed while text is typed that no option matches exactly.
+    syncCreate() {
+        const row = this.part('create'), q = String(this.$query ?? '').trim().toLowerCase(), cr = this.creatable && this.mode !== 'select' && q !== '' && !this.ops().some(o => o.textContent.trim().toLowerCase() === q);
+        row.hidden = !cr;
+        if (cr) { row.id = 'cr'; row.textContent = `${this.createLabel} \u201c${String(this.$query).trim()}\u201d`; row.setAttribute('aria-disabled', String(this.busy)); row.setAttribute('aria-busy', String(this.busy)); }
+        return cr;
+    }
     filter() {
         const ops = this.ops();
-        if (this.filtering === 'off' || typeof this.search === 'function') { this.part('empty').hidden = ops.length > 0; this.highlight(this.live()[0] ?? null); this.float(); return; }
+        if (this.filtering === 'off' || typeof this.search === 'function') { this.part('empty').hidden = ops.length > 0 || this.syncCreate(); this.highlight(this.live()[0] ?? null); this.float(); return; }
         const match = this.mode === 'select' ? ops.map(() => true) : filterOptions(ops.map(o => o.textContent), this.$query);
         ops.forEach((o, i) => { o.hidden = !match[i]; });
-        this.part('empty').hidden = match.some(Boolean);
+        this.part('empty').hidden = match.some(Boolean) || this.syncCreate();
         this.highlight(this.live()[0] ?? null); this.float();
     }
     // The list is position:fixed and placed from the box, so no overflow-hidden card, form or table cell can clip it.
@@ -70,6 +78,7 @@ export default Base => class extends Base {
         this.$au ??= autoUpdate(box, pop, o);
     }
     pick(op) {
+        if (op.classList.contains('cr')) { if (!this.busy) { this.hide(); this.emit('pk-combo-create', { query: String(this.$query).trim() }); } return; }
         this.$typing = false; this.value = op.dataset.value;
         this.hide(); this.ctl().focus();
         this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
@@ -114,13 +123,14 @@ export default Base => class extends Base {
                 if (c.disabled) el.setAttribute('aria-disabled', 'true');
                 pop.append(el);
             });
-            pop.append(this.part('empty'));
+            pop.append(this.part('empty')); pop.append(this.part('create'));
             if (this.open && this.$query && this.mode !== 'select') this.filter();
             else if (this.open) { // options replaced while open (an async search): keep the highlight on a live option
-                const live = this.live(); this.part('empty').hidden = this.ops().length > 0 || this.mode === 'select';
+                const live = this.live(); this.part('empty').hidden = this.ops().length > 0 || this.mode === 'select' || this.syncCreate();
                 this.highlight(live.find(o => o.dataset.value === prev) ?? live[0] ?? null);
             }
         }
+        if (this.open) this.syncCreate();
         const chosen = this.chosen();
         for (const o of this.ops()) o.setAttribute('aria-selected', String(o === chosen));
         if (this.mode === 'select') { tr.textContent = chosen ? chosen.textContent : ''; tr.dataset.placeholder = this.placeholder; }

@@ -16,3 +16,12 @@ test('the option build does not query the shadow root once per option', async ()
     assert.ok(body.length > 50, 'found the option loop');
     assert.doesNotMatch(body, /this\.part\(|querySelector/, 'no lookup inside the per-option loop');
 });
+
+test('creatable: the create row, its event and the row-aware helpers exist in the element source', async () => {
+    const { readFileSync } = await import('node:fs');
+    const js = readFileSync(new URL('./combobox.js', import.meta.url), 'utf8'), meta = JSON.parse(readFileSync(new URL('./combobox.meta.json', import.meta.url), 'utf8'));
+    for (const n of ['creatable', 'createLabel', 'busy']) assert.ok(meta.props.some(p => p.name === n), n);
+    assert.ok(meta.events.some(e => e.name === 'pk-combo-create'));
+    assert.match(js, /emit\('pk-combo-create', \{ query/);
+    assert.doesNotMatch(js.slice(js.indexOf('pick(op) {'), js.indexOf('// The clear button')), /this\.value = [^;]*query/i, 'creating never sets the value');
+});

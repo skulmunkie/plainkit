@@ -283,6 +283,19 @@ export const formCases = [
         press(tr, 'm'); await t.settle(); t.eq(sel.value, 'e', 'a letter on the closed trigger picks the match');
     }],
 
+    ['combobox creatable: an Add row shows only for text no option matches, keyboard and click raise pk-combo-create without setting value, busy blocks it (#2150)', async t => {
+        const host = t.stage('<pk-combobox creatable label="Supplier" value="1"><option value="1">Acme</option><option value="2">Birch</option></pk-combobox><pk-combobox label="Plain"><option value="1">Acme</option></pk-combobox>'); await t.load(host); await t.settle();
+        const [ac, plain] = host.querySelectorAll('pk-combobox'), inp = ac.part('control'), row = ac.part('create'), got = [];
+        ac.addEventListener('pk-combo-create', e => got.push(e.detail.query));
+        await type(t, inp, 'acme'); t.ok(row.hidden, 'an exact match (any case) lists no Add row');
+        await type(t, inp, 'Cedar'); t.ok(!row.hidden, 'unmatched text lists it'); t.eq(row.textContent, 'Add “Cedar”'); t.eq(row.getAttribute('aria-roledescription'), 'action'); t.ok(ac.part('empty').hidden, 'the empty message gives way');
+        t.eq(inp.getAttribute('aria-activedescendant'), row.id, 'it is the highlighted row'); t.ok(row.getBoundingClientRect().height > 0 && row.getBoundingClientRect().bottom <= ac.part('popup').getBoundingClientRect().bottom + 1, 'it sits inside the list');
+        press(inp, 'Enter'); await t.settle(); t.eq(got.join('|'), 'Cedar'); t.eq(ac.value, '1', 'value is untouched'); t.ok(!ac.open);
+        await type(t, inp, 'Ce'); t.ok(!row.hidden); ac.setAttribute('create-label', 'New'); ac.busy = true; await t.settle(); t.eq(row.getAttribute('aria-busy'), 'true'); t.eq(row.textContent, 'New “Ce”');
+        row.click(); await t.settle(); t.eq(got.length, 1, 'a busy row cannot be chosen'); ac.busy = false; await t.settle();
+        row.click(); await t.settle(); t.eq(got.join('|'), 'Cedar|Ce', 'a click raises it');
+        await type(t, plain.part('control'), 'zzz'); t.ok(plain.part('create').hidden, 'absent without creatable');
+    }],
     ['combobox clearable: a clear button shows only while a value is chosen, sits inside the box, and an empty commit raises change and pk-combo-select (#1687)', async t => {
         const host = t.stage('<form><pk-combobox clearable name="v" label="Variant" value="2"><option value="1">Widget A</option><option value="2">Gadget</option></pk-combobox><pk-combobox name="w" label="Plain" value="2"><option value="2">Gadget</option></pk-combobox></form>'); await t.load(host); await t.settle();
         const [ac, plain] = host.querySelectorAll('pk-combobox'), clr = ac.part('clear');
