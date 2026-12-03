@@ -21,6 +21,12 @@ pk-table {
     & .dg-sortable:hover { color: var(--dg-sortable-hover-fg); }
     & .dg-select-cell { inline-size: 2.25rem; text-align: center; padding-inline: var(--space-2); }
     & :is(tfoot th, tfoot td) { font-weight: 600; }
+    /* Grouped rows: each authored tbody is a group, ruled off from the one before. A tr (or a whole tbody) with data-tone is tinted with a leading rule, as in the data-driven table; --pk-table-tone is the hook. */
+    & tbody + tbody > tr:first-child > :is(th, td) { border-block-start: 2px solid var(--color-muted); }
+    & :is(tr[data-tone], tbody[data-tone] > tr) { background: color-mix(in srgb, var(--pk-table-tone, var(--color-accent)) 10%, transparent); & > :first-child { box-shadow: inset 3px 0 0 var(--pk-table-tone, var(--color-accent)); } }
+    & [data-tone="warning"] { --pk-table-tone: var(--color-warning); }
+    & [data-tone="positive"] { --pk-table-tone: var(--color-positive); }
+    & [data-tone="critical"] { --pk-table-tone: var(--color-critical); }
 }
 
 /* A data table: tighter cells, a per-column filter row, and the toolbar and pager chrome. */

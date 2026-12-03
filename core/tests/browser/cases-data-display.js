@@ -38,6 +38,20 @@ async function inlineGallery(t, id, width) {
 }
 
 export const dataDisplayCases = [
+    ['pk-table raw mode (#2151): a second tbody is ruled off from the first, and data-tone on a tr or a tbody tints it with a leading rule on the first cell', async t => {
+        const el = await t.mount('<pk-table label="G"><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody data-tone="warning"><tr><td>a1</td><td>b1</td></tr><tr><td>a2</td><td>b2</td></tr></tbody><tbody><tr data-tone="critical"><td>a3</td><td>b3</td></tr><tr><td>a4</td><td>b4</td></tr></tbody></table></pk-table>');
+        await t.settle();
+        const cs = (sel, p) => getComputedStyle(el.querySelector(sel)).getPropertyValue(p), clear = v => !v || v === 'rgba(0, 0, 0, 0)' || v === 'transparent';
+        const sep = el.querySelector('tbody + tbody td'), plain = el.querySelector('tbody td');
+        t.ok(parseFloat(getComputedStyle(sep).borderTopWidth) >= 2, `the first row of the second group has a 2px rule, got ${getComputedStyle(sep).borderTopWidth}`);
+        t.ok(parseFloat(getComputedStyle(plain).borderTopWidth) < 2, 'the first group has no group rule');
+        t.ok(!clear(cs('tbody[data-tone] tr', 'background-color')) && !clear(cs('tbody[data-tone] tr:last-child', 'background-color')), 'every row of a toned tbody is tinted');
+        t.ok(!clear(cs('tr[data-tone="critical"]', 'background-color')), 'a toned tr is tinted');
+        t.ok(clear(cs('tbody:not([data-tone]) tr:last-child', 'background-color')), 'an untoned row is not tinted');
+        t.ok(cs('tbody[data-tone] td', 'box-shadow') !== 'none' && cs('tbody[data-tone] tr:last-child td:first-child', 'box-shadow') !== 'none', 'the first cell of each toned row draws the leading rule');
+        t.ok(cs('tbody[data-tone] td:last-child', 'box-shadow') === 'none', 'only the first cell draws it');
+        t.ok(cs('tbody[data-tone] td', 'box-shadow') !== cs('tr[data-tone="critical"] td', 'box-shadow'), 'warning and critical rules differ in colour');
+    }],
     ['pk-table raw mode (#1698): width=fit shrinks a column to its content, width=sm|md|lg set 6, 10 and 16rem, with no class', async t => {
         const el = await t.mount('<pk-table label="W"><table><thead><tr><th>Name</th><th width="sm">S</th><th width="md">M</th><th width="lg">L</th><th width="fit">F</th></tr></thead><tbody><tr><td>A long name that wants the room</td><td>1</td><td>2</td><td>3</td><td><button>Remove</button></td></tr></tbody></table></pk-table>');
         await t.settle();
