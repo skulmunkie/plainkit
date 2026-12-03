@@ -34,6 +34,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install build dependencies (esbuild)
+        run: npm ci
+
       - name: Bootstrap (generate everything)
         run: node scripts/bootstrap.mjs --quiet
 
