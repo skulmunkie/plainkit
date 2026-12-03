@@ -3,6 +3,8 @@
 const px = v => parseFloat(v);
 const size = (el, w, h = 20) => { el.style.inlineSize = `${w}px`; el.style.blockSize = `${h}px`; };
 const token = (el, name) => { const p = document.createElement('div'); p.style.inlineSize = `var(${name})`; el.append(p); const v = getComputedStyle(p).inlineSize; p.remove(); return v; };
+// Newer Chrome serializes the computed values flex-start and flex-end as flow-start and flow-end (same values, different spelling): compare the normalized spelling.
+const flexSide = v => v.replace(/^flow-(start|end)$/, 'flex-$1');
 const rem = n => n * px(getComputedStyle(document.documentElement).fontSize);
 // The stage host is a plain block: give it a width, mount the layout inside, size the children.
 async function layout(t, tag, attrs, count, width, childWidth) {
@@ -45,8 +47,8 @@ export const layoutCases = [
             el.gap = g; await t.settle();
             t.eq(px(getComputedStyle(el).columnGap), tok ? px(token(el, tok)) : 0, `gap ${g}`);
         }
-        for (const [a, css] of [['start', 'flex-start'], ['center', 'center'], ['end', 'flex-end'], ['stretch', 'stretch']]) { el.align = a; await t.settle(); t.eq(getComputedStyle(el).alignItems, css, `align ${a}`); }
-        for (const [j, css] of [['start', 'flex-start'], ['center', 'center'], ['end', 'flex-end'], ['between', 'space-between']]) { el.justify = j; await t.settle(); t.eq(getComputedStyle(el).justifyContent, css, `justify ${j}`); }
+        for (const [a, css] of [['start', 'flex-start'], ['center', 'center'], ['end', 'flex-end'], ['stretch', 'stretch']]) { el.align = a; await t.settle(); t.eq(flexSide(getComputedStyle(el).alignItems), css, `align ${a}`); }
+        for (const [j, css] of [['start', 'flex-start'], ['center', 'center'], ['end', 'flex-end'], ['between', 'space-between']]) { el.justify = j; await t.settle(); t.eq(flexSide(getComputedStyle(el).justifyContent), css, `justify ${j}`); }
         el.direction = 'vertical'; await t.settle();
         t.eq(getComputedStyle(el).flexDirection, 'column'); t.eq(getComputedStyle(el).flexWrap, 'nowrap');
         el.setAttribute('direction', 'bogus'); t.eq(el.direction, 'horizontal', 'an unknown direction falls back');
@@ -77,7 +79,7 @@ export const layoutCases = [
         t.eq(Math.round(a.width), 300, 'stretch fills the width');
         for (const [g, tok] of [['xs', '--space-1'], ['sm', '--space-2'], ['lg', '--space-6'], ['xl', '--space-8']]) { el.gap = g; await t.settle(); t.eq(px(getComputedStyle(el).rowGap), px(token(el, tok)), `gap ${g}`); }
         el.gap = 'none'; el.align = 'start'; await t.settle();
-        t.eq(px(getComputedStyle(el).rowGap), 0); t.eq(getComputedStyle(el).alignItems, 'flex-start');
+        t.eq(px(getComputedStyle(el).rowGap), 0); t.eq(flexSide(getComputedStyle(el).alignItems), 'flex-start');
         for (const c of el.children) size(c, 50); await t.settle();
         t.eq(Math.round(el.firstElementChild.getBoundingClientRect().width), 50, 'start sizes to content width');
     }],
