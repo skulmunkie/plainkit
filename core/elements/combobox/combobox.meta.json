@@ -109,6 +109,28 @@
       "description": "Milliseconds to wait after typing before pk-combo-query fires, with the latest text only; 0 fires on every keystroke. The client filter is not delayed. For a host that fetches options from the query."
     },
     {
+      "name": "creatable",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Autocomplete: when the typed text matches no option exactly, a last row 'Add \u201c{query}\u201d' is listed. Choosing it (click, or arrows and Enter) raises pk-combo-create with the query; it does not set value. The host creates the item, adds its option and sets value."
+    },
+    {
+      "name": "createLabel",
+      "attr": "create-label",
+      "type": "string",
+      "default": "Add",
+      "reflect": true,
+      "description": "The word before the quoted query on the create row (creatable)."
+    },
+    {
+      "name": "busy",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "The host is creating the item: the create row shows aria-busy and cannot be chosen again until the host clears it."
+    },
+    {
       "name": "open",
       "type": "boolean",
       "default": false,
@@ -156,6 +178,14 @@
       "description": "The user typed: the text so far, so a host can fetch more options (with filtering=\"off\" it also replaces the client filter)."
     },
     {
+      "name": "pk-combo-create",
+      "detail": "{ query: string }",
+      "detailProps": {
+        "query": "string"
+      },
+      "description": "The create row of a creatable combobox was chosen: the text typed. value is unchanged; the host creates the item, adds the option and sets value."
+    },
+    {
       "name": "pk-combo-toggle",
       "detail": {
         "open": "bool"
@@ -195,6 +225,10 @@
     {
       "name": "option",
       "description": "One option (dynamic)."
+    },
+    {
+      "name": "create",
+      "description": "The Add row (creatable)."
     }
   ],
   "cssProperties": [
@@ -228,7 +262,7 @@
       "description": "Focuses the control."
     }
   ],
-  "a11y": "ARIA 1.2 combobox: role=combobox, aria-expanded, aria-controls and aria-activedescendant (focus stays on the input or button); Arrow keys open and move, Home and End jump (select mode), Enter picks, Escape closes, Tab closes, letters jump in select mode. The chosen option carries aria-selected and a check mark. Options are 44px tall on a phone; the list opens upward when there is no room below.",
+  "a11y": "ARIA 1.2 combobox: role=combobox, aria-expanded, aria-controls and aria-activedescendant (focus stays on the input or button); Arrow keys open and move, Home and End jump (select mode), Enter picks, Escape closes (a creatable combobox's Add row is an option with role description action), Tab closes, letters jump in select mode. The chosen option carries aria-selected and a check mark. Options are 44px tall on a phone; the list opens upward when there is no room below.",
   "examples": [
     {
       "title": "Autocomplete",
@@ -237,6 +271,10 @@
     {
       "title": "Clearable",
       "html": "<pk-combobox clearable label=\"Variant\" placeholder=\"Type to search\" value=\"AC-1002\"><option value=\"AC-1001\">AC-1001 - Widget 1</option><option value=\"AC-1002\">AC-1002 - Widget 2</option></pk-combobox>"
+    },
+    {
+      "title": "Creatable",
+      "html": "<pk-combobox creatable label=\"Supplier\" placeholder=\"Type a supplier\"><option value=\"1\">Acme Supply</option><option value=\"2\">Birch Wholesale</option></pk-combobox>"
     },
     {
       "title": "Custom select",

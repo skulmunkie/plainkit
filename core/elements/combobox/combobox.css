@@ -30,5 +30,9 @@ input, textarea, select { flex: 1; align-self: stretch; min-width: 0; padding: v
 .op:hover, .op.hl { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-flyout)); }
 .op[aria-selected="true"] { font-weight: 600; }
 .op[aria-selected="true"]::after { content: "\2713"; float: right; margin-inline-start: var(--space-3); }
+.cr { padding: var(--space-2) var(--space-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-weight: 600; }
+.cr[hidden] { display: none; }
+.cr:hover, .cr.hl { background: color-mix(in srgb, var(--color-accent) 22%, var(--color-flyout)); }
+.cr[aria-busy="true"] { opacity: 0.5; cursor: progress; }
 .op[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
-@media (--phone) { .op { min-height: var(--touch-target); display: flex; align-items: center; } }
+@media (--phone) { .cr { min-height: var(--touch-target); display: flex; align-items: center; } .op { min-height: var(--touch-target); display: flex; align-items: center; } }
