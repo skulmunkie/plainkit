@@ -36,6 +36,18 @@ public sealed class PkTableRawModeTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public void BodyContent_renders_the_authored_tbody_groups_without_a_wrapping_tbody()
+    {
+        var cut = Render<PkTable<object>>(p => p
+            .Add(x => x.HeadContent, (RenderFragment)(b => b.AddMarkupContent(0, "<tr><th>Number</th></tr>")))
+            .Add(x => x.BodyContent, (RenderFragment)(b => b.AddMarkupContent(0, "<tbody data-tone=\"warning\"><tr><td>A</td></tr></tbody><tbody><tr><td>B</td></tr></tbody>"))));
+        var raw = cut.Find("table");
+        Assert.Equal(2, raw.QuerySelectorAll("tbody").Length);
+        Assert.Equal("warning", raw.QuerySelector("tbody")!.GetAttribute("data-tone"));
+        Assert.Null(raw.QuerySelector("tbody tbody"));
+    }
+
+    [Fact]
     public void HeadContent_and_FootContent_are_optional_thead_and_tfoot_are_left_out_when_unset()
     {
         var cut = Render<PkTable<object>>(p => p.Add(x => x.ChildContent, (RenderFragment)(b => b.AddMarkupContent(0, "<tr><td>x</td></tr>"))));

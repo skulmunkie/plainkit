@@ -292,7 +292,7 @@
       "type": "RenderFragment",
       "note": "Data-driven: a footer or summary row (one cell spanning every column; a trailing card on a phone). Raw mode (ChildContent set) renders it as the tfoot of the authored table instead.",
       "slotTag": "div",
-      "when": "ChildContent is null",
+      "when": "ChildContent is null && BodyContent is null",
       "doc": "The tfoot (not FooterContent, the slot below the table). Raw mode: the tfoot rows. Data-driven: a footer or summary row, one cell spanning every column (a trailing card on a phone)."
     },
     {
@@ -314,6 +314,12 @@
       "map": "param",
       "type": "RenderFragment?",
       "doc": "Raw mode: the table's tbody rows (typically a @foreach over your own collection). Set, the table is not data-driven: Columns and Items are ignored, and use TItem=\"object\"."
+    },
+    {
+      "name": "BodyContent",
+      "map": "param",
+      "type": "RenderFragment?",
+      "doc": "Raw mode, grouped rows: the whole set of tbody elements, each one a group (<tbody>...</tbody><tbody>...</tbody>), used instead of ChildContent when a group must be its own tbody. Set, the table is raw: Columns and Items are ignored, and use TItem=\"object\"."
     },
     {
       "name": "HeadContent",
