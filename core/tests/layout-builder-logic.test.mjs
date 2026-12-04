@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRegistry, emptyDoc, insertNode, moveNode, validateDoc, errorsOf, findNode, flatten } from '../js/layout-model.js';
-import { paletteGroups, seedSpec, insertionCandidates, moveTarget, nextSelection, selectionAfterRemove, fieldsFor, propFromControl, nodeLabel, nativeMeta, dropZone, dropIndex, moveZones, isContainer, NATIVE_GROUP } from '../js/layout-builder-logic.js';
+import { paletteGroups, seedSpec, insertionCandidates, moveTarget, nextSelection, selectionAfterRemove, fieldsFor, propFromControl, nodeLabel, nativeMeta, dropZone, dropIndex, moveZones, isContainer, kindOf, needsReplace, replaceRoot, NATIVE_GROUP } from '../js/layout-builder-logic.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const api = JSON.parse(fs.readFileSync(path.join(root, 'dist', 'elements', 'api.json'), 'utf8'));
@@ -194,4 +194,48 @@ test('nesting: move zones list the page and each container slot, none inside the
     assert.equal(errorsOf(validateDoc(moved.doc, registry)).length, 0);
     assert.equal(isContainer(registry.entry('pk-button')), false);
     assert.equal(isContainer(registry.entry('pk-stack')), true);
+});
+
+// ---- kinds and placement rules (#1997 step 1)
+test('every element of the API gets exactly one kind, derived from tier and slots', () => {
+    const kinds = new Set(['frame', 'construct', 'part', 'container', 'leaf']);
+    for (const e of api) assert.ok(kinds.has(kindOf(registry.entry(e.tag))), `${e.tag}: ${kindOf(registry.entry(e.tag))}`);
+    const k = tag => kindOf(registry.entry(tag));
+    assert.deepEqual(['pk-app-frame', 'pk-app-shell'].map(k), ['frame', 'frame']);
+    assert.equal(k('pk-page-shell'), 'construct');
+    for (const e of api.filter(x => x.tier === 'page')) assert.equal(k(e.tag), 'construct', e.tag);
+    assert.equal(k('pk-page-header'), 'part');
+    assert.deepEqual(['pk-detail-layout', 'pk-canvas', 'pk-card'].map(k), ['container', 'container', 'container']);
+});
+
+test('a page root inside a container is refused with a reason, by the model, from HTML and by moveZones', () => {
+    const p = page();
+    for (const tag of ['pk-app-shell', 'pk-page-shell']) {
+        assert.throws(() => insertNode(p.doc, { parent: p.card, node: { tag } }, registry), /page root/);
+        assert.ok(errorsOf(validateDoc({ ...p.doc, seq: 99, nodes: [{ id: 'n90', tag: 'pk-card', props: {}, slots: { '': [{ id: 'n91', tag, props: {}, slots: {} }] } }] }, registry)).some(x => x.code === 'placement'));
+    }
+    const shell = insertNode(emptyDoc(), { node: { tag: 'pk-app-shell' } }, registry);
+    assert.throws(() => moveNode(shell.doc, { id: shell.id, parent: null, slot: 'x' }, registry));
+    const inCard = insertNode(p.doc, { node: { tag: 'pk-app-shell' } }, registry);
+    assert.ok(!isContainer(registry.entry('pk-app-shell')) && !isContainer(registry.entry('pk-page-header')));
+});
+
+test('a page root on a page with content replaces the root; an empty page just takes it', () => {
+    const p = page();
+    assert.ok(needsReplace(p.doc, registry, 'pk-page-shell') && !needsReplace(p.doc, registry, 'pk-card') && !needsReplace(emptyDoc(), registry, 'pk-page-shell'));
+    const r = replaceRoot(p.doc, { tag: 'pk-page-shell' }, registry);
+    assert.equal(r.doc.nodes.length, 1);
+    assert.equal(r.doc.nodes[0].tag, 'pk-page-shell');
+    assert.equal(r.removed, 1);
+    assert.deepEqual(errorsOf(validateDoc(r.doc, registry)), []);
+});
+
+test('a page header is not a free container (drops go to its parent; Move into offers its named slots) and there is one per parent', () => {
+    const p = page();
+    const h = insertNode(p.doc, { parent: p.stack, node: { tag: 'pk-page-header' } }, registry);
+    assert.throws(() => insertNode(h.doc, { parent: h.id, node: { tag: 'pk-page-shell' } }, registry), /page root/);
+    assert.ok(insertNode(h.doc, { parent: h.id, slot: 'actions', node: { tag: 'pk-button' } }, registry));
+    assert.throws(() => insertNode(h.doc, { parent: p.stack, node: { tag: 'pk-page-header' } }, registry), /already has/);
+    const zones = moveZones(h.doc, registry, p.alert).map(z => z.value);
+    assert.ok(zones.includes(`${h.id}|actions`) && !zones.includes(`${h.id}|`));
 });

@@ -55,6 +55,30 @@ export function createRegistry(api = []) {
     };
 }
 
+// What an element is for the builder's placement rules (workbench spec 2.1), derived from its tier and slots (an optional `builder: { kind }` in its meta overrides it):
+// 'frame' (app-frame group), 'construct' (page shell and the page types) and 'part' (a page header; the rule "all slots named" of the spec misfires on pk-tabs and its like, which stay leaves) are page-level; 'container' has a default slot; the rest are 'leaf'.
+// frame and construct are valid only at the top of the page; `interactive` marks a container whose gestures do not run in the inert design surface.
+export function kindOf(entry) {
+    if (!entry || entry.native) return 'native';
+    const meta = entry.meta ?? {}, own = meta.builder?.kind;
+    if (own) return own;
+    if (meta.tier === 'shell') return 'frame';
+    if (meta.tier === 'page' || entry.tag === 'pk-page-shell') return 'construct';
+    const named = entry.slots.filter(s => !s.dynamic);
+    if (entry.tag === 'pk-page-header') return 'part';
+    return named.some(s => s.name === '') ? 'container' : 'leaf';
+}
+export const isPageLevel = entry => ['frame', 'construct'].includes(kindOf(entry));
+export const isInteractive = entry => entry?.tag === 'pk-canvas' || entry?.tag === 'pk-detail-layout';
+
+/** Why `kid` may not go in slot `slot` of `parent` (the parent's current children in `siblings`), or null: page roots only at the top, a page part once per parent (its default slot holds the status chips of real pages, so it stays open to them). */
+export function placementProblem(parent, slot, kid, siblings = []) {
+    if (!parent || !kid) return null;
+    if (isPageLevel(kid)) return `<${kid.tag}> is a page root: it can only be at the top of the page, not inside <${parent.tag}>`;
+    if (kindOf(kid) === 'part' && siblings.some(s => !isText(s) && s.tag === kid.tag)) return `<${parent.tag}> already has a <${kid.tag}>`;
+    return null;
+}
+
 // The type of an attribute on an element: its own props first, then the global attributes any element takes.
 export function attrInfo(entry, name) {
     const own = entry.props.get(name);

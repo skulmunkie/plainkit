@@ -3,6 +3,10 @@
 
 import { flatten, locate, findNode, kebab, walk } from './layout-model.js';
 import { moveTarget as treeMoveTarget } from './tree-reorder.js';
+import { kindOf, isPageLevel, isInteractive } from './layout-schema.js';
+import { insertNode, removeNode } from './layout-ops.js';
+
+export { kindOf, isPageLevel, isInteractive };
 
 const isText = c => typeof c === 'string';
 
@@ -65,7 +69,7 @@ export function insertionCandidates(doc, selectedId, registry) {
 
 // A node a page can be put inside: it has a default slot and is not void or text-like (a paragraph, a button, a badge take text, not blocks).
 const TEXTISH = /^(h[1-6]|p|pre|li|dt|dd|th|td|caption|figcaption|summary|legend|label|button|a|option|pk-(button|badge|tag|link|text|heading|hint|stat|avatar|checkbox|switch|select|local-time|skip-link|menu-item|nav-item|tab|step|divider))$/;
-export const isContainer = entry => Boolean(entry && !entry.void && !entry.phrasing && !TEXTISH.test(entry.tag) && entry.slots.some(s => s.name === '' && !s.dynamic));
+export const isContainer = entry => Boolean(entry && !entry.void && !isPageLevel(entry) && kindOf(entry) !== 'part' && !entry.phrasing && !TEXTISH.test(entry.tag) && entry.slots.some(s => s.name === '' && !s.dynamic));
 
 /** The zone under the pointer, from the node it is over (null: the page): the innermost container (the node itself or the nearest ancestor), in the slot the path to
  *  the pointer runs through. `skip` (a node being moved) and everything in it is never a zone; `up` (Alt) takes the next container out. Returns { parent, slot }. */
@@ -101,11 +105,23 @@ export function moveZones(doc, registry, id) {
     const out = [{ value: '|', label: 'The page (top level)' }];
     walk(doc, n => {
         const entry = registry.entry(n.tag);
-        if (n.id === id || !isContainer(entry)) return n.id === id ? false : undefined;
-        for (const slot of entry.slots.filter(s => !s.dynamic).map(s => s.name)) out.push({ value: `${n.id}|${slot}`, label: `${nodeLabel(n)}${slot ? ` / ${slot}` : ''}` });
+        const part = entry && kindOf(entry) === 'part';
+        if (n.id === id || !(isContainer(entry) || part)) return n.id === id ? false : undefined;
+        for (const slot of entry.slots.filter(s => !s.dynamic && !(part && s.name === '')).map(s => s.name)) out.push({ value: `${n.id}|${slot}`, label: `${nodeLabel(n)}${slot ? ` / ${slot}` : ''}` });
         return undefined;
     });
     return out;
+}
+
+/** Whether adding `tag` is a replace-root: it is a page root (app frame or page construct) and the page already has content. */
+export const needsReplace = (doc, registry, tag) => isPageLevel(registry.entry(tag)) && doc.nodes.length > 0;
+
+/** The page with every top-level node replaced by the new page root `spec` (one undo step in the builder): { doc, id, removed } where removed counts the top-level nodes dropped. */
+export function replaceRoot(doc, spec, registry) {
+    const removed = doc.nodes.length;
+    let d = doc;
+    for (const n of doc.nodes) d = removeNode(d, { id: n.id }).doc;
+    return { ...insertNode(d, { node: spec }, registry), removed };
 }
 
 // A node's position for tree-reorder.js: its siblings (the slot array it sits in, or the page's own root list) and its parent's id.
