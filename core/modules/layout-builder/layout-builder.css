@@ -26,6 +26,9 @@
 
 .lb-items { display: flex; flex-direction: column; gap: var(--space-1); }
 
+/* The "page root" badge beside a page-level palette entry. */
+.lb-badge { margin-inline-start: var(--space-2); padding: 0 var(--space-1); background: var(--color-surface-alt); border-radius: var(--radius-sm); color: var(--color-muted-strong); font-size: var(--text-xs); }
+
 .lb-palette { margin-top: var(--space-3); }
 
 .lb-form h3 { margin: 0; font-size: var(--text-base); }

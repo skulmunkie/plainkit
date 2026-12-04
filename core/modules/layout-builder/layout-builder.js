@@ -235,7 +235,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         const groups = L.paletteGroups(api, state.query);
         const acc = h(doc, 'pk-accordion', {});
         groups.forEach((g, i) => {
-            const items = g.items.map(it => h(doc, 'pk-button', { 'data-tag': it.tag, size: 'mini', variant: 'ghost', block: true, title: it.summary, label: `Add ${it.title} (${it.tag})` }, it.title));
+            const items = g.items.map(it => h(doc, 'pk-button', { 'data-tag': it.tag, size: 'mini', variant: 'ghost', block: true, title: it.summary, label: `Add ${it.title} (${it.tag})` }, it.title, ...(it.badge ? [h(doc, 'span', { class: 'lb-badge' }, it.badge)] : [])));
             acc.append(h(doc, 'pk-accordion-item', { heading: `${g.group} (${g.items.length})`, open: i === 0 || state.query !== '' }, h(doc, 'div', { class: 'lb-items' }, ...items)));
         });
         paletteList.replaceChildren(groups.length ? acc : h(doc, 'p', { class: 'muted' }, 'No element matches.'));

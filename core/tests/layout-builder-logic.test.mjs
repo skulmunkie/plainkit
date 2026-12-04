@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRegistry, emptyDoc, insertNode, moveNode, validateDoc, errorsOf, findNode, flatten } from '../js/layout-model.js';
-import { paletteGroups, seedSpec, insertionCandidates, moveTarget, nextSelection, selectionAfterRemove, fieldsFor, propFromControl, nodeLabel, nativeMeta, dropZone, dropIndex, moveZones, isContainer, kindOf, needsReplace, replaceRoot, NATIVE_GROUP } from '../js/layout-builder-logic.js';
+import { paletteGroups, seedSpec, insertionCandidates, moveTarget, nextSelection, selectionAfterRemove, fieldsFor, propFromControl, nodeLabel, nativeMeta, dropZone, dropIndex, moveZones, isContainer, kindOf, needsReplace, replaceRoot, NATIVE_GROUP, NATIVE_PALETTE, PALETTE_GROUPS } from '../js/layout-builder-logic.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const api = JSON.parse(fs.readFileSync(path.join(root, 'dist', 'elements', 'api.json'), 'utf8'));
@@ -25,21 +25,34 @@ function page() {
     return { doc, stack, h2, card, p, button, alert };
 }
 
-test('the palette lists every element of the API once, grouped like the gallery, plus the native content group first', () => {
+test('the palette groups partition the API: every element once, in the fixed group order, native content first', () => {
     const groups = paletteGroups(api);
     assert.equal(groups[0].group, NATIVE_GROUP);
     const tags = groups.flatMap(g => g.items.map(i => i.tag));
     for (const e of api) assert.ok(tags.includes(e.tag), `${e.tag} is in the palette: a new element appears without a builder change`);
-    assert.equal(new Set(tags).size, tags.length);
-    assert.deepEqual(groups.slice(1).map(g => g.group), [...new Set(api.map(e => e.group))], 'the API order of groups');
+    assert.equal(new Set(tags).size, tags.length, 'no entry twice');
+    assert.equal(tags.length, api.length + NATIVE_PALETTE.length, 'none missing, none invented');
+    const order = groups.map(g => PALETTE_GROUPS.indexOf(g.group));
+    assert.ok(order.every(i => i >= 0) && order.every((v, i) => !i || v > order[i - 1]), 'known groups in the fixed order');
     for (const g of groups) assert.ok(g.items.length > 0);
+    const group = tag => groups.find(g => g.items.some(i => i.tag === tag)).group;
+    assert.equal(group('pk-page-shell'), 'Page constructs and parts');
+    assert.equal(group('pk-app-shell'), 'App frame');
+    assert.equal(group('pk-card'), 'Containers');
+    assert.equal(group('pk-input'), 'Controls');
+    assert.equal(group('pk-list-page'), 'Page constructs and parts');
+    const badge = tag => groups.flatMap(g => g.items).find(i => i.tag === tag).badge;
+    assert.equal(badge('pk-page-shell'), 'page root');
+    assert.equal(badge('pk-app-shell'), 'page root');
+    assert.equal(badge('pk-card'), undefined);
 });
 
 test('palette search matches the tag, title, summary and group, case-insensitively, and drops empty groups', () => {
     const tabs = paletteGroups(api, 'TABS').flatMap(g => g.items.map(i => i.tag));
     assert.ok(tabs.includes('pk-tabs') && tabs.includes('pk-tab'));
     assert.ok(paletteGroups(api, 'nothing-matches-this-xyz').length === 0);
-    assert.deepEqual(paletteGroups(api, 'overlays').map(g => g.group).includes('Overlays'), true);
+    assert.deepEqual(paletteGroups(api, 'overlays').map(g => g.group).includes('Navigation and overlays'), true);
+    assert.ok(paletteGroups(api, 'page').length > 1, 'a search narrows across several groups');
     assert.equal(paletteGroups(api, '  heading ')[0].items[0].tag, 'h2');
 });
 
