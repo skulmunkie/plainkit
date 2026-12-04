@@ -1,8 +1,8 @@
 // Layout model, part 5 of 5: the pure editing operations (each returns a new document) and the undo history. See js/layout-model.js.
 
-import { LIMITS, VOID, PRESERVE, CONTROL, ATTR_NAME, has, attrInfo, valueProblem, slotExists, placementProblem, isText, tidy, normalizeText, orderSlots, ModelError, problem, errorsOf } from './layout-schema.js';
-import { assignIds, locate } from './layout-tree.js';
-import { checkNode } from './layout-validate.js';
+import { LIMITS, VOID, PRESERVE, CONTROL, ATTR_NAME, has, attrInfo, valueProblem, slotExists, placementProblem, isText, tidy, normalizeText, orderSlots, ModelError, problem, errorsOf, MODEL_VERSION, MODEL_VERSION_BINDINGS, EXTRA_FIELDS } from './layout-schema.js';
+import { assignIds, locate, walk } from './layout-tree.js';
+import { checkNode, validateDoc } from './layout-validate.js';
 
 function rewrite(list, id, fn) {
     let changed = false;
@@ -140,6 +140,24 @@ export function setProp(doc, { id, name, value }, registry) {
         if (errors.length) throw new ModelError('invalid', errors[0].message, errors);
     }
     return { doc: update(doc, id, n => ({ ...n, props: next })), id };
+}
+
+/** Set or remove (null, or an empty map) a node's `name` and its `on` map (event -> actions); a field left undefined stays. The document is version 2 while any node has name, on or style. With a registry the node's own problems (event, action, target, prop, value, duplicate name) are thrown. */
+export function setBindings(doc, { id, name, on }, registry) {
+    const at = locate(doc, id);
+    if (!at) throw new ModelError('not-found', `no node has the id ${id}`, []);
+    const node = { ...at.node };
+    if (name !== undefined) { if (name === null || name === '') delete node.name; else node.name = name; }
+    if (on !== undefined) { if (on === null || !Object.keys(on).length) delete node.on; else node.on = on; }
+    const next = update(doc, id, () => node);
+    let extras = false;
+    walk(next, n => { if (EXTRA_FIELDS.some(k => n[k] !== undefined)) extras = true; });
+    const out = { ...next, version: extras ? MODEL_VERSION_BINDINGS : MODEL_VERSION };
+    if (registry) {
+        const errors = errorsOf(validateDoc(out, registry)).filter(p => p.id === id);
+        if (errors.length) throw new ModelError('invalid', errors[0].message, errors);
+    }
+    return { doc: out, id };
 }
 
 /** Replace the text of a node: its text children become one canonical string (or none when empty); element children stay. */

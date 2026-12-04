@@ -5,6 +5,7 @@
 :root {
     --_lb-canvas-h: 40rem;
     --_lb-canvas-min-h: 12rem;
+    --_lb-border-w: 1px;
 }
 
 .lb { position: relative; display: flex; flex-direction: column; gap: var(--space-2); height: var(--_lb-canvas-h); min-height: 0; min-width: 0; }
@@ -30,6 +31,14 @@
 .lb-badge { margin-inline-start: var(--space-2); padding: 0 var(--space-1); background: var(--color-surface-alt); border-radius: var(--radius-sm); color: var(--color-muted-strong); font-size: var(--text-xs); }
 
 .lb-palette { margin-top: var(--space-3); }
+
+.lb-canvas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.lb-binding { padding: var(--space-2); border: var(--_lb-border-w) solid var(--color-border); border-radius: var(--radius-sm); }
+
+.lb-bind-problem { margin: 0; color: var(--chip-danger-fg); font-size: var(--text-sm); }
+
+.lb-bind-problem[hidden] { display: none; }
 
 .lb-form h3 { margin: 0; font-size: var(--text-base); }
 

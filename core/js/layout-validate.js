@@ -18,7 +18,7 @@ export function validateDoc(doc, registry) {
 }
 
 // Version 2 fields (name, on, style). A hostile map is refused with problems and never reaches the runner or a stylesheet.
-const NATIVE_EVENTS = ['click', 'input', 'change', 'focus', 'blur'];
+export const NATIVE_EVENTS = ['click', 'input', 'change', 'focus', 'blur'];
 function checkBindings(doc, registry, problems) {
     const nodes = [], names = new Map();
     const visit = (list, path) => list.forEach((n, i) => {
