@@ -54,6 +54,11 @@
       "description": "Shown when there is no panel."
     },
     {
+      "name": "<panel id>:actions",
+      "description": "Header buttons of one panel (slot=\"<panel id>:actions\"), drawn in its group's header before Maximize; a tab group shows the shown panel's.",
+      "dynamic": true
+    },
+    {
       "name": "toolbar-start",
       "description": "The start of the toolbar (part toolbar), before the dock's own Panels menu: a place for a host app's own top-level menus (File, Edit, View...). The dock draws none of this; it only gives it a stable spot next to its own controls. The toolbar shows whenever this slot holds something or a panel is closed, and collapses away when both are empty."
     }
@@ -175,6 +180,14 @@
     {
       "name": "collapsePanel(id)",
       "description": "Collapses a panel that is alone in its group, as its header toggle does (reason collapse; at a screen edge it becomes a rail button). Nothing for a tab group or data-collapsible=\"false\"."
+    },
+    {
+      "name": "maximizePanel(id)",
+      "description": "The group that holds the panel fills the dock region until restorePanel(); view state, no pk-layout-change."
+    },
+    {
+      "name": "restorePanel()",
+      "description": "Restores the maximized group (the Maximize button toggles it)."
     },
     {
       "name": "raisePanel(id)",

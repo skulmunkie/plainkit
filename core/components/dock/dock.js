@@ -64,7 +64,8 @@ export default Base => {
             this.part('toolbar').addEventListener('pk-select', e => this.onMove(e));
             // The flyout (part=flyout) is a sibling of root, not a descendant, so its own Expand button (issue #636) needs the same listener too.
             const toggle = e => this.onToggle(e);
-            root.addEventListener('click', toggle);
+            // a group's maximise button (issue #2159, loaded on first use), else the collapse toggle and rail button
+            root.addEventListener('click', e => { const b = e.target.closest?.('[data-maximize]'); if (b) this.lazyMax().then(m => m.toggle(this, b.getAttribute('data-maximize'))); else toggle(e); });
             this.part('flyout').addEventListener('click', toggle);
             this.part('flyout').addEventListener('focusout', e => this.onFlyoutBlur(e));
             // Pointer drag-to-dock: the same moveTab/dockPanel calls the Move menu makes. Pointer capture pins move/up/cancel to the drag's own
@@ -134,6 +135,8 @@ export default Base => {
         this.$phoneStrip = Boolean(phone);
         render.drawToolbar(this, d);
         this.part('empty').hidden = Boolean(doc.root) || floating.length > 0;
+        if (this.$max && !groups(doc).some(g => g.id === this.$max)) this.$max = undefined; // the maximised group is gone (moved, closed, or a new layout)
+        root.toggleAttribute('data-max', Boolean(this.$max) && !phone);
         if (!doc.root && !floating.length) { root.replaceChildren(); return this.reflyout(); }
         if (phone) {
             const list = readingOrder(doc);
@@ -148,6 +151,11 @@ export default Base => {
     }
     // Re-finds the rail button for an open flyout after a redraw and repositions over it; js/dock-flyout.js (issue #639).
     reflyout() { flyout.reflyout(this); }
+    // Maximise (issue #2159): the group that holds the panel fills the dock region until restorePanel() (or its button) restores it; view state, not layout.
+    // The logic is js/dock-maximize.js, loaded on first use.
+    lazyMax() { return this.$lazyMax ??= import('../../js/dock-maximize.js'); }
+    maximizePanel(id) { return this.lazyMax().then(m => m.maximize(this, id)); }
+    restorePanel() { return this.lazyMax().then(m => m.toggle(this, null)); }
     // Public: back to the default arrangement (js/dock-decl.js); fires pk-layout-change with reason 'reset'.
     resetLayout() { render.reset(this, readPanels(this.children)); }
     // Public (#432 D2): the drawn layout as a JSON string (null before the first draw), and a layout to apply. setLayout validates it like the layout
@@ -166,7 +174,9 @@ export default Base => {
     }
     onTab(e) {
         e.stopPropagation();
-        if (e.target.closest?.('section')?.getAttribute('data-node') === 'phone') { this.$phone = e.detail.value; return; }
+        const section = e.target.closest?.('section');
+        if (section?.getAttribute('data-node') === 'phone') { this.$phone = e.detail.value; return; }
+        if (section) render.followActions(this, section, e.detail.value); // the header actions follow the shown panel
         const r = activate(this.$doc, { panel: e.detail.value });
         if (r.doc !== this.$doc) { this.$doc = r.doc; this.commit('activate'); }
     }

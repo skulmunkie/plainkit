@@ -97,7 +97,9 @@ export default Base => class extends Base {
         const widths = tabs.map(t => t.getBoundingClientRect().width + gap);
         const moreWidth = more.getBoundingClientRect().width + gap;
         const activeIndex = tabs.findIndex(t => t.value === this.value);
-        const hidden = hiddenTabs(widths, list.clientWidth, moreWidth, activeIndex);
+        // trailing content (slot="trailing", for example a dock group's panel actions) shares the row, so the tabs only get what it leaves
+        const trailing = list.querySelector?.('slot[name="trailing"]')?.assignedElements?.().reduce((a, x) => a + x.getBoundingClientRect().width + gap, 0) ?? 0;
+        const hidden = hiddenTabs(widths, list.clientWidth - trailing, moreWidth, activeIndex);
         tabs.forEach((t, i) => t.toggleAttribute('data-overflow-hidden', hidden.includes(i)));
         more.hidden = hidden.length === 0;
         this.part('more-trigger')?.setAttribute('label', hidden.length ? `${hidden.length} more tab${hidden.length === 1 ? '' : 's'}` : 'More tabs');

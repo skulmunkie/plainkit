@@ -46,6 +46,7 @@ export function group(el, d, n, floaterId) {
     const railBtn = g.querySelector('[part="rail-button"]');
     // A grab cursor where a pointer drag can actually pick this group up.
     g.toggleAttribute('data-movable', movable);
+    g.toggleAttribute('data-maximized', el.$max === n.id);
     if (n.panels.length === 1) {
         const panel = n.panels[0], collapsed = (el.$doc.collapsed ?? []).includes(panel), bodyId = `b-${panel}`;
         // A collapsed group at a screen edge folds to a narrow rail button (icon strip in miniature: title only for now) that opens the panel as a
@@ -69,6 +70,7 @@ export function group(el, d, n, floaterId) {
         toggle.controls = body;
         toggle.setAttribute('data-panel', panel);
         toggle.querySelector('[part="title"]').textContent = title(panel);
+        h.append(actions(el, d, n, panel, floaterId));
         if (!el.$phoneStrip) h.append(panelTrigger(el, d, panel, n.id, movable, floaterId));
         body.id = bodyId;
         body.hidden = collapsed;
@@ -78,8 +80,9 @@ export function group(el, d, n, floaterId) {
     }
     h.remove(); body.remove(); railBtn.remove();
     g.setAttribute('aria-label', el.label || 'Panels');
+    // A group's strip hides the tabs that do not fit behind a "..." menu with the shown tab pinned (issue #2159, pk-tabs overflow="menu"); the phone strip keeps sliding sideways.
     // scroll: a group's tab list never wraps onto a second row (a narrow group, or the phone strip's own row) — it scrolls sideways instead, like pk-tabs elsewhere.
-    const tabs = make(d, 'pk-tabs', { value: n.active, scroll: '' });
+    const tabs = make(d, 'pk-tabs', el.$phoneStrip ? { value: n.active, scroll: '' } : { value: n.active, overflow: 'menu' });
     for (const id of n.panels) {
         const tab = make(d, 'pk-tab', { value: id }); tab.textContent = title(id);
         const panel = make(d, 'pk-tab-panel', { value: id }), pbody = make(d, 'div', { part: 'body' }); pbody.append(make(d, 'slot', { name: id })); panel.append(pbody);
@@ -87,11 +90,28 @@ export function group(el, d, n, floaterId) {
     }
     if (!el.$phoneStrip) {
         const trailing = make(d, 'div', { slot: 'trailing' });
-        trailing.append(panelTrigger(el, d, n.active, n.id, movable, floaterId));
+        trailing.append(actions(el, d, n, n.active, floaterId), panelTrigger(el, d, n.active, n.id, movable, floaterId));
         tabs.append(trailing);
     }
     g.append(tabs);
     return g;
+}
+
+// The header actions of a group (issue #2159): the host's own buttons for the shown panel (slot="<panel>:actions", a name no panel id can have) and a built-in
+// maximise button (not on the phone strip or a floater). A tab change re-points the slot at the newly shown panel (dock.js onTab).
+function actions(el, d, n, panel, floaterId) {
+    const box = make(d, 'div', { 'data-actions': '' }), on = el.$max === n.id;
+    box.append(make(d, 'slot', { name: `${panel}:actions` }));
+    if (!el.$phoneStrip && !floaterId) {
+        const btn = make(d, 'pk-button', { variant: 'ghost', size: 'mini', icon: '', 'icon-name': on ? 'collapse' : 'expand', label: on ? 'Restore panel size' : 'Maximize panel', 'data-maximize': n.id });
+        box.append(btn);
+    }
+    return box;
+}
+
+// A tab change: the group's actions slot now shows the newly shown panel's own actions.
+export function followActions(el, section, panel) {
+    section.querySelector('[data-actions] slot')?.replaceWith(make(el.ownerDocument, 'slot', { name: `${panel}:actions` }));
 }
 
 // A panel menu: "Move to..." (every other group) when movable, then Float, then Close. floaterId (already floating, from drawFloating) swaps the

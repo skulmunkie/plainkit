@@ -486,4 +486,48 @@ export const dockDeclCases = [
         [...root.querySelectorAll('pk-tab')].find(x => x.textContent === 'Notes').click(); await t.settle(); await wait(60);
         t.ok(rect(late).width > 20, 'a new panel joins an existing group as a tab, and draws once its tab is chosen');
     }],
+
+    ['dock: a six-panel bottom group at 600px hides tabs that do not fit behind a "..." menu (#2159) and the selected tab stays visible', async t => {
+        // a 600px container in a wide viewport: the dock is a tree there (a 600px viewport is the phone strip, which keeps sliding)
+        const SIX = `<div style="inline-size: 600px"><pk-dock label="Workbench">
+  <div slot="editor" data-heading="Editor" data-group="center">Editor</div>
+  ${['problems', 'output', 'debug-console', 'terminal', 'ports', 'comments'].map(id => `<div slot="${id}" data-heading="${id[0].toUpperCase() + id.slice(1)} panel" data-group="bottom">${id}</div>`).join('')}
+</pk-dock></div>`;
+        const { doc } = await frame(t, SIX, 1200, 520);
+        const dock = doc.querySelector('pk-dock'), root = dock.shadowRoot.querySelector('[part=root]');
+        const tabs = [...root.querySelectorAll('pk-tabs')].find(x => x.querySelector('pk-tab[value=terminal]'));
+        const more = () => tabs.shadowRoot.querySelector('[part=more]');
+        await until(() => more() && !more().hidden, 'the overflow button');
+        const visible = () => [...tabs.querySelectorAll('pk-tab')].filter(x => !x.hasAttribute('data-overflow-hidden'));
+        t.ok(visible().length < 6 && visible().length >= 1, `some tabs are hidden (${visible().length} of 6 visible)`);
+        const mt = tabs.shadowRoot.querySelector('[part=more-trigger]');
+        t.ok(rect(mt).width > 0 && rect(mt).right <= rect(tabs).right + 1, `the "..." button sits inside the strip (${JSON.stringify(rect(mt))} in ${JSON.stringify(rect(tabs))})`);
+        const last = tabs.querySelector('pk-tab[value=comments]');
+        t.ok(last.hasAttribute('data-overflow-hidden'), 'the last tab is hidden');
+        tabs.value = 'comments'; await t.settle(); await wait(150);
+        t.ok(!last.hasAttribute('data-overflow-hidden') && rect(last).width > 0, 'the selected tab is pinned visible');
+    }],
+
+    ['dock: a panel header action sits inside the header rect and a maximise action fills the dock region, restore returns it (#2159)', async t => {
+        const H = `<pk-dock label="Actions">
+  <div slot="editor" data-heading="Editor" data-group="center">Editor</div>
+  <div slot="log" data-heading="Log" data-group="bottom">Log</div>
+  <pk-button slot="log:actions" id="add" variant="ghost" size="mini" icon icon-name="plus" label="Add log"></pk-button>
+</pk-dock><pk-tabs hidden></pk-tabs>`;
+        const { doc } = await frame(t, H, 900, 520);
+        const dock = doc.querySelector('pk-dock'), root = dock.shadowRoot.querySelector('[part=root]');
+        const groupOf = id => [...root.querySelectorAll('[part=group]')].find(g => g.querySelector(`slot[name="${id}"]`));
+        const log = groupOf('log'), header = log.querySelector('[part=header]');
+        const add = doc.getElementById('add'), a = rect(add), h = rect(header);
+        t.ok(a.width > 0 && a.left >= h.left - 1 && a.right <= h.right + 1 && a.top >= h.top - 1 && a.bottom <= h.bottom + 1, 'the action button is inside the header rect');
+        const before = rect(log);
+        t.ok(before.height < rect(root).height * 0.8, 'the log group is a part of the region before maximising');
+        const btn = log.querySelector('[data-maximize]'); t.ok(btn, 'a maximise button is drawn');
+        btn.click(); await t.settle(); await wait(250);
+        const g2 = groupOf('log'), r = rect(g2), area = rect(root);
+        t.ok(Math.abs(r.left - area.left) < 2 && Math.abs(r.top - area.top) < 2 && Math.abs(r.width - area.width) < 2 && Math.abs(r.height - area.height) < 2, `the panel fills the dock region (${JSON.stringify(r)} vs ${JSON.stringify(area)})`);
+        g2.querySelector('[data-maximize]').click(); await t.settle(); await wait(250);
+        const back = rect(groupOf('log'));
+        t.ok(Math.abs(back.height - before.height) < 2 && Math.abs(back.width - before.width) < 2, 'restore returns the group to its old size');
+    }],
 ];
