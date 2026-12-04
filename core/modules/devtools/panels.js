@@ -14,10 +14,6 @@ import { applyDynamic } from '../../js/dynamic.js';
 
 const log = createLogger('devtools');
 
-// The layout builder is the optional package plainkit.builder, which requires plainkit.tools: this package never imports it by a literal path (packages.json keeps the
-// dependency one way). The tab loads it when it first opens; without the package the load fails with a logged hint.
-const LAYOUT_BUILDER = '../layout-builder/layout-builder.js';
-
 // The Quality tab is the standalone quality module (modules/quality) mounted in the dock; the dock hides itself while it measures.
 export const qualityPanel = {
     id: 'quality',
@@ -85,23 +81,5 @@ export const themePanel = {
     async mount(el, { doc }) {
         const editor = await mountThemeEditor(el, { target: doc, preview: false, storageKey: 'pk-theme-overrides' });
         return { destroy: () => editor.destroy() };
-    },
-};
-
-// The Layout builder tab is a scratch instance of the module (an empty page): mounted once like every other panel, so it keeps whatever the
-// visitor built for as long as the dock stays in the page, but nothing is persisted (the module itself stores no page; a host that wants a
-// draft kept across reloads passes its own onchange, the way site/modules/layout-builder.js does). It is built when its tab first opens, not at startup:
-// the builder reads the 120 KB elements/api.json to know the elements, and the dock mounts every panel up front (#1125).
-export const layoutBuilderPanel = {
-    id: 'layout-builder',
-    title: 'Layout builder',
-    mount(el, { theme }) {
-        let builder = null;
-        let gone = false;
-        let starting = null;
-        return {
-            activate() { starting ??= import(LAYOUT_BUILDER).then(m => m.mountLayoutBuilder(el, { height: '100%', theme })).then(b => { if (gone) b.destroy(); else builder = b; }, err => { starting = null; log.error('the layout builder could not start (it ships in the plainkit.builder package: unzip it over the plainkit folder)', err); }); },
-            destroy() { gone = true; builder?.destroy(); },
-        };
     },
 };
