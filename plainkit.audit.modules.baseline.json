@@ -3,6 +3,31 @@
   "entries": [
     {
       "rule": "S1",
+      "file": "core/modules/layout-builder/layout-builder.js",
+      "fingerprint": "9d8e99572172c6d9"
+    },
+    {
+      "rule": "S1",
+      "file": "core/modules/layout-builder/layout-builder.js",
+      "fingerprint": "9d8e99572172c6d9"
+    },
+    {
+      "rule": "S1",
+      "file": "core/modules/layout-builder/layout-builder.js",
+      "fingerprint": "9d8e99572172c6d9"
+    },
+    {
+      "rule": "S1",
+      "file": "core/modules/layout-builder/layout-builder.js",
+      "fingerprint": "9d8e99572172c6d9"
+    },
+    {
+      "rule": "S1",
+      "file": "core/modules/layout-builder/layout-builder.js",
+      "fingerprint": "9d8e99572172c6d9"
+    },
+    {
+      "rule": "S1",
       "file": "core/modules/scorecard/scorecard.js",
       "fingerprint": "68b7826634c2f9ea"
     },

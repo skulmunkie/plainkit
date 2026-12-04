@@ -10,6 +10,20 @@ export { kindOf, isPageLevel, isInteractive };
 
 const isText = c => typeof c === 'string';
 
+// ---------------------------------------------------------------- styles (#1997 step 8)
+
+/** The canvas stylesheet for a document: one rule per styled node, `[data-lb-id="n4"] { --pk-card-radius: var(--radius-lg); }`. Only token references and hook names pass (the
+ *  validator already refused the rest; this is the second check where text becomes CSS). The page itself carries no `style` attribute: the builder adopts this as a constructable sheet. */
+export function styleSheetText(doc) {
+    const rules = [];
+    walk(doc, n => {
+        if (!n.style || !/^n\d+$/.test(n.id)) return;
+        const decls = Object.entries(n.style).filter(([k, v]) => /^--[a-z0-9-]+$/.test(k) && /^var\(--[a-z0-9-]+\)$/.test(v)).map(([k, v]) => `${k}: ${v};`);
+        if (decls.length) rules.push(`[data-lb-id="${n.id}"] { ${decls.join(' ')} }`);
+    });
+    return rules.join('\n');
+}
+
 // ---------------------------------------------------------------- palette
 
 // The native content tags the palette offers next to the pk-* elements (headings, text, links, lists): { tag, title, summary, seed }.

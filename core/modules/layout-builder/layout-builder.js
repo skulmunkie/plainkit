@@ -130,7 +130,8 @@ export async function mountLayoutBuilder(container, options = {}) {
     const panel = (id, heading, group, ...kids) => h(doc, 'div', { slot: id, 'data-heading': heading, 'data-group': group, class: 'lb-panel' }, ...kids);
     // Bindings (#1997 step 7): the section is built by a lazy module the first time an element is selected; Preview runs the page's bindings in the canvas (design stays inert).
     const bindBody = h(doc, 'div', { class: 'lb-bind' });
-    const bindBox = h(doc, 'pk-accordion', { hidden: true, class: 'lb-bindings' }, h(doc, 'pk-accordion-item', { heading: 'Bindings' }, bindBody));
+    const styleBody = h(doc, 'div', { class: 'lb-bind lb-styles' });
+    const bindBox = h(doc, 'pk-accordion', { hidden: true, class: 'lb-bindings' }, h(doc, 'pk-accordion-item', { heading: 'Bindings' }, bindBody), h(doc, 'pk-accordion-item', { heading: 'Styles' }, styleBody));
     const previewBtn = h(doc, 'pk-button', { 'data-preview': '', size: 'mini', variant: 'ghost', toggle: true, value: 'preview', title: 'Run the page\'s bindings in the canvas. Leaving Preview restores the design state.' }, 'Preview');
     const props = panel('properties', 'Properties', 'right', bindBox, form, inspectorBox);
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
@@ -210,11 +211,25 @@ export async function mountLayoutBuilder(container, options = {}) {
         sortable.toggleAttribute('disabled', state.preview);
         canvasSortable()?.remove();
         canvas.append(sortable);
+        paintStyles(d);
         empty.hidden = d.nodes.length > 0;
         loadElements(canvas);
         paintSelection(false);
         startPreview();
     }
+
+    // Styles (#1997 step 8): the page's per-node styles (tokens and hooks) live in one constructable stylesheet adopted by the canvas's root, keyed [data-lb-id]. There is no style attribute
+    // on any element (the page runs under style-src 'self'); the sheet is rebuilt on every paint and dropped on destroy.
+    let styleSheet = null, sheetRoot = null;
+    function paintStyles(d) {
+        const text = L.styleSheetText(d), view = doc.defaultView;
+        if (!text && !styleSheet) return;
+        const rootNode = canvas.getRootNode();
+        if (!styleSheet) styleSheet = new view.CSSStyleSheet();
+        if (sheetRoot !== rootNode && rootNode.adoptedStyleSheets) { dropStyles(); sheetRoot = rootNode; sheetRoot.adoptedStyleSheets = [...sheetRoot.adoptedStyleSheets, styleSheet]; }
+        styleSheet.replaceSync(text);
+    }
+    function dropStyles() { if (sheetRoot && styleSheet) sheetRoot.adoptedStyleSheets = sheetRoot.adoptedStyleSheets.filter(s => s !== styleSheet); sheetRoot = null; }
 
     // Preview (#1997 step 7): the surface is interactive and the lazy bindings runner (js/bindings.js) listens on the freshly built elements. The document is never touched:
     // every repaint rebuilds the elements from the model, so whatever the runner set (collapsed, open ...) is gone when Preview is left or the page is edited.
@@ -348,12 +363,24 @@ export async function mountLayoutBuilder(container, options = {}) {
             return null;
         },
     };
+    // The Styles section (modules/layout-builder/styles-panel.js): its edits are M.setStyle, one undo step each, refused with the model's reason (a raw value never gets in).
+    let styleLive = null;
+    const styleCtx = { ...bindCtx, apply(patch, key) {
+        const id = state.selected;
+        const r = attempt('Cannot set the style', () => M.setStyle(current(), { id, ...patch }, registry));
+        if (!r) return status.textContent;
+        commit(r.doc, 'style', { key: key ? `${key}:${id}` : null, keepForm: true });
+        return null;
+    } };
     function paintBindings(node) {
         bindBox.hidden = !node;
         if (!node) return;
         if (node.on) bindBox.firstElementChild.open = true;   // closed until the element has bindings (or the user opens it): the properties form stays the first thing seen
         bindLive ??= import('./bindings-panel.js').then(m => m.mountBindings(bindBody, bindCtx));
         bindLive.then(v => v.update()).catch(error => log.error('the bindings section could not be built', error));
+        if (node.style) bindBox.lastElementChild.open = true;
+        styleLive ??= import('./styles-panel.js').then(m => m.mountStyles(styleBody, styleCtx));
+        styleLive.then(v => v.update()).catch(error => log.error('the styles section could not be built', error));
     }
 
     function paintInspector() {
@@ -784,6 +811,7 @@ export async function mountLayoutBuilder(container, options = {}) {
             if (destroyed) return;
             destroyed = true;
             for (const off of cleanups) off();
+            dropStyles();
             inspector.destroy();
             listeners.clear();
             root.remove();
