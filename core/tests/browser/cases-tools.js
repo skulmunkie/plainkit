@@ -970,7 +970,7 @@ y
         t.ok(palette.right <= canvas.left + 1 && canvas.right <= props.left + 1, 'palette | canvas | properties, left to right, without overlap');
         t.ok(canvas.width > palette.width && canvas.width > props.width, 'the canvas is the widest panel');
         t.ok(Math.abs(palette.top - canvas.top) < 60 && Math.abs(canvas.top - props.top) < 60, 'the three sit on one row');
-        const tabs = [...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim());
+        const tabs = [...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).filter(x => !['Problems', 'Console', 'Events'].includes(x));   // the bottom group (#1997 step 5) has its own case
         t.eq(tabs.join(), 'Palette,Structure,HTML', 'Palette, Structure and HTML are tabs of one dock group');
         const bar = rect(dock.part('toolbar')), file = host.querySelector('pk-dropdown[data-menu=file]'), edit = host.querySelector('pk-dropdown[data-menu=edit]');
         for (const m of [file, edit]) { const r = rect(m); t.ok(r.top >= bar.top - 1 && r.bottom <= bar.bottom + 1 && r.width > 0, 'the menu sits inside the dock toolbar'); }
@@ -1120,7 +1120,7 @@ y
         await t.settle();
         t.eq(win.innerWidth, 375, 'the frame really is phone width');
         t.ok(!dock.shadowRoot.querySelector('pk-splitter'), 'no splitters on a phone: one tab strip');
-        t.eq([...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).join(), 'Palette,Structure,HTML,Canvas,Properties', 'every panel is a tab of the strip');
+        t.eq([...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).join(), 'Palette,Structure,HTML,Canvas,Properties,Problems,Console,Events', 'every panel is a tab of the strip');
         const bar = dock.part('toolbar').getBoundingClientRect();
         t.ok(bar.width > 0 && bar.right <= 375 + 1, 'the toolbar shows and fits the phone width');
         const file = fdoc.querySelector('pk-dropdown[data-menu=file]'), trigger = file.querySelector('pk-button[slot=trigger]').getBoundingClientRect();
@@ -1267,6 +1267,77 @@ y
         builder.select(idOf('Title')); await t.settle();
         t.ok(host.querySelector('pk-select[data-role=parent]'), 'the properties form offers Move into, the touch and screen-reader path');
         builder.destroy();
+    }],
+    // Bottom panel (#1997 step 5): Problems, Console and Events tabs in a bottom dock group, built on first show.
+    ['layout builder bottom panel: the bottom group sits below the canvas at 1280 and is a tab strip at 375, Problems lists the model problems and a click selects the node, Console and Events are built only when first shown, the group collapses and restores', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const MODEL = { version: 1, seq: 3, nodes: [{ id: 'n1', tag: 'pk-card', props: { heading: 'A' }, slots: { '': ['two   spaces'] } }, { id: 'n2', tag: 'pk-badge', props: {}, slots: {} }] };
+        const host = t.stage('');
+        host.style.width = '1280px';
+        const builder = await mountLayoutBuilder(host, { model: MODEL, onsave: () => {} });
+        await t.load(host);
+        const dock = host.querySelector('.lb > pk-dock');
+        await until(() => dock.shadowRoot?.querySelector('pk-tab[value="problems"]'), 'the dock to draw the bottom group');
+        await t.settle();
+        const panel = id => host.querySelector('.lb-panel[slot="' + id + '"]');
+        const tab = id => dock.shadowRoot.querySelector('pk-tab[value="' + id + '"]');
+        const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0';
+        try {
+            await until(() => panel('problems').getBoundingClientRect().height > 0 && host.querySelector('pk-design-surface').getBoundingClientRect().height > 0, 'the bottom group and the canvas to be laid out'); await t.settle();
+            const canvas = host.querySelector('pk-design-surface').getBoundingClientRect(), problems = panel('problems').getBoundingClientRect();
+            t.ok(problems.width > 0 && problems.top >= canvas.bottom - 1, 'at 1280 the bottom group is below the canvas: problems top ' + problems.top + ', canvas bottom ' + canvas.bottom);
+            t.eq(['problems', 'console', 'events'].map(id => !!tab(id)).join(), 'true,true,true', 'the three tabs are in the bottom group');
+            await until(() => panel('problems').hasAttribute('data-ready'), 'the Problems tab to be built');
+            t.ok(!panel('console').hasAttribute('data-ready') && !panel('events').hasAttribute('data-ready') && panel('console').childElementCount === 0, 'Console and Events are not built before they are shown');
+            const table = panel('problems').querySelector('pk-table');
+            await until(() => table.shadowRoot?.querySelector('tr[data-pk-context]'), 'the Problems rows');
+            const rows = [...table.shadowRoot.querySelectorAll('tr[data-pk-context]')];
+            t.eq(rows.length, builder.getModel() && 1, 'Problems lists the one problem the model has: ' + rows.map(r => r.textContent.trim()).join(' | '));
+            t.ok(/canonical form/.test(rows[0].textContent), 'the row carries the validator message');
+            t.eq(builder.selection(), null, 'nothing is selected before the click');
+            rows[0].click(); await t.settle();
+            t.eq(builder.selection(), 'n1', 'clicking a problem selects the node it names');
+            tab('console').click();
+            await until(() => panel('console').hasAttribute('data-ready'), 'the Console tab to be built on first show');
+            t.ok(!panel('events').hasAttribute('data-ready'), 'Events is still not built after Console was shown');
+            t.ok(/Selected/.test(panel('console').querySelector('pk-table').getAttribute('rows')), 'the Console lists what the builder said');
+            tab('events').click();
+            await until(() => panel('events').hasAttribute('data-ready'), 'the Events tab to be built on first show');
+            t.ok(/select/.test(panel('events').querySelector('pk-table').getAttribute('rows')), 'the Events tab lists the select event');
+            const view = host.querySelector('pk-menu-item[data-action=bottom]');
+            t.ok(view && panel('events').getBoundingClientRect().height > 0, 'View has the bottom panel toggle and the panel body is open');
+            view.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await t.settle();
+            t.ok(panel('events').getBoundingClientRect().height === 0, 'hiding collapses the bottom panel: no body is drawn');
+            t.ok(host.querySelector('pk-design-surface').getBoundingClientRect().height >= canvas.height - 1, 'the canvas keeps (or gains) its height');
+            view.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await t.settle();
+            t.ok(panel('events').getBoundingClientRect().top >= canvas.bottom - 1 && panel('events').getBoundingClientRect().height > 0, 'restoring shows the bottom panel below the canvas again');
+        } finally { stage.style.left = was; }
+        builder.destroy();
+        // Phone: one tab strip with the three bottom tabs after the others.
+        const f = document.createElement('iframe');
+        f.title = 'layout builder bottom panel, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
+        const base = new URL('../../', import.meta.url).href;
+        t.stage('').append(f);
+        f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><link rel="stylesheet" href="plainkit.css"></head><body><div id="host"></div>`
+            + `<script type="module">try { const { mountLayoutBuilder } = await import('./modules/layout-builder/layout-builder.js'); window.__b = await mountLayoutBuilder(document.getElementById('host'), { html: '<h2>One</h2>' }); window.__ready = true; } catch (error) { window.__error = String(error && error.stack || error); }</script></body></html>`;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
+        await t.settle();
+        const names = [...pdock.shadowRoot.querySelectorAll('[data-node="phone"] pk-tab')].map(x => x.textContent.trim());
+        t.ok(names.slice(-3).join() === 'Problems,Console,Events', 'on a phone the bottom panels are tabs of the one strip: ' + names.join());
+        const strip = pdock.shadowRoot.querySelector('[data-node="phone"]').getBoundingClientRect();
+        t.ok(strip.right <= 376 && strip.width > 0, 'the strip fits the phone width');
+        const ptab = pdock.shadowRoot.querySelector('pk-tab[value="console"]');
+        f.contentWindow.__b.select(f.contentWindow.__b.getModel().nodes[0].id);   // gives Console and Events something to list
+        for (const id of ['console', 'events']) {
+            const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="' + id + '"]'), body = fd.querySelector('.lb-panel[slot="' + id + '"]');
+            const rowH = () => { const tbl = body.querySelector('pk-table'), tr = tbl?.shadowRoot?.querySelector('tbody tr:not([data-empty])'); return tr && !/No rows/i.test(tr.textContent) ? tr.getBoundingClientRect().height : 0; };
+            await until(() => tabEl.shadowRoot, 'the ' + id + ' tab to upgrade'); tabEl.click();   // one click: a tab shown must build its panel, no retries
+            await until(() => rowH() > 0, 'the ' + id + ' table to show a row with height on the phone strip');
+            t.ok(rowH() > 0 && body.getBoundingClientRect().width > 0, id + ' panel shows a rendered table row on a phone: ' + rowH());
+        }
     }],
     // Structure tree with slot rows and drag (#1997 step 3).
     ['layout builder structure: named slots are rows at depth+1 (an empty one is a drop row), a tree drag moves a node into a container or slot, a refusal shows its reason, Alt+arrows still reorder', async t => {

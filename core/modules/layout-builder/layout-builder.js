@@ -77,20 +77,23 @@ export async function mountLayoutBuilder(container, options = {}) {
     const listeners = new Map();
     const cleanups = [];
     let destroyed = false;
-    const emit = (type, detail) => { for (const fn of listeners.get(type) ?? []) { try { fn(detail); } catch (error) { log.error(`a "${type}" listener threw`, error); } } };
+    const feed = { console: [], events: [] };   // what the bottom panel's Console and Events tabs show (read lazily, see showBottom)
+    const bottomLive = new Map();
+    const note = (list, level, text) => { list.push({ level, text, at: Date.now() }); if (list.length > 200) list.shift(); bottomLive.forEach(v => v.then(x => x.update())); };
+    const emit = (type, detail) => { note(feed.events, 'info', `${type} ${JSON.stringify(detail, (k, v) => (k === 'model' ? undefined : v))}`); for (const fn of listeners.get(type) ?? []) { try { fn(detail); } catch (error) { log.error(`a "${type}" listener threw`, error); } } };
     const current = () => history.doc;
 
     // ---- interface
     // Menus (issue #432): the dock's toolbar-start slot holds File (Save, only with onsave) and Edit; the canvas has the Edit menu's element actions as
     // its context menu. Every item's value is an action name that run() maps to the same function the keyboard handler calls. The dock's own Panels
-    // menu already reopens a closed panel, so there is no View menu.
+    // menu already reopens a closed panel; View holds the one toggle for the bottom group, a tab group having no fold of its own.
     const KEYS = { undo: 'Ctrl+Z', redo: 'Ctrl+Y', save: 'Ctrl+S', duplicate: 'Ctrl+D', remove: 'Delete', up: 'Alt+Up', down: 'Alt+Down', out: 'Alt+Left', in: 'Alt+Right' };
     const item = (action, label, extra = {}) => h(doc, 'pk-menu-item', { value: action, 'data-action': action, ...extra }, label, KEYS[action] && h(doc, 'span', { slot: 'suffix' }, KEYS[action]));
     const divider = () => h(doc, 'pk-menu-item', { type: 'divider' });
     const nodeItems = () => [item('duplicate', 'Duplicate'), item('wrap', 'Wrap in a stack'), item('remove', 'Delete', { danger: true }), divider(),
         item('up', 'Move up'), item('down', 'Move down'), item('out', 'Move out'), item('in', 'Move in')];
     const menu = (name, ...items) => h(doc, 'pk-dropdown', { slot: 'toolbar-start', 'data-menu': name.toLowerCase() }, h(doc, 'pk-button', { slot: 'trigger', variant: 'ghost', size: 'mini' }, name), ...items);
-    const menus = [...(options.onsave ? [menu('File', item('save', 'Save'))] : []), menu('Edit', item('undo', 'Undo'), item('redo', 'Redo'), divider(), ...nodeItems())];
+    const menus = [...(options.onsave ? [menu('File', item('save', 'Save'))] : []), menu('Edit', item('undo', 'Undo'), item('redo', 'Redo'), divider(), ...nodeItems()), menu('View', item('bottom', 'Hide bottom panel'))];
     const status = h(doc, 'p', { class: 'lb-status', role: 'status' });
     const hint = h(doc, 'p', { class: 'lb-hint muted' }, 'Arrows select. Alt+arrows move. Delete removes. Ctrl+Z undoes. Right-click an element for its menu.');
 
@@ -125,15 +128,17 @@ export async function mountLayoutBuilder(container, options = {}) {
     const props = panel('properties', 'Properties', 'right', form, inspectorBox);
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
         panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', code),
-        panel('canvas', 'Canvas', 'center', widths, canvasMenu), props);
+        panel('canvas', 'Canvas', 'center', widths, canvasMenu), props,
+        panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'));
     // The insertion mark of a drag (a line between elements, or a bar in an empty container): the builder's own overlay, never part of the page.
     const dropLine = h(doc, 'div', { class: 'lb-drop-line', hidden: true });
     const root = h(doc, 'section', { class: 'lb', 'aria-label': 'Layout builder' }, status, hint, dock, dropLine);
     if (options.height) { root.dataset.dyn = `height:${options.height}`; applyDynamic(root); }
     container.replaceChildren(root);
-    loadElements(root);
+    // The dock stops pk-tab-change inside its shadow tree, so it is caught there in the capture phase once the dock has upgraded (the Problems tab is the bottom group's first).
+    loadElements(root).then(() => (customElements.get('pk-dock') ? null : customElements.whenDefined('pk-dock'))).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); showBottom('problems'); });
 
-    const say = (text, kind = 'info') => { status.textContent = text; status.setAttribute('data-kind', kind); };
+    const say = (text, kind = 'info') => { note(feed.console, kind === 'warn' ? 'warn' : 'info', text); status.textContent = text; status.setAttribute('data-kind', kind); };
 
     // Whether the model accepts a move of the node to the end of that parent (null: the page) and slot.
     function canPlace(id, parent, slot) {
@@ -256,7 +261,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         const sel = state.selected;
         const can = { undo: history.canUndo, redo: history.canRedo, duplicate: Boolean(sel), remove: Boolean(sel), wrap: Boolean(sel) };
         for (const dir of ['up', 'down', 'out', 'in']) can[dir] = Boolean(sel && L.moveTarget(d, sel, dir));
-        for (const i of actionItems()) i.toggleAttribute('disabled', i.dataset.action !== 'save' && !can[i.dataset.action]);
+        for (const i of actionItems()) i.toggleAttribute('disabled', !['save', 'bottom'].includes(i.dataset.action) && !can[i.dataset.action]);
     }
 
     // The properties form is rebuilt when the selection or the page changed from outside it; an edit made in the form leaves it alone (so typing keeps its focus).
@@ -306,6 +311,18 @@ export async function mountLayoutBuilder(container, options = {}) {
         paintCanvas(); paintTree(); paintToolbar(); paintInspector();
         if (formToo) paintForm();
         code.textContent = M.toHtml(current());
+        bottomLive.forEach(v => v.then(x => x.update()));
+    }
+
+    // The bottom group (#1997 step 5): each tab's module is imported and its content built the first time the tab is shown (the dock reports a tab change, also on the phone strip).
+    const BOTTOM = { problems: ['./bottom-problems.js', 'mountProblems'], console: ['./bottom-log.js', 'mountConsole'], events: ['./bottom-log.js', 'mountEvents'] };
+    function showBottom(id) {
+        const node = BOTTOM[id] && !bottomLive.has(id) && dock.querySelector(`:scope > [slot="${id}"]`);
+        if (!node) return;
+        const ctx = { feed, problems: () => M.validateDoc(current(), registry), label: nid => { const n = M.findNode(current(), nid); return n ? L.nodeLabel(n) : nid; }, select: nid => selectNode(nid, { scroll: true }) };
+        const live = import(BOTTOM[id][0]).then(m => { const v = m[BOTTOM[id][1]](node, ctx); loadElements(node); v.update(); node.setAttribute('data-ready', ''); return v; });
+        live.catch(error => log.error(`the ${id} tab could not be built`, error));
+        bottomLive.set(id, live);
     }
 
     // ---- editing
@@ -446,7 +463,17 @@ export async function mountLayoutBuilder(container, options = {}) {
         else if (action === 'trash') { selectNode(id); remove(); }
     });
     // A menu choice runs the same function as its keyboard shortcut (the keydown handler below).
-    const run = action => ({ undo, redo, duplicate, wrap, remove, save, up: () => move('up'), down: () => move('down'), out: () => move('out'), in: () => move('in') })[action]?.();
+    // Hide or show the bottom panel: its three tabs are closed or reopened together (the dock's own Panels menu still reopens them one by one).
+    let bottomHidden = false, arranged = null;   // arranged: the layout before hiding, so the tabs return to the bottom group (a reopened panel alone has no memory of its group)
+    function toggleBottom() {
+        bottomHidden = !bottomHidden;
+        if (bottomHidden) arranged = dock.getLayout();
+        for (const id of Object.keys(BOTTOM)) dock[bottomHidden ? 'closePanel' : 'openPanel'](id);
+        if (!bottomHidden && arranged) dock.setLayout(arranged);
+        root.querySelector('pk-menu-item[data-action=bottom]').textContent = bottomHidden ? 'Show bottom panel' : 'Hide bottom panel';
+        say(bottomHidden ? 'Bottom panel hidden' : 'Bottom panel shown');
+    }
+    const run = action => ({ undo, redo, duplicate, wrap, remove, save, bottom: toggleBottom, up: () => move('up'), down: () => move('down'), out: () => move('out'), in: () => move('in') })[action]?.();
     for (const m of [...menus, canvasMenu]) on(m, 'pk-select', e => { if (e.target.localName === 'pk-menu-item' && !e.target.disabled) run(e.target.dataset.action); });
     // A right click on the canvas selects the element under the pointer first, so its menu acts on that element (Shift+F10 acts on the selection).
     on(canvas, 'contextmenu', e => selectNode(hit(e.clientX, e.clientY)));

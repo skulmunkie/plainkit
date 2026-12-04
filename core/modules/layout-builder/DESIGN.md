@@ -169,5 +169,7 @@ and turns them into `pk-tabs` under 720px.
 | 5c | Phone-reachable Save (#181): a floating `.lb-save-fab` button shown only at phone width, calling the same `save()` as the toolbar button and Ctrl+S. | done, replaced by 5d |
 | 5d | On `pk-dock` (#432): the `pk-workspace` panes, the `pk-toolbar` row and the floating Save button are gone; Palette, Structure and HTML are tabs of the dock's left group, the canvas its center, Properties its right; File (Save) and Edit menus (`pk-dropdown` + `pk-menu-item`, shortcuts shown) sit in the dock's `toolbar-start` slot and call the same functions as the keys; `pk-context-menu` gives canvas elements their element menu and palette buttons Add. | done |
 | 5d | Not built yet: the palette regrouping by container, content, page construct and app frame (step 3 of the workbench spec), a compact context menu if Duplicate/Wrap need one later, the structure tree wired to drag, the iframe device preview, the blocks UI (`blocks`, `onblock`), `draftKey`, the Blazor wrapper `PkLayoutBuilder` and its Razor exporter. | later |
+| 5e | Bottom panel (#1997 step 5): Problems (`validateDoc`, click selects the node), Console and Events tabs in a bottom dock group, each built on first show from `bottom-problems.js` and `bottom-log.js`; View > Hide/Show bottom panel closes and reopens the three tabs together (a tab group has no fold of its own). | done |
+
 
 Each step leaves `main` releasable, is tested, and updates the docs and changelog in the same pull request.
