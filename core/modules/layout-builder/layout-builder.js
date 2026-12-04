@@ -148,7 +148,15 @@ export async function mountLayoutBuilder(container, options = {}) {
     if (options.height) { root.dataset.dyn = `height:${options.height}`; applyDynamic(root); }
     container.replaceChildren(root);
     // The dock stops pk-tab-change inside its shadow tree, so it is caught there in the capture phase once the dock has upgraded (the Problems tab is the bottom group's first).
-    loadElements(root).then(() => (customElements.get('pk-dock') ? null : customElements.whenDefined('pk-dock'))).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); showBottom('problems'); });
+    loadElements(root).then(() => (customElements.get('pk-dock') ? null : customElements.whenDefined('pk-dock'))).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); if (!destroyed) tallBottom(); showBottom('problems'); });
+
+    // The dock's default gives the bottom group a quarter of the height (about 85px of content): too short to read a table. The layout the dock reports carries the root split's size (percent
+    // for the part above), so the builder sets it once, to about 45 percent of this short dock (a table needs three rows); Hide/Show saves and restores the layout, so the size survives.
+    function tallBottom() {
+        const json = dock.getLayout?.();
+        const layout = json ? JSON.parse(json) : null;
+        if (layout?.root?.type === 'split' && layout.root.orientation === 'vertical') dock.setLayout(JSON.stringify({ ...layout, root: { ...layout.root, size: 56 } }));
+    }
 
     const say = (text, kind = 'info') => { note(feed.console, kind === 'warn' ? 'warn' : 'info', text); status.textContent = text; status.setAttribute('data-kind', kind); };
 

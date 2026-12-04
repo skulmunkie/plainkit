@@ -1724,6 +1724,36 @@ y
         } finally { stage.style.left = was; }
         builder.destroy();
     }],
+    ['layout builder bottom group size: at 1280 the bottom group content is at least 150px high and shows 3 Commands output rows after help, and Hide then Show bottom panel keeps the size', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const host = t.stage('');
+        host.style.width = '1280px';
+        const builder = await mountLayoutBuilder(host, { model: { version: 1, seq: 2, nodes: [{ id: 'n1', tag: 'pk-card', props: { heading: 'A' }, slots: {} }] }, height: '34rem' });
+        await t.load(host);
+        const dock = host.querySelector('.lb > pk-dock');
+        await until(() => dock.shadowRoot?.querySelector('pk-tab[value="commands"]'), 'the Commands tab');
+        const panel = host.querySelector('.lb-panel[slot="commands"]');
+        const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0';
+        try {
+            const tabEl = dock.shadowRoot.querySelector('pk-tab[value="commands"]');
+            await until(() => tabEl.shadowRoot && host.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the bottom group to be ready'); tabEl.click();
+            await until(() => panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the command input');
+            const input = panel.querySelector('pk-input');
+            input.value = 'help'; input.shadowRoot.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true })); await t.settle();
+            const table = panel.querySelector('pk-table');
+            await until(() => table.shadowRoot?.querySelectorAll('tbody tr[data-pk-context]').length >= 3, 'the output rows');
+            const height = () => panel.getBoundingClientRect().height, dockH = dock.getBoundingClientRect().height;
+            t.ok(height() >= 150, 'the bottom group content is at least 150px high: ' + Math.round(height()) + ' of a ' + Math.round(dockH) + 'px dock');
+            const visible = () => { const p = panel.getBoundingClientRect(); return [...table.shadowRoot.querySelectorAll('tbody tr[data-pk-context]')].filter(r => { const b = r.getBoundingClientRect(); return b.height > 0 && b.top >= p.top - 1 && b.bottom <= p.bottom + 1; }).length; };
+            t.ok(visible() >= 3, 'at least three output rows are fully visible: ' + visible());
+            const before = height();
+            const view = host.querySelector('pk-menu-item[data-action=bottom]');
+            view.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await t.settle();
+            view.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); await t.settle();
+            t.ok(Math.abs(height() - before) <= 2 && height() >= 150, 'Hide then Show keeps the size: ' + Math.round(before) + ' then ' + Math.round(height()));
+        } finally { stage.style.left = was; }
+        builder.destroy();
+    }],
     ['layout builder commands (375px): the Commands tab fits the phone width, the command line is reachable and help prints', async t => {
         const f = document.createElement('iframe');
         f.title = 'layout builder commands, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
