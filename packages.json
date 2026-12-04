@@ -141,6 +141,7 @@
         "dock-flyout.js",
         "dock-history.js",
         "dock-json.js",
+        "dock-maximize.js",
         "dock-model.js",
         "dock-render.js",
         "dock-tree.js"

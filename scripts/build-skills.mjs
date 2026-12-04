@@ -452,7 +452,8 @@ function canvasEditorMd(src) {
         "- Events: `pk-canvas-select` (ids), `pk-canvas-move` ({ moves, done }) and `pk-canvas-resize` ({ id, x, y, w, h, done }) are cancelable asks: write the new numbers back to your model and items, or call preventDefault to refuse. `pk-canvas-key` carries Delete and Escape; `pk-view-change` the pan and zoom.",
         "- Snapping: `snap` lists grid, guides, edges, centres; `guides` is an array of { axis, at }; `targets` is a JS-only array of extra { x, y, w, h } boxes (for example the bounds of items outside the canvas).",
         "- Keyboard: arrows move the selection, Ctrl or Cmd with an arrow resizes the one selected item, Shift makes the step ten.",
-        "- Undo: keep your own history of the model (`js/history.js`); a drag sends done false while it runs and done true once, so record only done true.", ''].join('\n');
+        "- Undo: keep your own history of the model (`js/history.js`); a drag sends done false while it runs and done true once, so record only done true.",
+        "- Dock panels with many tabs and actions: a tab group hides the tabs that do not fit behind a \"...\" menu and keeps the shown tab visible (the same as `pk-tabs overflow=\"menu\"`; the phone strip still slides). A panel's own header buttons (add, split, clear) are children with `slot=\"<panel id>:actions\"`, drawn in its group's header before the built-in Maximize button; `maximizePanel(id)` and `restorePanel()` do what that button does (view state, no layout change).", ''].join('\n');
 }
 
 function pageMd(src) {

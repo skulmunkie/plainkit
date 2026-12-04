@@ -51,6 +51,8 @@
   ],
   "methods": [
     { "name": "ResetLayoutAsync", "method": "resetLayout" },
+    { "name": "MaximizePanelAsync", "method": "maximizePanel", "args": [{ "name": "id", "type": "string" }] },
+    { "name": "RestorePanelAsync", "method": "restorePanel" },
     { "name": "GetLayoutAsync", "method": "getLayout", "returns": "string?" },
     { "name": "SetLayoutAsync", "method": "setLayout", "args": [{ "name": "json", "type": "string" }] },
     { "name": "OpenPanelAsync", "method": "openPanel", "args": [{ "name": "id", "type": "string" }] },

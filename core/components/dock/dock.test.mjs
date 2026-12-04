@@ -94,7 +94,8 @@ test('the default layout draws splitters for splits, tabs for groups of several 
     assert.equal(splitters.length, 2); assert.equal(splitters[0].getAttribute('size'), '20'); assert.equal(splitters[0].getAttribute('label'), 'Resize panels');
     assert.deepEqual(find(root, 'pk-tab').map(t => t.text), ['Toolbox', 'Assets']);
     assert.equal(find(root, 'section').length, 3);
-    assert.deepEqual(find(root, 'slot').map(s => s.getAttribute('name')), ['tools', 'assets', 'canvas', 'props']);
+    assert.deepEqual(find(root, 'slot').map(s => s.getAttribute('name')).filter(n => !n.endsWith(':actions')), ['tools', 'assets', 'canvas', 'props']);
+    assert.equal(find(root, 'slot').filter(s => s.getAttribute('name').endsWith(':actions')).length, 3, 'one header-actions slot per group, named <panel>:actions');
 });
 
 test('a resize commits one pk-layout-change with the new document and stops the inner event', () => {
