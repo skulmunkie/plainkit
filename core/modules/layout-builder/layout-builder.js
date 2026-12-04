@@ -320,10 +320,20 @@ export async function mountLayoutBuilder(container, options = {}) {
         if (from === 'canvas') canvas.part('frame').focus({ preventScroll: true });
     }
 
+    // A page root (app frame or page construct) on a page that has content replaces the root: one undo step, and the status line says so.
+    function replaceWith(tag, seed) {
+        const r = attempt(`Cannot add <${tag}>`, () => L.replaceRoot(current(), seed, registry));
+        if (!r) return null;
+        commit(r.doc, 'insert', { select: r.id });
+        say(`Replaced the page with <${tag}> (${r.removed} top-level element${r.removed === 1 ? '' : 's'} removed; Undo restores them)${L.isInteractive(registry.entry(tag)) ? '; its gestures do not run in the design surface' : ''}`);
+        return r.id;
+    }
+
     function insert(tag) {
         const entry = registry.entry(tag);
         if (!entry) { log.warn(`insert: <${tag}> is not an element the builder knows`); say(`<${tag}> is not an element the builder knows`, 'warn'); return null; }
         const seed = L.seedSpec(tag, entry.meta);
+        if (L.needsReplace(current(), registry, tag)) return replaceWith(tag, seed);
         let last = null;
         for (const c of L.insertionCandidates(current(), state.selected, registry)) {
             let done = null;
@@ -481,6 +491,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         if (!tag) return;
         const entry = registry.entry(tag);
         if (!entry) { log.warn(`insert: <${tag}> is not an element the builder knows`); say(`<${tag}> is not an element the builder knows`, 'warn'); return; }
+        if (L.needsReplace(current(), registry, tag)) { replaceWith(tag, L.seedSpec(tag, entry.meta)); return; }
         const r = attempt(`Cannot add <${tag}>`, () => M.insertNode(current(), { parent: null, slot: '', index: at, node: L.seedSpec(tag, entry.meta) }, registry));
         if (r) { commit(r.doc, 'insert', { select: r.id }); say(`Added <${tag}>`); }
     }
@@ -490,7 +501,8 @@ export async function mountLayoutBuilder(container, options = {}) {
         let dragging = false, live = false, last = '';
         const place = z => ({ parent: z.parent, slot: z.slot, index: z.index });
         const run = z => (skip ? M.moveNode(current(), { id: skip, ...place(z) }, registry) : M.insertNode(current(), { ...place(z), node: L.seedSpec(source.tag, registry.entry(source.tag)?.meta) }, registry));
-        const accepts = z => { try { run(z); return true; } catch (error) { if (error instanceof M.ModelError) return false; throw error; } };
+        // null when the drop is valid, else the model's reason.
+        const refusal = z => { try { run(z); return null; } catch (error) { if (error instanceof M.ModelError) return error.message; throw error; } };
         // The page's own pk-sortable draws the top-level insertion for a palette element (its external-drop API); inside a container this overlay does.
         const sortableOn = yes => {
             if (!sortable || yes === live || !source.tag) return;
@@ -508,10 +520,10 @@ export async function mountLayoutBuilder(container, options = {}) {
             if (z.parent === null && source.tag) { setDropTarget(null); dropLine.hidden = true; sortableOn(true); sortable?.externalDragOver(ev.clientX, ev.clientY); return; }
             sortableOn(false);
             setDropTarget(z.parent);
-            const ok = accepts(z);
+            const why = refusal(z), ok = !why;
             drawZone(z, skip, ok);
             const key = `${z.parent}|${z.slot}|${z.index}|${ok}`;
-            if (key !== last) { last = key; say(`${ok ? 'Drop' : 'Cannot drop'} ${z.parent ? `inside <${M.findNode(current(), z.parent)?.tag}>${z.slot ? ` (${z.slot})` : ''}` : 'on the page'}`); }
+            if (key !== last) { last = key; say(`${ok ? 'Drop' : 'Cannot drop'} ${z.parent ? `inside <${M.findNode(current(), z.parent)?.tag}>${z.slot ? ` (${z.slot})` : ''}` : 'on the page'}${why ? `: ${why}` : ''}`, ok ? 'info' : 'warn'); }
         };
         const end = (ev, cancelled) => {
             win.removeEventListener('pointermove', over);

@@ -1,6 +1,6 @@
 // Layout model, part 5 of 5: the pure editing operations (each returns a new document) and the undo history. See js/layout-model.js.
 
-import { LIMITS, VOID, PRESERVE, CONTROL, ATTR_NAME, has, attrInfo, valueProblem, slotExists, isText, tidy, normalizeText, orderSlots, ModelError, problem, errorsOf } from './layout-schema.js';
+import { LIMITS, VOID, PRESERVE, CONTROL, ATTR_NAME, has, attrInfo, valueProblem, slotExists, placementProblem, isText, tidy, normalizeText, orderSlots, ModelError, problem, errorsOf } from './layout-schema.js';
 import { assignIds, locate } from './layout-tree.js';
 import { checkNode } from './layout-validate.js';
 
@@ -44,6 +44,8 @@ function checkPlacement(doc, parentNode, slot, nodes, registry) {
         if (slot !== '' && (parentEntry.native || !slotExists(parentEntry, slot))) problems.push(problem('unknown-slot', `<${parentNode.tag}> has no slot "${slot}"`, { id: parentNode.id }));
     } else if (slot !== '') problems.push(problem('slot-parent', 'a top-level node has no slot'));
     const trail = parentNode ? [...ancestorTags(doc, parentNode.id), parentNode.tag] : [];
+    const kids = parentNode ? parentNode.slots[slot] ?? [] : [];
+    for (const n of nodes) if (!isText(n) && parentEntry) { const why = placementProblem(parentEntry, slot, registry.entry(n.tag), kids); if (why) problems.push(problem('placement', why, { id: parentNode.id })); }
     for (const n of nodes) { if (isText(n)) { if (slot !== '') problems.push(problem('text-slot', 'text can only be in the default slot')); } else checkNode(n, parentNode, n.id ?? 'node', 1, ctx, false, trail); }
     const errors = errorsOf(problems);
     if (errors.length) throw new ModelError('invalid', errors[0].message, errors);

@@ -1141,6 +1141,50 @@ y
             await until(() => { document.dispatchEvent(new CustomEvent(rare, { bubbles: true, composed: true, detail: 1 })); return (root.querySelectorAll('pk-table')[1]?.getAttribute('rows') ?? '').includes(rare); }, 'the Events tab to list ' + rare);
         } finally { tools.destroy(); }
     }],
+    // Placement rules (#1997 step 1): page roots only at the top, replace-root on drop, page-header children only in named slots; a refusal shows its reason.
+    ['layout builder placement: a page root dropped into a card is refused (danger line and reason, model unchanged), on a non-empty page it replaces the root and undo restores, page-header children land only in named slots', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const host = t.stage('');
+        const start = '<pk-stack><pk-card heading="A"><p>One</p></pk-card><pk-page-header></pk-page-header></pk-stack>';
+        const builder = await mountLayoutBuilder(host, { html: start });
+        await t.load(host);
+        const surface = () => host.querySelector('pk-design-surface'), status = () => host.querySelector('.lb-status');
+        const at = (tag, el) => {
+            const r = el.getBoundingClientRect(), x = el === surface() ? r.left + 12 : r.left + r.width / 2, y = el === surface() ? r.bottom - 12 : r.top + r.height / 2;
+            const b = host.querySelector(`.lb-palette pk-button[data-tag="${tag}"]`), br = b.getBoundingClientRect();
+            b.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 81, clientX: br.left + 4, clientY: br.top + 4, button: 0, bubbles: true, composed: true }));
+            window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 81, clientX: x, clientY: y, bubbles: true, composed: true }));
+            return { x, y };
+        };
+        const release = async ({ x, y }) => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 81, clientX: x, clientY: y, bubbles: true, composed: true })); await t.settle(); };
+        const before = builder.toHtml({ compact: true });
+        const p1 = at('pk-app-shell', surface().querySelector('pk-card')); await t.settle();
+        const line = host.querySelector('.lb-drop-line');
+        t.ok(!line.hidden && line.hasAttribute('data-invalid'), 'over a card the drop line is shown in its refused (danger) state');
+        t.ok(/page root/.test(status().textContent) && status().getAttribute('data-kind') === 'warn', 'the status line gives the reason: ' + status().textContent);
+        await release(p1);
+        t.eq(builder.toHtml({ compact: true }), before, 'the refused drop leaves the model unchanged');
+        t.ok(/page root/.test(status().textContent), 'the reason stays visible after the release');
+        const hdr = surface().querySelector('pk-page-header'), p2 = at('pk-button', hdr); await t.settle();
+        t.ok(/inside <pk-stack>/.test(status().textContent), 'a page header is not a free container: the zone under it is its parent, not its default slot');
+        await release(p2);
+        t.ok(!Object.keys(builder.getModel().nodes[0].slots[''][1].slots).length, 'nothing landed in the page header by a drop');
+        builder.undo();
+        builder.select(builder.getModel().nodes[0].slots[''][0].id); await t.settle();
+        const zones = [...host.querySelectorAll('pk-select[data-role="parent"] option')].map(o => o.textContent);
+        t.ok(!zones.some(z => /pk-card/.test(z)), 'Move into lists only valid zones');
+        const header = builder.getModel().nodes[0].slots[''][1];
+        builder.select(builder.getModel().nodes[0].slots[''][0].id); await t.settle();
+        const into = [...host.querySelectorAll('pk-select[data-role="parent"] option')].map(o => o.value);
+        t.ok(into.some(v => v === `${header.id}|title`) && !into.includes(`${header.id}|`), 'Move into offers the named slots of the page header, not its default slot');
+        await release(at('pk-page-shell', surface())); await t.settle();
+        t.eq(builder.getModel().nodes.length, 1, 'a page shell dropped on a non-empty page replaces the root');
+        t.eq(builder.getModel().nodes[0].tag, 'pk-page-shell', 'the new root is the page shell');
+        t.ok(/Replaced the page/.test(status().textContent) && /Undo/.test(status().textContent), 'the status line says the root was replaced and that undo restores it');
+        builder.undo();
+        t.eq(builder.toHtml({ compact: true }), before, 'undo restores the replaced page');
+        builder.destroy();
+    }],
     // Nesting phase of the layout builder workbench (#1997 part 1): drop zones at any depth, per slot, for palette drags and for existing nodes.
     ['layout builder nesting: a palette drag lands in the deepest container under the pointer (depth 2 and 3, a named slot), and undo takes it out again', async t => {
         const { mountLayoutBuilder } = await dist('layout-builder');

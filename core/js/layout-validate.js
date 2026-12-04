@@ -1,6 +1,6 @@
 // Layout model, part 3 of 5: validating a document against the registry, the optional-end-tag rule HTML imposes on nesting, and the JSON form. See js/layout-model.js.
 
-import { LIMITS, MODEL_VERSION, NODE_ID, ATTR_NAME, SLOT_NAME, FORBIDDEN, PRESERVE, CONTROL, BLOCKS, attrInfo, valueProblem, slotExists, isText, tidy, problem, errorsOf } from './layout-schema.js';
+import { LIMITS, MODEL_VERSION, NODE_ID, ATTR_NAME, SLOT_NAME, FORBIDDEN, PRESERVE, CONTROL, BLOCKS, attrInfo, valueProblem, placementProblem, slotExists, isText, tidy, problem, errorsOf } from './layout-schema.js';
 
 /** Problems in a document: the API checks (real tag, prop, slot, enum value, number, JSON, no style, no handlers) plus structure, text form and limits. */
 export function validateDoc(doc, registry) {
@@ -57,6 +57,8 @@ export function checkNode(node, parent, path, depth, ctx, preserve, trail) {
         if (name === '' && entry.void && kids.length) problems.push(problem('void-content', `<${node.tag}> cannot have content`, sat));
         kids.forEach((k, i) => {
             const kpath = `${sat.path}[${i}]`;
+            const why = !isText(k) && typeof k?.tag === 'string' && placementProblem(entry, name, registry.entry(k.tag));
+            if (why) problems.push(problem('placement', why, { path: kpath, id: typeof k.id === 'string' ? k.id : undefined }));
             if (isText(k)) {
                 if (name !== '') problems.push(problem('text-slot', 'text can only be in the default slot', { path: kpath, id: at.id }));
                 if (k.length > LIMITS.text) problems.push(problem('text-long', `text is longer than ${LIMITS.text} characters`, { path: kpath, id: at.id }));
