@@ -24,7 +24,6 @@
         "code-explorer",
         "console",
         "devtools",
-        "layout-builder",
         "log-settings",
         "logs",
         "performance",
@@ -36,28 +35,17 @@
       "js": [
         "audit.js",
         "brand-palette-logic.js",
-        "console-logic.js",
         "custom-sdk-breakpoints.js",
         "custom-sdk-files.js",
         "custom-sdk-logic.js",
         "custom-sdk-ruler.js",
         "custom-sdk.js",
-        "element-inspector-logic.js",
-        "element-inspector.js",
         "framework-checks.js",
         "history.js",
         "inspect-logic.js",
-        "layout-builder-logic.js",
-        "layout-html.js",
-        "layout-model.js",
-        "layout-ops.js",
-        "layout-schema.js",
-        "layout-tree.js",
-        "layout-validate.js",
         "log-settings-logic.js",
         "log-view-logic.js",
         "measure.js",
-        "mount-support.js",
         "perf-logic.js",
         "quality.js",
         "rendered-contrast.js",
@@ -68,7 +56,6 @@
         "theme-history-logic.js",
         "theme-presets-logic.js",
         "theme-share-logic.js",
-        "tree-reorder.js",
         "zip-store.js"
       ],
       "maxPackedBytes": null,
@@ -80,6 +67,33 @@
         "manifest.extras.json",
         "modules/manifest.json"
       ]
+    },
+    {
+      "id": "plainkit.builder",
+      "title": "Layout builder",
+      "built": true,
+      "requires": [
+        "plainkit",
+        "plainkit.tools"
+      ],
+      "blazorOption": "builder",
+      "modules": [
+        "layout-builder"
+      ],
+      "js": [
+        "element-inspector.js",
+        "layout-builder-logic.js",
+        "layout-html.js",
+        "layout-model.js",
+        "layout-ops.js",
+        "layout-schema.js",
+        "layout-tree.js",
+        "layout-validate.js",
+        "tree-reorder.js"
+      ],
+      "maxPackedBytes": null,
+      "maxUnpackedBytes": 76195,
+      "maxZipBytes": 33531
     },
     {
       "id": "plainkit.audit",

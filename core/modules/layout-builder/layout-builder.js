@@ -737,3 +737,22 @@ export async function mountLayoutBuilder(container, options = {}) {
     log.debug('mounted', { module: 'layout-builder', elements: api.length });
     return builder;
 }
+
+// The dev tools' Layout builder tab (#1125): a scratch instance of the module, built when its tab first opens (it reads the 120 KB elements/api.json, and the dock
+// mounts every panel up front). Loading this module registers it with the dev tools (modules/devtools/devtools.js reads the list when it mounts); the dev tools never
+// import this package. Nothing is persisted: a host that wants a draft kept passes its own onchange, the way site/modules/layout-builder.js does.
+const PANELS = Symbol.for('plainkit.devtools.panels');
+const panels = (globalThis[PANELS] ??= []);
+if (!panels.some(p => p.id === 'layout-builder')) {
+    panels.push({
+        id: 'layout-builder',
+        title: 'Layout builder',
+        mount(el, { theme }) {
+            let builder = null, gone = false, starting = null;
+            return {
+                activate() { starting ??= mountLayoutBuilder(el, { height: '100%', theme }).then(b => { if (gone) b.destroy(); else builder = b; }, err => { starting = null; log.error('the layout builder could not start', err); }); },
+                destroy() { gone = true; builder?.destroy(); },
+            };
+        },
+    });
+}

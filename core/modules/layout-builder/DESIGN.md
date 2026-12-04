@@ -2,7 +2,7 @@
 
 `mountLayoutBuilder(container, { registry, model, onchange, onsave, blocks })` is a drag-and-drop-style editor for pages, templates, forms and
 reusable blocks built from Plainkit elements. This file answers the open questions in the issue, states the guarantees the code is held to, lists
-the SDK primitives that are missing and says what ships in which step. It is the reference for `js/layout-model.js` and `modules/layout-builder/`.
+the SDK primitives that are missing and says what ships in which step. It is the reference for `js/layout-model.js` and `modules/layout-builder/`. Both ship in their own optional package, `plainkit.builder` (requires `plainkit.tools`; #1656), not in `plainkit.tools`: the Dev tools Layout builder tab appears only when the builder module is loaded (it registers the tab; plainkit.tools never imports it) and is simply absent otherwise.
 
 ## Decisions at a glance
 
