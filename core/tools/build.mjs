@@ -234,7 +234,11 @@ export const PK_VERSION = '${version}';
     }
     // The sprite and its name list belong to the plainkit.icons package (packages.json, #111); core/package.json does not pack them.
     w('dist/icons.svg', read(path.join(root, 'icons.svg')));
-    w('dist/icons.json', read(path.join(root, 'icons/icons.json')));
+    // The package ships the typed name list only; the search tags are for the gallery's icon browser and live in dist/gallery/icons.json (not in any package).
+    const iconData = JSON.parse(read(path.join(root, 'icons/icons.json')));
+    w('dist/icons.json', `${JSON.stringify({ names: iconData.names }, null, 2)}
+`);
+    w('dist/gallery/icons.json', read(path.join(root, 'icons/icons.json')));
     w('dist/icons.d.ts', read(path.join(root, 'icons/icons.d.ts')));
     // Optional themes (tokens/themes/<name>.css): each ships as its own dist/themes/<name>.css, in the manifest, linked by the app on purpose; never imported by plainkit.css and not part of page weight.
     const themesDir = path.join(root, 'tokens/themes');
