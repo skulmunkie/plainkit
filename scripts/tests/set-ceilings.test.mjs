@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OPTIONAL, ONE_WAY, applyPackages, applyPageWeight, applyScalar, entryLimitKb, parsePayload, planCeilings, planRelease, plusOne, plusPct } from '../set-ceilings.mjs';
+import { OPTIONAL, ONE_WAY, applyPackages, applyPageWeight, applyScalar, entryLimitKb, parsePayload, planCeilings, planHeadroom, planRelease, plusOne, plusPct } from '../set-ceilings.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const packagesText = fs.readFileSync(path.join(root, 'packages.json'), 'utf8');
@@ -132,4 +132,22 @@ test('applyScalar replaces the grouped constant and the app entry limit, nothing
     const score = 'appPageTypeGzKb: { target: 1, limit: 3, x }, appEntryGzKb: { target: 6, limit: 22, note: "n" },';
     assert.equal(applyScalar(score, { file: 'core/site/scorecard/scoring.data.js', path: 'appEntryGzKb', to: 23.1 }), score.replace('limit: 22', 'limit: 23.1'));
     assert.throws(() => applyScalar(score, { file: 'core/site/scorecard/scoring.data.js', path: 'nope', to: 1 }));
+});
+
+test('package headroom sets only the named optional package, to measured + the headroom, and never anything else', () => {
+    const r = planHeadroom({ packagesData: data, measured: within, pkg: 'plainkit.dock', zip: 5000, unpacked: 20000 });
+    assert.deepEqual(r.changes.map(c => [c.path, c.from, c.to]), [['plainkit.dock.maxZipBytes', 20000, 24000], ['plainkit.dock.maxUnpackedBytes', 60000, 70000]]);
+    assert.deepEqual(r.refused, []);
+    const text = applyPackages(packagesText, [{ path: 'plainkit.builder.maxZipBytes', to: 1234567 }]);
+    const before = JSON.parse(packagesText), after = JSON.parse(text);
+    after.packages.find(p => p.id === 'plainkit.builder').maxZipBytes = before.packages.find(p => p.id === 'plainkit.builder').maxZipBytes;
+    assert.deepEqual(after, before, 'only that one number differs');
+});
+
+test('package headroom refuses an unknown or one-way package, a negative headroom and a headroom that would lower the ceiling', () => {
+    for (const pkg of ['plainkit.nope', 'plainkit', 'plainkit.audit']) assert.equal(planHeadroom({ packagesData: data, measured: within, pkg, zip: 1000 }).refused.length, 1, pkg);
+    assert.equal(planHeadroom({ packagesData: data, measured: within, pkg: 'plainkit.dock', zip: -1 }).refused.length, 1);
+    const r = planHeadroom({ packagesData: data, measured: within, pkg: 'plainkit.dock', zip: 10 });
+    assert.deepEqual(r.changes, []);
+    assert.equal(r.refused.length, 1);
 });
