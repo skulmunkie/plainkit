@@ -340,6 +340,21 @@
       "movedBy": "scripts/set-ceilings.mjs --release"
     },
     {
+      "id": "package-builder-zip",
+      "class": "release",
+      "limit": null,
+      "unit": "bytes zip",
+      "source": {
+        "file": "packages.json",
+        "package": "plainkit.builder",
+        "path": [
+          "maxZipBytes"
+        ]
+      },
+      "enforcedBy": "scripts/check-package.mjs",
+      "movedBy": "scripts/set-ceilings.mjs --release"
+    },
+    {
       "id": "blazor-payload-full",
       "class": "advisory",
       "limit": null,

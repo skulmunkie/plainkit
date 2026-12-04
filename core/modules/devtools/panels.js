@@ -9,11 +9,14 @@ import { loadElements } from '../../js/loader.js';
 import { createLogger } from '../../js/log.js';
 import { mountThemeEditor } from '../theme-editor/theme-editor.js';
 import { mountQuality } from '../quality/quality.js';
-import { mountLayoutBuilder } from '../layout-builder/layout-builder.js';
 import { h, on, later } from '../../js/mount-support.js';
 import { applyDynamic } from '../../js/dynamic.js';
 
 const log = createLogger('devtools');
+
+// The layout builder is the optional package plainkit.builder, which requires plainkit.tools: this package never imports it by a literal path (packages.json keeps the
+// dependency one way). The tab loads it when it first opens; without the package the load fails with a logged hint.
+const LAYOUT_BUILDER = '../layout-builder/layout-builder.js';
 
 // The Quality tab is the standalone quality module (modules/quality) mounted in the dock; the dock hides itself while it measures.
 export const qualityPanel = {
@@ -97,7 +100,7 @@ export const layoutBuilderPanel = {
         let gone = false;
         let starting = null;
         return {
-            activate() { starting ??= mountLayoutBuilder(el, { height: '100%', theme }).then(b => { if (gone) b.destroy(); else builder = b; }, err => { starting = null; log.error('the layout builder could not start', err); }); },
+            activate() { starting ??= import(LAYOUT_BUILDER).then(m => m.mountLayoutBuilder(el, { height: '100%', theme })).then(b => { if (gone) b.destroy(); else builder = b; }, err => { starting = null; log.error('the layout builder could not start (it ships in the plainkit.builder package: unzip it over the plainkit folder)', err); }); },
             destroy() { gone = true; builder?.destroy(); },
         };
     },
