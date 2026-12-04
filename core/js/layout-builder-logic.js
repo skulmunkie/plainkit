@@ -1,7 +1,7 @@
 // Pure logic behind the layout builder module (modules/layout-builder): what the palette lists, where a new element goes, what the arrow and Alt+arrow keys do,
 // and which fields the inspector shows for an element. No DOM, so node tests cover it. The document model is js/layout-model.js.
 
-import { flatten, locate, findNode, kebab, walk } from './layout-model.js';
+import { flatten, locate, findNode, kebab, walk, toHtml, fromHtml, fromJson, ModelError } from './layout-model.js';
 import { moveTarget as treeMoveTarget } from './tree-reorder.js';
 import { kindOf, isPageLevel, isInteractive } from './layout-schema.js';
 import { insertNode, removeNode } from './layout-ops.js';
@@ -13,15 +13,75 @@ const isText = c => typeof c === 'string';
 // ---------------------------------------------------------------- styles (#1997 step 8)
 
 /** The canvas stylesheet for a document: one rule per styled node, `[data-lb-id="n4"] { --pk-card-radius: var(--radius-lg); }`. Only token references and hook names pass (the
- *  validator already refused the rest; this is the second check where text becomes CSS). The page itself carries no `style` attribute: the builder adopts this as a constructable sheet. */
-export function styleSheetText(doc) {
+ *  validator already refused the rest; this is the second check where text becomes CSS). The page itself carries no `style` attribute: the builder adopts this as a constructable sheet.
+ *  The export keys the same rules by the page's own handle: `styleSheetText(doc, { attr: 'data-pk-id', key: handleOf })`. */
+export function styleSheetText(doc, { attr = 'data-lb-id', key = n => n.id } = {}) {
     const rules = [];
     walk(doc, n => {
-        if (!n.style || !/^n\d+$/.test(n.id)) return;
+        if (!n.style || !/^[A-Za-z][\w-]{0,63}$/.test(key(n))) return;
         const decls = Object.entries(n.style).filter(([k, v]) => /^--[a-z0-9-]+$/.test(k) && /^var\(--[a-z0-9-]+\)$/.test(v)).map(([k, v]) => `${k}: ${v};`);
-        if (decls.length) rules.push(`[data-lb-id="${n.id}"] { ${decls.join(' ')} }`);
+        if (decls.length) rules.push(`[${attr}="${key(n)}"] { ${decls.join(' ')} }`);
     });
     return rules.join('\n');
+}
+
+// ---------------------------------------------------------------- export bundle (#1997 step 9)
+
+// The page as static files: page.html (markup; a node with a name, bindings or styles carries data-pk-id, its name or else its id), page.css (the per-node token and hook rules,
+// keyed by that handle) and page.bindings.json (the `on` maps, the list js/bindings.js reads) plus the runner's script reference. A file with nothing to say is not written, so a page
+// with no bindings ships no bindings file and no script. No style attribute, no on* attribute, no inline script: the page runs under style-src 'self' and script-src 'self'.
+const HANDLE = 'data-pk-id';
+const handleOf = n => n.name ?? n.id;
+const wantsHandle = n => n.name !== undefined || n.on !== undefined || (n.style !== undefined && Object.keys(n.style).length > 0);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/** { files: { 'page.html', 'page.css'?, 'page.bindings.json'? } }; throws when the document cannot be exported without ambiguity (a name that looks like an id, a data-pk-id prop). */
+export function bundleOf(doc) {
+    const bindings = [], bad = [];
+    walk(doc, n => {
+        if (n.props && has(n.props, HANDLE)) bad.push(`${n.tag} has its own ${HANDLE} attribute`);
+        if (n.name !== undefined && /^n\d+$/.test(n.name)) bad.push(`the name ${n.name} looks like a node id`);
+        if (n.on !== undefined) bindings.push({ id: handleOf(n), on: n.on });
+    });
+    if (bad.length) throw new ModelError('export', `The page cannot be exported: ${bad.join('; ')}.`, []);
+    const mark = list => list.map(c => (isText(c) ? c : { ...c, props: wantsHandle(c) ? { [HANDLE]: handleOf(c), ...c.props } : c.props, slots: Object.fromEntries(Object.entries(c.slots).map(([k, v]) => [k, mark(v)])) }));
+    const css = styleSheetText(doc, { attr: HANDLE, key: handleOf });
+    const head = ['<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>Page</title>',
+        ...(css ? ['<link rel="stylesheet" href="./page.css">'] : []), ...(bindings.length ? ['<script type="module" src="./pk-bindings.js"></script>'] : [])];
+    const files = { 'page.html': `<!doctype html>\n<html lang="en">\n<head>\n${head.join('\n')}\n</head>\n<body>\n${toHtml({ ...doc, nodes: mark(doc.nodes) })}\n</body>\n</html>\n` };
+    if (css) files['page.css'] = css + '\n';
+    if (bindings.length) files['page.bindings.json'] = JSON.stringify(bindings, null, 2) + '\n';
+    return { files };
+}
+
+/** The bundle back into a document: { doc, problems } (doc is null on an error). The markup goes through the sanitiser, the rules and bindings through the validator, so a hand-edited
+ *  bundle is held to the same rules as a pasted page. */
+export function docFromBundle(files, registry) {
+    const html = String(files['page.html'] ?? '');
+    const from = html.indexOf('<body>'), to = html.lastIndexOf('</body>');
+    const parsed = fromHtml(from >= 0 && to > from ? html.slice(from + 6, to) : html, { registry });
+    const styles = new Map(), ons = new Map();
+    for (const m of String(files['page.css'] ?? '').matchAll(/\[data-pk-id="([A-Za-z][\w-]{0,63})"\] \{([^{}]*)\}/g))
+        styles.set(m[1], Object.fromEntries(m[2].split(';').map(d => d.trim()).filter(Boolean).map(d => { const i = d.indexOf(': '); return [d.slice(0, i), d.slice(i + 2)]; })));
+    let list = [];
+    try { list = JSON.parse(files['page.bindings.json'] ?? '[]'); } catch (error) { parsed.problems.push({ code: 'json', message: `page.bindings.json is not valid JSON: ${error.message}`, severity: 'error' }); }
+    for (const e of Array.isArray(list) ? list : []) if (typeof e?.id === 'string') ons.set(e.id, e.on);
+    let extras = false;
+    const apply = kids => kids.map(c => {
+        if (isText(c)) return c;
+        const { [HANDLE]: handle, ...props } = c.props;
+        const node = { ...c, props, slots: Object.fromEntries(Object.entries(c.slots).map(([k, v]) => [k, apply(v)])) };
+        if (handle !== undefined) {
+            if (!/^n\d+$/.test(handle)) node.name = handle;
+            if (ons.has(handle)) node.on = ons.get(handle);
+            if (styles.has(handle)) node.style = styles.get(handle);
+            extras ||= node.name !== undefined || node.on !== undefined || node.style !== undefined;
+        }
+        return node;
+    });
+    const nodes = apply(parsed.doc.nodes);
+    const checked = fromJson(JSON.stringify({ ...parsed.doc, version: extras ? 2 : 1, nodes }), { registry });
+    return { doc: checked.doc, problems: [...parsed.problems, ...checked.problems] };
 }
 
 // ---------------------------------------------------------------- palette

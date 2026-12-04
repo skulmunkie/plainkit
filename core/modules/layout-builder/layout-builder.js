@@ -41,6 +41,8 @@
 // Bindings (#1997 step 7): Properties has a Bindings section (a name, and rows "When [event] -> [action] [target] [property] [value]", lazy file bindings-panel.js; every edit is M.setBindings,
 // undoable and refused with the model's reason). The Preview toggle above the canvas runs the page's bindings with the real runner (js/bindings.js, imported when Preview is first turned on); leaving it
 // restores the design state because the canvas is rebuilt from the model. Design mode stays inert.
+// Export (#1997 step 9): the HTML tab's Download button saves the page as static files, page.html (data-pk-id handles, no style or on* attribute), page.css (token and hook rules) and
+// page.bindings.json with the runner's script reference, the last two only when there is something in them (js/layout-builder-logic.js bundleOf / docFromBundle).
 // The canvas is a pk-design-surface rendering the model inside its inert page (a built page cannot act on the builder); selection is from element rectangles and drawn as a mark.
 // Its width buttons narrow the canvas but media queries still see the real viewport: the iframe device preview is a follow-up (DESIGN.md).
 // Built only from SDK components (pk-dock, pk-dropdown, pk-menu-item, pk-context-menu, pk-accordion, pk-tree, pk-button, pk-button-group, pk-input, pk-select, pk-checkbox, pk-textarea, pk-code-block,
@@ -133,9 +135,11 @@ export async function mountLayoutBuilder(container, options = {}) {
     const styleBody = h(doc, 'div', { class: 'lb-bind lb-styles' });
     const bindBox = h(doc, 'pk-accordion', { hidden: true, class: 'lb-bindings' }, h(doc, 'pk-accordion-item', { heading: 'Bindings' }, bindBody), h(doc, 'pk-accordion-item', { heading: 'Styles' }, styleBody));
     const previewBtn = h(doc, 'pk-button', { 'data-preview': '', size: 'mini', variant: 'ghost', toggle: true, value: 'preview', title: 'Run the page\'s bindings in the canvas. Leaving Preview restores the design state.' }, 'Preview');
+    // Export (#1997 step 9): the HTML tab shows the page's markup and Download offers the bundle (page.html, page.css, page.bindings.json) as same-origin Blob downloads.
+    const downloadBtn = h(doc, 'pk-button', { 'data-download': '', size: 'mini', variant: 'ghost', 'icon-name': 'download', title: 'Download the page as static files: page.html, page.css (styles) and page.bindings.json (bindings), the last two only when the page has any.' }, 'Download page files');
     const props = panel('properties', 'Properties', 'right', bindBox, form, inspectorBox);
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
-        panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', code),
+        panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', downloadBtn, code),
         panel('canvas', 'Canvas', 'center', h(doc, 'div', { class: 'lb-canvas-bar' }, widths, previewBtn), canvasMenu), props,
         panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'));
     // The insertion mark of a drag (a line between elements, or a bar in an empty container): the builder's own overlay, never part of the page.
@@ -489,6 +493,24 @@ export async function mountLayoutBuilder(container, options = {}) {
     function redo() { if (history.canRedo) { history.redo(); paintAll(); emitHistory('redo'); say('Redone'); } }
     function emitHistory(reason) { emit('change', { model: current(), reason }); options.onchange?.({ model: current(), reason }); }
 
+    // The bundle is built by the pure L.bundleOf; each file is a Blob behind an anchor with the download attribute (a blob: address, same-origin; no data: navigation, no inline script).
+    // Three files rather than a zip: a zip would need a writer in this package, and a page with no styles or bindings is just one file.
+    function download() {
+        const made = attempt('Cannot export', () => L.bundleOf(current()));
+        if (!made) return null;
+        const { files } = made;
+        const view = doc.defaultView;
+        for (const [name, text] of Object.entries(files)) {
+            const a = doc.createElement('a');
+            a.href = view.URL.createObjectURL(new view.Blob([text], { type: name.endsWith('.json') ? 'application/json' : name.endsWith('.css') ? 'text/css' : 'text/html' }));
+            a.download = name;
+            a.click();
+            view.URL.revokeObjectURL(a.href);
+        }
+        say(`Downloaded ${Object.keys(files).join(', ')}`);
+        return files;
+    }
+
     async function save() {
         try { await options.onsave({ model: current(), html: M.toHtml(current()) }); say('Saved'); }
         catch (error) { log.error('onsave failed: the page was not saved', error); say('The page was not saved. See the log for the reason.', 'warn'); }
@@ -733,6 +755,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         };
         const offs = [listen(win, 'pointermove', move), listen(win, 'pointerup', end), listen(win, 'pointercancel', end)];
     }
+    on(downloadBtn, 'click', download);
     on(previewBtn, 'pk-toggle', e => setPreview(e.detail.pressed));
     on(widths, 'click', e => {
         const b = e.target.closest?.('pk-button[data-width]');
@@ -795,6 +818,8 @@ export async function mountLayoutBuilder(container, options = {}) {
         setModel: model => loadModel(model, 'load'),
         setHtml: markup => loadHtml(markup, true),
         toHtml: opts => M.toHtml(current(), opts),
+        exportBundle: () => L.bundleOf(current()).files,
+        download,
         exportAs(name) {
             if (name === 'html') return M.toHtml(current());
             const fn = options.exporters?.[name];
