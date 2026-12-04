@@ -28,6 +28,12 @@
 
 [data-gx~="swatch"] { flex: none; width: var(--_gx-swatch-size); height: var(--_gx-swatch-size); border: var(--_gx-border-w) solid var(--color-border); border-radius: var(--radius-sm); }
 
+[data-gx~="icon-tile"] { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-2); border: var(--_gx-border-w) solid transparent; border-radius: var(--radius-md); color: var(--color-text); text-decoration: none; min-block-size: var(--touch-target, 2.75rem); }
+[data-gx~="icon-tile"] code { color: inherit; text-decoration: none; }
+[data-gx~="icon-tile"]:hover { background: var(--color-surface-alt); }
+[data-gx~="icon-tile"][aria-current] { border-color: var(--color-accent); background: var(--color-surface-alt); }
+[data-gx~="icon-copy"] { min-width: 0; }
+
 [data-gx~="effect"] { padding: var(--space-1); }
 
 

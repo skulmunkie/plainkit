@@ -2,7 +2,7 @@
 
 The source of truth for every icon in the SDK sprite (`core/icons.svg`, generated — see "Source and tooling" below).
 This is phase 1 of issue #111: the grid, the rule set and the build. Coverage is the first real batch (what the SDK
-already needs), not the full ~120-icon wishlist; the gallery browse page is deferred to the owner/presentation work.
+already needs), not the full ~120-icon wishlist; the gallery browse page is `gallery/#/foundations/icons` (core/site/gallery/icons-view.js).
 
 ## Grid
 

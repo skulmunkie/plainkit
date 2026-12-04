@@ -1,6 +1,6 @@
 // What the Gallery's pages need from whoever shows them (the embed page and the site app's module, #1239): the content tree and what a scope or a filter leaves of it, the lazy sample frames, the
 // address of a full-page sample, the stylesheets the foundations read, and the views over them. One runtime per mount; end() frees its frames.
-import { TOKENS_CSS, UTILITIES_CSS, SPACING_CSS, ICONS, TEMPLATES_DIR, PREVIEW } from './paths.js';
+import { TOKENS_CSS, UTILITIES_CSS, SPACING_CSS, ICONS, ICONS_JSON, TEMPLATES_DIR, PREVIEW } from './paths.js';
 import { restrictTree, filterTree } from '../../js/gallery-options.js';
 import { LAYOUTS, PATTERNS, ELEMENTS } from './gallery.data.js';
 import { makeFrame, applyToFrame, applyToPage, destroyFrame } from './frame.js';
@@ -91,7 +91,7 @@ export function createRuntime({ doc, B, prefix = '', opts, state, query, root = 
         return url.href;
     }
     // The foundations read the stylesheets as text; they are fetched once per mount, before the first view.
-    const load = async () => { const text = p => loadText(new URL(p, import.meta.url)); css = { tokens: await text(TOKENS_CSS), utilities: await text(UTILITIES_CSS), spacing: await text(SPACING_CSS), icons: await text(ICONS) }; };
+    const load = async () => { const text = p => loadText(new URL(p, import.meta.url)); css = { tokens: await text(TOKENS_CSS), utilities: await text(UTILITIES_CSS), spacing: await text(SPACING_CSS), icons: await text(ICONS), iconData: await text(ICONS_JSON) }; };
     const views = createViews({ doc, B, prefix: () => prefix, opts: () => opts, css: () => css, scope, scopeGroup, keeps, slot, state, query });
     return {
         tree, scope, views, navVariant, pageUrl, load, refreshFrames, watchFrames, releaseFrames, applyToPage,

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { resolveSiteCss } from './breakpoints.mjs';
 
 // Files copied as they are, plus the rewritten ones. The SDK site's own host is app.html (the gallery module), which is not part of dist.
-const COPY = ['gallery.js', 'gallery-views.js', 'pages.js', 'chrome.js', 'runtime.js', 'state.js', 'frame.js', 'frame-boot.js', 'frame.css', 'gallery.css', 'gallery.static.js', 'elements-view.js', 'sample-tree.js', 'embed.js', 'preview.js', 'pattern-mount.js'];
+const COPY = ['gallery.js', 'gallery-views.js', 'icons-view.js', 'pages.js', 'chrome.js', 'runtime.js', 'state.js', 'frame.js', 'frame-boot.js', 'frame.css', 'gallery.css', 'gallery.static.js', 'elements-view.js', 'sample-tree.js', 'embed.js', 'preview.js', 'pattern-mount.js'];
 
 // The dist layout puts js/, plainkit.css and icons.svg one level above the gallery folder, not two: drop one "../" from a specifier that
 // climbs out of the folder. depth is how many folders deep the file sits inside the gallery folder.
@@ -22,6 +22,7 @@ export const TOKENS_CSS = 'tokens.css';
 export const UTILITIES_CSS = 'utilities.css';
 export const SPACING_CSS = 'spacing.css';
 export const ICONS = '../icons.svg';
+export const ICONS_JSON = '../icons.json';
 
 // The SDK site pages (theme editor, scorecard, files) are not part of dist.
 export const HAS_SITE = false;

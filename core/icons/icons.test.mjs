@@ -94,3 +94,17 @@ test('every primitive stays inside the 2..22 safe margin of the 24px grid', () =
     }
     assert.deepEqual(bad, []);
 });
+
+test('every icon has search tags: no tag for an unknown icon, 2 to 6 distinct lower-case tags each, and icons.json carries them sorted (#111)', () => {
+    const { names, json } = build();
+    const tags = JSON.parse(fs.readFileSync(path.join(root, 'icons/tags.json'), 'utf8'));
+    assert.deepEqual(Object.keys(tags).filter(n => !names.includes(n)), [], 'tags.json names an icon that has no source');
+    for (const n of names) {
+        const t = tags[n];
+        assert.ok(Array.isArray(t) && t.length >= 2 && t.length <= 6, `${n}: give it 2 to 6 tags in core/icons/tags.json`);
+        assert.equal(new Set(t).size, t.length, `${n}: duplicate tag`);
+        for (const x of t) assert.match(x, /^[a-z][a-z0-9-]*$/, `${n}: tag "${x}" is not a lower-case word`);
+    }
+    assert.deepEqual(JSON.parse(json).tags.trash, ['bin', 'delete', 'remove']);
+    assert.deepEqual(JSON.parse(json).names, names);
+});
