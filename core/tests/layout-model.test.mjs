@@ -109,7 +109,7 @@ test('validation gives the same problems the skills checks give: unknown tag, pr
 
 test('validation reports structure problems: ids, shape, text in a named slot, limits and unknown fields', () => {
     assert.deepEqual(errorCodes(validateDoc(null, registry)), ['shape']);
-    assert.deepEqual(errorCodes(validateDoc({ version: 2, seq: 1, nodes: [] }, registry)), ['version']);
+    assert.deepEqual(errorCodes(validateDoc({ version: 3, seq: 1, nodes: [] }, registry)), ['version']);
     const dup = { version: 1, seq: 5, nodes: [{ id: 'n1', tag: 'div', props: {}, slots: {} }, { id: 'n1', tag: 'div', props: {}, slots: {} }] };
     assert.deepEqual(errorCodes(validateDoc(dup, registry)), ['id-duplicate']);
     assert.deepEqual(errorCodes(validateDoc({ version: 1, seq: 2, nodes: [{ id: 'n7', tag: 'div', props: {}, slots: {} }] }, registry)), ['id-seq']);

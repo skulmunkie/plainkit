@@ -1,6 +1,6 @@
 // Layout model, part 2 of 5: building nodes from specs (fresh ids), walking and finding nodes, comparing documents. See js/layout-model.js.
 
-import { isText, tidy, orderSlots, ModelError, PRESERVE } from './layout-schema.js';
+import { isText, tidy, orderSlots, ModelError, PRESERVE, EXTRA_FIELDS } from './layout-schema.js';
 
 const propsFrom = raw => {
     const props = {};
@@ -62,9 +62,12 @@ export const findNode = (doc, id) => locate(doc, id)?.node ?? null;
 /** Every node in document order. */
 export function flatten(doc) { const out = []; walk(doc, n => { out.push(n); }); return out; }
 
+/** The version 2 fields a node carries (name, on, style), for copying. */
+export const extras = n => Object.fromEntries(EXTRA_FIELDS.filter(k => n[k] !== undefined).map(k => [k, n[k]]));
+
 /** The document without ids and the seq counter: what two documents must share to be "the same page". */
 export function stripIds(doc) {
-    const strip = c => (isText(c) ? c : { tag: c.tag, props: c.props, slots: Object.fromEntries(Object.entries(c.slots).map(([k, v]) => [k, v.map(strip)])) });
+    const strip = c => (isText(c) ? c : { tag: c.tag, ...extras(c), props: c.props, slots: Object.fromEntries(Object.entries(c.slots).map(([k, v]) => [k, v.map(strip)])) });
     return { version: doc.version, nodes: doc.nodes.map(strip) };
 }
 export const equalDocs = (a, b, { ids = false } = {}) => (ids ? JSON.stringify({ ...a, seq: 0 }) === JSON.stringify({ ...b, seq: 0 }) : JSON.stringify(stripIds(a)) === JSON.stringify(stripIds(b)));

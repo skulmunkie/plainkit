@@ -2,6 +2,9 @@
 // vocabulary (limits, problems, ModelError, empty documents). Pure data and checks; js/layout-model.js re-exports every part and has the overview.
 
 export const MODEL_VERSION = 1;
+// Version 2 adds the optional per-node `name`, `on` (event -> actions) and `style` (tokens and hooks). Documents without them stay version 1, byte for byte.
+export const MODEL_VERSION_BINDINGS = 2;
+export const EXTRA_FIELDS = ['name', 'on', 'style'];
 export const LIMITS = { depth: 32, nodes: 5000, value: 10000, text: 100000, input: 2000000 };
 
 

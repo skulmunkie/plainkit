@@ -97,7 +97,7 @@ export function removeNode(doc, { id }) {
     return { doc: update(doc, id, () => null), id };
 }
 
-const cloneWithIds = (node, seq) => (isText(node) ? node : { id: `n${seq.n++}`, tag: node.tag, props: { ...node.props }, slots: Object.fromEntries(Object.entries(node.slots).map(([k, v]) => [k, v.map(c => cloneWithIds(c, seq))])) });
+const cloneWithIds = (node, seq) => (isText(node) ? node : { id: `n${seq.n++}`, tag: node.tag, ...(node.on ? { on: node.on } : {}), ...(node.style ? { style: node.style } : {}), props: { ...node.props }, slots: Object.fromEntries(Object.entries(node.slots).map(([k, v]) => [k, v.map(c => cloneWithIds(c, seq))])) });
 
 /** Copy a node (with fresh ids) right after the original. Returns { doc, id } with the copy's id. */
 export function duplicateNode(doc, { id }) {
