@@ -1,18 +1,62 @@
 // Layout model, part 3 of 5: validating a document against the registry, the optional-end-tag rule HTML imposes on nesting, and the JSON form. See js/layout-model.js.
 
-import { LIMITS, MODEL_VERSION, NODE_ID, ATTR_NAME, SLOT_NAME, FORBIDDEN, PRESERVE, CONTROL, BLOCKS, attrInfo, valueProblem, placementProblem, slotExists, isText, tidy, problem, errorsOf } from './layout-schema.js';
+import { actionsProblem, styleProblems, refProblem, NAME, BINDING_LIMITS } from './bindings.js';
+import { LIMITS, MODEL_VERSION, MODEL_VERSION_BINDINGS, EXTRA_FIELDS, kebab, NODE_ID, ATTR_NAME, SLOT_NAME, FORBIDDEN, PRESERVE, CONTROL, BLOCKS, attrInfo, valueProblem, placementProblem, slotExists, isText, tidy, problem, errorsOf } from './layout-schema.js';
 
 /** Problems in a document: the API checks (real tag, prop, slot, enum value, number, JSON, no style, no handlers) plus structure, text form and limits. */
 export function validateDoc(doc, registry) {
     const problems = [];
     if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return [problem('shape', 'the document must be an object')];
     for (const k of Object.keys(doc)) if (!['version', 'seq', 'nodes'].includes(k)) problems.push(problem('unknown-field', `the document has an unknown field "${k}"`));
-    if (doc.version !== MODEL_VERSION) problems.push(problem('version', `version must be ${MODEL_VERSION}`));
+    if (doc.version !== MODEL_VERSION && doc.version !== MODEL_VERSION_BINDINGS) problems.push(problem('version', `version must be ${MODEL_VERSION} or ${MODEL_VERSION_BINDINGS}`));
     if (!Number.isInteger(doc.seq) || doc.seq < 1) problems.push(problem('seq', 'seq must be a positive integer'));
     if (!Array.isArray(doc.nodes)) return [...problems, problem('shape', 'nodes must be an array')];
     const ctx = { registry, problems, ids: new Set(), count: 0, seq: doc.seq };
     doc.nodes.forEach((n, i) => checkNode(n, null, `nodes[${i}]`, 1, ctx, false, []));
+    checkBindings(doc, registry, problems);
     return problems;
+}
+
+// Version 2 fields (name, on, style). A hostile map is refused with problems and never reaches the runner or a stylesheet.
+const NATIVE_EVENTS = ['click', 'input', 'change', 'focus', 'blur'];
+function checkBindings(doc, registry, problems) {
+    const nodes = [], names = new Map();
+    const visit = (list, path) => list.forEach((n, i) => {
+        if (!n || typeof n !== 'object' || Array.isArray(n)) return;
+        const at = `${path}[${i}]`;
+        nodes.push([n, at]);
+        if (typeof n.name === 'string' && NAME.test(n.name) && typeof n.tag === 'string') names.set(n.name, names.has(n.name) ? null : n.tag);
+        if (n.slots && typeof n.slots === 'object') for (const [s, kids] of Object.entries(n.slots)) if (Array.isArray(kids)) visit(kids.filter(k => !isText(k)), `${at}.slots[${JSON.stringify(s)}]`);
+    });
+    visit(doc.nodes, 'nodes');
+    let bound = 0;
+    for (const [n, path] of nodes) {
+        const has2 = EXTRA_FIELDS.filter(k => n[k] !== undefined);
+        if (!has2.length) continue;
+        const at = { path, id: typeof n.id === 'string' ? n.id : undefined };
+        const bad = (code, message) => problems.push(problem(code, message, at));
+        if (doc.version !== MODEL_VERSION_BINDINGS) { bad('version', `${has2.join(', ')} need version ${MODEL_VERSION_BINDINGS}`); continue; }
+        const entry = typeof n.tag === 'string' ? registry.entry(n.tag) : null;
+        if (n.name !== undefined) {
+            if (typeof n.name !== 'string' || !NAME.test(n.name)) bad('name', 'a name is letters, digits, - and _, starting with a letter');
+            else if (names.get(n.name) === null) bad('name-duplicate', `the name ${n.name} is used twice`);
+        }
+        if (n.on !== undefined) {
+            if (++bound > BINDING_LIMITS.nodes) { if (bound === BINDING_LIMITS.nodes + 1) bad('too-many-bindings', `more than ${BINDING_LIMITS.nodes} bound nodes`); continue; }
+            if (!n.on || typeof n.on !== 'object' || Array.isArray(n.on)) { bad('on', 'on must map an event name to a list of actions'); continue; }
+            for (const [event, actions] of Object.entries(n.on)) {
+                const known = entry && (NATIVE_EVENTS.includes(event) || entry.meta?.events?.some(e => e.name === event));
+                if (!known) bad('unknown-event', `<${n.tag}> has no event "${event}"`);
+                const why = actionsProblem(actions);
+                if (why) { bad(Array.isArray(actions) && actions.length > BINDING_LIMITS.actions ? 'too-many-actions' : 'bad-action', `${event}: ${why}`); continue; }
+                for (const a of actions) {
+                    const r = refProblem(a, n.tag, names, registry, (tag, prop) => attrInfo(registry.entry(tag), kebab(prop)), (prop, info, value) => valueProblem(kebab(prop), info, value));
+                    if (r) bad(r[0], `${event}: ${r[1]}`);
+                }
+            }
+        }
+        if (n.style !== undefined) for (const [code, message] of styleProblems(n.style, entry, n.tag)) bad(code, message);
+    }
 }
 
 export function checkNode(node, parent, path, depth, ctx, preserve, trail) {
@@ -20,7 +64,7 @@ export function checkNode(node, parent, path, depth, ctx, preserve, trail) {
     if (!node || typeof node !== 'object' || Array.isArray(node)) { problems.push(problem('shape', 'a node must be an object', { path })); return; }
     if (++ctx.count > LIMITS.nodes) { if (ctx.count === LIMITS.nodes + 1) problems.push(problem('too-many-nodes', `more than ${LIMITS.nodes} nodes`, { path })); return; }
     if (depth > LIMITS.depth) { problems.push(problem('too-deep', `nested deeper than ${LIMITS.depth} levels`, { path, id: node.id })); return; }
-    for (const k of Object.keys(node)) if (!['id', 'tag', 'props', 'slots'].includes(k)) problems.push(problem('unknown-field', `a node has an unknown field "${k}"`, { path, id: node.id }));
+    for (const k of Object.keys(node)) if (![...['id', 'tag', 'props', 'slots'], ...EXTRA_FIELDS].includes(k)) problems.push(problem('unknown-field', `a node has an unknown field "${k}"`, { path, id: node.id }));
     const at = { path, id: typeof node.id === 'string' ? node.id : undefined };
     if (typeof node.id !== 'string' || !NODE_ID.test(node.id)) problems.push(problem('id', 'a node id must look like n1, n2, ...', at));
     else if (ctx.ids.has(node.id)) problems.push(problem('id-duplicate', `the id ${node.id} is used twice`, at));
@@ -90,7 +134,9 @@ export function impliedCut(tags, tag) {
     return len;
 }
 
-export const toJson = (doc, space) => JSON.stringify(doc, null, space);
+// Written as version 2 only when a node carries name, on or style, so a document without them is byte for byte what version 1 wrote.
+const usesV2 = nodes => nodes.some(n => !isText(n) && (EXTRA_FIELDS.some(k => n[k] !== undefined) || Object.values(n.slots ?? {}).some(usesV2)));
+export const toJson = (doc, space) => JSON.stringify(doc?.version === MODEL_VERSION && Array.isArray(doc.nodes) && usesV2(doc.nodes) ? { ...doc, version: MODEL_VERSION_BINDINGS } : doc, null, space);
 
 /** A document from JSON text or an object: { doc, problems }; doc is null when the document has errors (a saved page is machine-made: it is not repaired). */
 export function fromJson(input, { registry } = {}) {
