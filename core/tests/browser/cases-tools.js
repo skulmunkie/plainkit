@@ -1330,7 +1330,14 @@ y
         const strip = pdock.shadowRoot.querySelector('[data-node="phone"]').getBoundingClientRect();
         t.ok(strip.right <= 376 && strip.width > 0, 'the strip fits the phone width');
         const ptab = pdock.shadowRoot.querySelector('pk-tab[value="console"]');
-        await until(() => { const ready = fd.querySelector('.lb-panel[slot="console"]').hasAttribute('data-ready'); if (!ready) ptab.click(); return ready; }, 'the Console tab to build on the phone strip');
+        f.contentWindow.__b.select(f.contentWindow.__b.getModel().nodes[0].id);   // gives Console and Events something to list
+        for (const id of ['console', 'events']) {
+            const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="' + id + '"]'), body = fd.querySelector('.lb-panel[slot="' + id + '"]');
+            const rowH = () => { const tbl = body.querySelector('pk-table'), tr = tbl?.shadowRoot?.querySelector('tbody tr:not([data-empty])'); return tr && !/No rows/i.test(tr.textContent) ? tr.getBoundingClientRect().height : 0; };
+            await until(() => tabEl.shadowRoot, 'the ' + id + ' tab to upgrade'); tabEl.click();   // one click: a tab shown must build its panel, no retries
+            await until(() => rowH() > 0, 'the ' + id + ' table to show a row with height on the phone strip');
+            t.ok(rowH() > 0 && body.getBoundingClientRect().width > 0, id + ' panel shows a rendered table row on a phone: ' + rowH());
+        }
     }],
     // Structure tree with slot rows and drag (#1997 step 3).
     ['layout builder structure: named slots are rows at depth+1 (an empty one is a drop row), a tree drag moves a node into a container or slot, a refusal shows its reason, Alt+arrows still reorder', async t => {

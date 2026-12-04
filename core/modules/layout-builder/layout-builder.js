@@ -136,7 +136,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     if (options.height) { root.dataset.dyn = `height:${options.height}`; applyDynamic(root); }
     container.replaceChildren(root);
     // The dock stops pk-tab-change inside its shadow tree, so it is caught there in the capture phase once the dock has upgraded (the Problems tab is the bottom group's first).
-    loadElements(root).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); showBottom('problems'); });
+    loadElements(root).then(() => (customElements.get('pk-dock') ? null : customElements.whenDefined('pk-dock'))).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); showBottom('problems'); });
 
     const say = (text, kind = 'info') => { note(feed.console, kind === 'warn' ? 'warn' : 'info', text); status.textContent = text; status.setAttribute('data-kind', kind); };
 

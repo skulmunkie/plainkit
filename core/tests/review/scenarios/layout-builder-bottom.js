@@ -14,19 +14,22 @@ export default {
         const builder = await mountLayoutBuilder(host, { model: MODEL, onsave: () => {} });
         // The phone strip scrolls sideways, so a tab can sit off screen: the shots switch tabs by script, like a tap would.
         const tab = id => host.querySelector('pk-dock').shadowRoot.querySelector(`pk-tab[value="${id}"]`);
-        for (const id of ['problems', 'console']) Object.defineProperty(host, `demo-${id}`, { set() { tab(id).click(); } });
+        for (const id of ['problems', 'console', 'events']) Object.defineProperty(host, `demo-${id}`, { set() { tab(id).click(); } });
         Object.defineProperty(host, 'demoSelect', { set() { builder.select('n1'); } });
         Object.defineProperty(host, 'demoToggle', { set() { host.querySelector('pk-menu-item[data-action=bottom]').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); } });
     },
     steps: [
         { wait: 'settle' },
         { set: '#host', prop: 'demo-problems', value: true },
-        { wait: 400 },
+        { waitFor: '#host .lb-panel[slot="problems"] pk-table >>> tbody tr[data-pk-context]' },
         { shot: 'problems' },
         { set: '#host', prop: 'demoSelect', value: true },
         { set: '#host', prop: 'demo-console', value: true },
-        { wait: 800 },
+        { waitFor: '#host .lb-panel[slot="console"] pk-table >>> tbody tr' },
         { shot: 'console' },
+        { set: '#host', prop: 'demo-events', value: true },
+        { waitFor: '#host .lb-panel[slot="events"] pk-table >>> tbody tr' },
+        { shot: 'events' },
         { set: '#host', prop: 'demoToggle', value: true },
         { wait: 300 },
         { shot: 'collapsed' },
