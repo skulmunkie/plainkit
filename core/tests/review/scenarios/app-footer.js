@@ -19,8 +19,8 @@ export default {
         globalThis.__app = mountApp(frame.querySelector('#app'), {
             brand: { text: 'Acme' }, home: 'orders', footer: { text: 'Acme Inc.', links: [{ label: 'Privacy', href: '#/orders' }] },
             modules: [
-                { id: 'orders', title: 'Orders', icon: 'orders', load: async () => orders },
-                { id: 'billing', title: 'Billing', icon: 'finance', load: async () => billing },
+                { id: 'orders', title: 'Orders', icon: 'receipt', load: async () => orders },
+                { id: 'billing', title: 'Billing', icon: 'dollar', load: async () => billing },
                 { id: 'kiosk', title: 'Kiosk', icon: 'dashboard', load: async () => kiosk },
             ],
         });

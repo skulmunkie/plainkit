@@ -13,8 +13,8 @@ export default {
 <pk-side-nav slot="nav" id="nav" label="Main" collapsed>
 <span slot="brand" class="u-contents"><a id="brand" href="#">Acme Cloud</a></span>
 <pk-nav-item id="dash" href="#" current><pk-icon slot="icon" name="dashboard"></pk-icon>Dashboard</pk-nav-item>
-<pk-nav-item id="orders" href="#"><pk-icon slot="icon" name="orders"></pk-icon><span slot="badge">12</span>Orders</pk-nav-item>
-<pk-nav-item id="products"><pk-icon slot="icon" name="products"></pk-icon>Products
+<pk-nav-item id="orders" href="#"><pk-icon slot="icon" name="receipt"></pk-icon><span slot="badge">12</span>Orders</pk-nav-item>
+<pk-nav-item id="products"><pk-icon slot="icon" name="shopping-bag"></pk-icon>Products
 <pk-nav-item id="all" slot="children" href="#">All products</pk-nav-item>
 <pk-nav-item id="drafts" slot="children" href="#">Drafts and imports</pk-nav-item>
 </pk-nav-item>

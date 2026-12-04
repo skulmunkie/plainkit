@@ -3,7 +3,7 @@ export default {
     brand: { text: 'Demo app' },
     modules: [
         { id: 'overview', title: 'Overview', icon: 'document', load: () => import('./modules/overview.js') },
-        { id: 'orders', title: 'Orders', icon: 'orders', load: () => import('./modules/orders.js'),
+        { id: 'orders', title: 'Orders', icon: 'receipt', load: () => import('./modules/orders.js'),
           // Widgets this module offers to the Overview dashboard: static data here, the code in the module's `widgets` (loaded only when the tab is shown).
           contributes: [
               { key: 'open', for: ['overview', 'orders'], tab: 'sales', label: 'Open orders', kind: 'stat', order: 10 },

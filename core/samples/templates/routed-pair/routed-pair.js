@@ -23,7 +23,7 @@ const record = (load, title, id) => ({
 
 const thingsModule = defineModule({
     id: 'things', title: 'Things',
-    nav: () => [{ id: 'all', title: 'All things', route: '/', icon: 'orders' }],
+    nav: () => [{ id: 'all', title: 'All things', route: '/', icon: 'receipt' }],
     routes: [
         // The list page type draws pk-data-table: search, sort, filter and paging come from `load(query)`; rowHref turns a row click into a route change.
         { path: '/', label: 'Things', page: 'list', config: {
@@ -54,4 +54,4 @@ const thingsModule = defineModule({
     ],
 });
 
-mountApp(document.getElementById('app'), { brand: { text: 'Admin' }, modules: [{ id: 'things', title: 'Things', icon: 'orders', load: async () => ({ default: thingsModule }) }] });
+mountApp(document.getElementById('app'), { brand: { text: 'Admin' }, modules: [{ id: 'things', title: 'Things', icon: 'receipt', load: async () => ({ default: thingsModule }) }] });

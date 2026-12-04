@@ -41,10 +41,10 @@ export default {
         globalThis.__app = mountApp(frame.querySelector('#app'), {
             brand: { text: 'Acme' }, home: 'orders', footer: { links: [{ label: 'A page that is gone', href: '#/orders/gone/for/good' }] },
             modules: [
-                { id: 'orders', title: 'Orders', icon: 'orders', load: async () => orders },
+                { id: 'orders', title: 'Orders', icon: 'receipt', load: async () => orders },
                 { id: 'reports', title: 'Reports', icon: 'dashboard', load: () => gate },
                 { id: 'broken', title: 'Broken', icon: 'error', load: async () => { throw new Error('Failed to fetch dynamically imported module: /modules/broken.js'); } },
-                { id: 'payroll', title: 'Payroll', icon: 'finance', can: () => false, load: async () => { throw new Error('never loaded'); } },
+                { id: 'payroll', title: 'Payroll', icon: 'dollar', can: () => false, load: async () => { throw new Error('never loaded'); } },
             ],
         });
     },

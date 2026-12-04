@@ -53,7 +53,7 @@ export default defineModule({
     id: 'tour', title: 'Tour',
     state: { version: 1, defaults: { pageSize: 10 }, persist: ['pageSize'] },
     nav: () => [
-        { id: 'orders', title: 'Orders', route: '/', icon: 'orders' },
+        { id: 'orders', title: 'Orders', route: '/', icon: 'receipt' },
         { id: 'overview', title: 'Overview', route: '/overview', icon: 'dashboard' },
 ```
 
@@ -118,7 +118,7 @@ The dashboard above is configured explicitly: you list the widgets and write `lo
 A dashboard can instead be assembled from what several modules offer, with no edit to the dashboard route when a module adds a widget. The route names a `surface`; each module says on its config entry what it contributes (static data, read without loading the module), and puts the code in a `widgets` map that loads only when the widget is shown:
 
 ```text
-        { id: 'orders', title: 'Orders', icon: 'orders', load: () => import('./modules/orders.js'),
+        { id: 'orders', title: 'Orders', icon: 'receipt', load: () => import('./modules/orders.js'),
           // Widgets this module offers to the Overview dashboard: static data here, the code in the module's `widgets` (loaded only when the tab is shown).
           contributes: [
               { key: 'open', for: ['overview', 'orders'], tab: 'sales', label: 'Open orders', kind: 'stat', order: 10 },

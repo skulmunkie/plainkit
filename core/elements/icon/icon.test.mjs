@@ -14,5 +14,5 @@ test('iconHref addresses one symbol and gives nothing for an empty name', () => 
 });
 test('the sprite the element points at exists and the example icons are in it', () => {
     const sprite = fs.readFileSync(new URL('../../icons.svg', import.meta.url), 'utf8');
-    for (const id of ['search', 'settings', 'orders']) assert.ok(sprite.includes(`id="${id}"`), id);
+    for (const id of ['search', 'settings', 'receipt']) assert.ok(sprite.includes(`id="${id}"`), id);
 });
