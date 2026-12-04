@@ -23,7 +23,7 @@ export const MODULES = {
     devtools: { files: ['devtools.js', 'panels.js', 'workspace.js'] },
     'tool-dock': { files: ['tool-dock.js', 'tool-dock.css'] },
     quality: { files: ['quality.js'] },
-    'layout-builder': { files: ['layout-builder.js', 'layout-builder.css'] },
+    'layout-builder': { files: ['layout-builder.js', 'layout-builder.css', 'bottom-problems.js', 'bottom-log.js'] },
     'theme-editor': { files: ['theme-editor.js', 'sdk-tab.js', 'audit-tab.js', 'sample-boot.js', 'theme-editor.css'], tokens: true },
 };
 
