@@ -141,14 +141,22 @@ export async function mountLayoutBuilder(container, options = {}) {
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
         panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', downloadBtn, code),
         panel('canvas', 'Canvas', 'center', h(doc, 'div', { class: 'lb-canvas-bar' }, widths, previewBtn), canvasMenu), props,
-        panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'));
+        panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'), panel('commands', 'Commands', 'bottom'));
     // The insertion mark of a drag (a line between elements, or a bar in an empty container): the builder's own overlay, never part of the page.
     const dropLine = h(doc, 'div', { class: 'lb-drop-line', hidden: true });
     const root = h(doc, 'section', { class: 'lb', 'aria-label': 'Layout builder' }, status, hint, dock, dropLine);
     if (options.height) { root.dataset.dyn = `height:${options.height}`; applyDynamic(root); }
     container.replaceChildren(root);
     // The dock stops pk-tab-change inside its shadow tree, so it is caught there in the capture phase once the dock has upgraded (the Problems tab is the bottom group's first).
-    loadElements(root).then(() => (customElements.get('pk-dock') ? null : customElements.whenDefined('pk-dock'))).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); showBottom('problems'); });
+    loadElements(root).then(() => (customElements.get('pk-dock') ? null : customElements.whenDefined('pk-dock'))).then(() => { if (!destroyed && dock.shadowRoot) cleanups.push(listen(dock.shadowRoot, 'pk-tab-change', e => showBottom(e.detail?.value), true)); if (!destroyed) tallBottom(); showBottom('problems'); });
+
+    // The dock's default gives the bottom group a quarter of the height (about 85px of content): too short to read a table. The layout the dock reports carries the root split's size (percent
+    // for the part above), so the builder sets it once, to about 45 percent of this short dock (a table needs three rows); Hide/Show saves and restores the layout, so the size survives.
+    function tallBottom() {
+        const json = dock.getLayout?.();
+        const layout = json ? JSON.parse(json) : null;
+        if (layout?.root?.type === 'split' && layout.root.orientation === 'vertical') dock.setLayout(JSON.stringify({ ...layout, root: { ...layout.root, size: 56 } }));
+    }
 
     const say = (text, kind = 'info') => { note(feed.console, kind === 'warn' ? 'warn' : 'info', text); status.textContent = text; status.setAttribute('data-kind', kind); };
 
@@ -408,11 +416,18 @@ export async function mountLayoutBuilder(container, options = {}) {
         problems: () => import('./bottom-problems.js').then(m => m.mountProblems),
         console: () => import('./bottom-log.js').then(m => m.mountConsole),
         events: () => import('./bottom-log.js').then(m => m.mountEvents),
+        commands: () => import('./bottom-commands.js').then(m => m.mountCommands),
     };
+    // A command's result (commands-logic.js): the new document is one commit (one undo step) and the selection it names; undo and redo are the toolbar's.
+    function applyCommand(r) {
+        if (r.history) { (r.history === 'undo' ? undo : redo)(); return; }
+        if (r.doc) commit(r.doc, 'command', { select: r.select });
+        else if (r.select) selectNode(r.select, { scroll: true });
+    }
     function showBottom(id) {
         const node = BOTTOM[id] && !bottomLive.has(id) && dock.querySelector(`:scope > [slot="${id}"]`);
         if (!node) return;
-        const ctx = { feed, problems: () => M.validateDoc(current(), registry), label: nid => { const n = M.findNode(current(), nid); return n ? L.nodeLabel(n) : nid; }, select: nid => selectNode(nid, { scroll: true }) };
+        const ctx = { feed, problems: () => M.validateDoc(current(), registry), label: nid => { const n = M.findNode(current(), nid); return n ? L.nodeLabel(n) : nid; }, select: nid => selectNode(nid, { scroll: true }), doc: current, registry, selected: () => state.selected, log, apply: applyCommand };
         const live = BOTTOM[id]().then(mount => { const v = mount(node, ctx); loadElements(node); v.update(); node.setAttribute('data-ready', ''); return v; });
         live.catch(error => log.error(`the ${id} tab could not be built`, error));
         bottomLive.set(id, live);
@@ -502,7 +517,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         const view = doc.defaultView;
         for (const [name, text] of Object.entries(files)) {
             const a = doc.createElement('a');
-            a.href = view.URL.createObjectURL(new view.Blob([text], { type: name.endsWith('.json') ? 'application/json' : name.endsWith('.css') ? 'text/css' : 'text/html' }));
+            a.href = view.URL.createObjectURL(new view.Blob([text], { type: name.endsWith('.json') ? 'application/json' : name.endsWith('.css') ? 'text/css' : name.endsWith('.js') ? 'text/javascript' : 'text/html' }));
             a.download = name;
             a.click();
             view.URL.revokeObjectURL(a.href);

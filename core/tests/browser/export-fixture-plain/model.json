@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "seq": 2,
+  "nodes": [
+    {
+      "id": "n1",
+      "tag": "pk-card",
+      "props": {
+        "heading": "Plain page"
+      },
+      "slots": {
+        "": [
+          "No bindings, still upgraded."
+        ]
+      }
+    }
+  ]
+}
