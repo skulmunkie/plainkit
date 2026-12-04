@@ -970,7 +970,7 @@ y
         t.ok(palette.right <= canvas.left + 1 && canvas.right <= props.left + 1, 'palette | canvas | properties, left to right, without overlap');
         t.ok(canvas.width > palette.width && canvas.width > props.width, 'the canvas is the widest panel');
         t.ok(Math.abs(palette.top - canvas.top) < 60 && Math.abs(canvas.top - props.top) < 60, 'the three sit on one row');
-        const tabs = [...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).filter(x => !['Problems', 'Console', 'Events'].includes(x));   // the bottom group (#1997 step 5) has its own case
+        const tabs = [...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).filter(x => !['Problems', 'Console', 'Events', 'Commands'].includes(x));   // the bottom group (#1997 step 5) has its own case
         t.eq(tabs.join(), 'Palette,Structure,HTML', 'Palette, Structure and HTML are tabs of one dock group');
         const bar = rect(dock.part('toolbar')), file = host.querySelector('pk-dropdown[data-menu=file]'), edit = host.querySelector('pk-dropdown[data-menu=edit]');
         for (const m of [file, edit]) { const r = rect(m); t.ok(r.top >= bar.top - 1 && r.bottom <= bar.bottom + 1 && r.width > 0, 'the menu sits inside the dock toolbar'); }
@@ -1120,7 +1120,7 @@ y
         await t.settle();
         t.eq(win.innerWidth, 375, 'the frame really is phone width');
         t.ok(!dock.shadowRoot.querySelector('pk-splitter'), 'no splitters on a phone: one tab strip');
-        t.eq([...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).join(), 'Palette,Structure,HTML,Canvas,Properties,Problems,Console,Events', 'every panel is a tab of the strip');
+        t.eq([...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).join(), 'Palette,Structure,HTML,Canvas,Properties,Problems,Console,Events,Commands', 'every panel is a tab of the strip');
         const bar = dock.part('toolbar').getBoundingClientRect();
         t.ok(bar.width > 0 && bar.right <= 375 + 1, 'the toolbar shows and fits the phone width');
         const file = fdoc.querySelector('pk-dropdown[data-menu=file]'), trigger = file.querySelector('pk-button[slot=trigger]').getBoundingClientRect();
@@ -1286,7 +1286,7 @@ y
             await until(() => panel('problems').getBoundingClientRect().height > 0 && host.querySelector('pk-design-surface').getBoundingClientRect().height > 0, 'the bottom group and the canvas to be laid out'); await t.settle();
             const canvas = host.querySelector('pk-design-surface').getBoundingClientRect(), problems = panel('problems').getBoundingClientRect();
             t.ok(problems.width > 0 && problems.top >= canvas.bottom - 1, 'at 1280 the bottom group is below the canvas: problems top ' + problems.top + ', canvas bottom ' + canvas.bottom);
-            t.eq(['problems', 'console', 'events'].map(id => !!tab(id)).join(), 'true,true,true', 'the three tabs are in the bottom group');
+            t.eq(['problems', 'console', 'events', 'commands'].map(id => !!tab(id)).join(), 'true,true,true,true', 'the four tabs are in the bottom group');
             await until(() => panel('problems').hasAttribute('data-ready'), 'the Problems tab to be built');
             t.ok(!panel('console').hasAttribute('data-ready') && !panel('events').hasAttribute('data-ready') && panel('console').childElementCount === 0, 'Console and Events are not built before they are shown');
             const table = panel('problems').querySelector('pk-table');
@@ -1326,7 +1326,7 @@ y
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
         await t.settle();
         const names = [...pdock.shadowRoot.querySelectorAll('[data-node="phone"] pk-tab')].map(x => x.textContent.trim());
-        t.ok(names.slice(-3).join() === 'Problems,Console,Events', 'on a phone the bottom panels are tabs of the one strip: ' + names.join());
+        t.ok(names.slice(-4).join() === 'Problems,Console,Events,Commands', 'on a phone the bottom panels are tabs of the one strip: ' + names.join());
         const strip = pdock.shadowRoot.querySelector('[data-node="phone"]').getBoundingClientRect();
         t.ok(strip.right <= 376 && strip.width > 0, 'the strip fits the phone width');
         const ptab = pdock.shadowRoot.querySelector('pk-tab[value="console"]');
@@ -1613,7 +1613,7 @@ y
             blobs.length = 0; names.length = 0;
             builder.setHtml('<pk-card heading="Plain"></pk-card>'); await t.settle();
             btn.click(); await t.settle();
-            t.eq(names.join(','), 'page.html', 'a page with no bindings or styles downloads only page.html');
+            t.eq(names.join(','), 'page.html,pk-load.js', 'a page with pk-* elements but no bindings or styles downloads page.html and the loader');
             t.ok(!(await blobs[0].text()).includes('pk-bindings'), 'and references no runner');
         } finally { URL.createObjectURL = realBlob; HTMLAnchorElement.prototype.click = realClick; }
         builder.destroy();
@@ -1630,7 +1630,7 @@ y
         if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
         const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
-        pdock.shadowRoot.querySelector('pk-tab[value="html"]').click(); await until(() => fd.querySelector('pk-button[data-download]').getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
+        const htmlTab = pdock.shadowRoot.querySelector('pk-tab[value="html"]'); await until(() => htmlTab.shadowRoot, 'the HTML tab to upgrade'); htmlTab.click(); await until(() => fd.querySelector('pk-button[data-download]').getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
         const r = fd.querySelector('pk-button[data-download]').getBoundingClientRect();
         t.ok(r.width >= 24 && r.left >= 0 && r.right <= 376, 'Download is on screen at 375: ' + Math.round(r.left) + '..' + Math.round(r.right));
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
@@ -1656,7 +1656,97 @@ y
 
         const { mountLayoutBuilder } = await dist('layout-builder');
         const builder = await mountLayoutBuilder(t.stage(''), { html: '<pk-card heading="Plain"></pk-card>' });
-        t.eq(Object.keys(builder.exportBundle()).join(','), 'page.html', 'a page with no bindings has no pk-bindings.js and no page.bindings.json');
+        t.eq(Object.keys(builder.exportBundle()).join(','), 'page.html,pk-load.js', 'a page with no bindings has no pk-bindings.js and no page.bindings.json, only the loader');
         builder.destroy();
+        // A plain pk-* page (no bindings) is upgraded and styled by pk-load.js alone, under the same CSP.
+        const p = document.createElement('iframe');
+        p.title = 'exported plain page under the site CSP'; p.style.width = '600px'; p.style.height = '300px'; p.style.border = '0';
+        t.stage('').append(p);
+        p.src = new URL('./export-fixture-plain/page.html', import.meta.url).href;
+        await until(() => p.contentDocument?.readyState === 'complete' && p.contentDocument.querySelector('pk-card')?.shadowRoot, 'the plain exported page to upgrade its card');
+        const pd = p.contentDocument, pviolations = [];
+        pd.addEventListener('securitypolicyviolation', e => pviolations.push(e.violatedDirective + ' ' + (e.blockedURI || e.sample || '')));
+        t.ok(!!p.contentWindow.customElements.get('pk-card') && pd.querySelector('pk-card').shadowRoot.childElementCount > 0, 'pk-card is a defined custom element with a shadow tree in the plain exported page');
+        t.ok(p.contentWindow.getComputedStyle(pd.querySelector('pk-card')).display !== 'inline', 'plainkit.css styles it');
+        t.eq(JSON.stringify(pviolations), '[]', 'no securitypolicyviolation after load');
+        t.ok(pd.querySelectorAll('script').length === 1 && pd.querySelector('script').getAttribute('src') === './pk-load.js', 'the only script is the pk-load.js reference');
+    }],
+    // Commands tab (#1997 step 10).
+    ['layout builder commands: select, insert into, export html and undo run from the command line (keyboard only) and change the model or print structured lines, an unknown command prints an error, ArrowUp recalls history, Tab completes, hostile text stays text', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const MODEL = { version: 1, seq: 2, nodes: [{ id: 'n1', tag: 'pk-card', props: { heading: 'A' }, slots: {} }] };
+        const host = t.stage('');
+        host.style.width = '1280px';
+        const builder = await mountLayoutBuilder(host, { model: MODEL });
+        await t.load(host);
+        const dock = host.querySelector('.lb > pk-dock');
+        await until(() => dock.shadowRoot?.querySelector('pk-tab[value="commands"]'), 'the Commands tab');
+        const panel = host.querySelector('.lb-panel[slot="commands"]');
+        t.ok(!panel.hasAttribute('data-ready') && panel.childElementCount === 0, 'the Commands tab is not built before it is shown');
+        const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0';
+        try {
+            dock.shadowRoot.querySelector('pk-tab[value="commands"]').click();
+            await until(() => panel.hasAttribute('data-ready') && panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the Commands tab to be built');
+            const input = panel.querySelector('pk-input'), inner = input.shadowRoot.querySelector('input'), table = panel.querySelector('pk-table');
+            const canvas = host.querySelector('pk-design-surface').getBoundingClientRect(), pr = panel.getBoundingClientRect();
+            t.ok(pr.width > 0 && pr.top >= canvas.bottom - 1, 'the Commands panel is below the canvas at 1280');
+            const key = k => inner.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
+            const rows = () => JSON.parse(table.getAttribute('rows'));
+            const run = async line => { inner.focus(); input.value = line; key('Enter'); await t.settle(); };
+            await run('select n1');
+            t.eq(builder.selection(), 'n1', 'select changes the selection');
+            t.ok(rows().some(r => r.level === 'ok' && /selected/.test(r.text)), 'and prints an ok line');
+            await run('insert pk-card into n1');
+            t.ok(JSON.stringify(builder.getModel()).includes('"slots":{"":[{"id":"n2","tag":"pk-card"'), 'insert pk-card into n1 puts a card inside the card: ' + JSON.stringify(builder.getModel().nodes[0].slots));
+            await run('export html');
+            t.ok(rows().some(r => r.level === 'out' && /<pk-card/.test(r.text)), 'export html prints the markup lines');
+            await run('frobnicate');
+            t.ok(rows().some(r => r.level === 'error' && /unknown command "frobnicate"/.test(r.text)), 'an unknown command prints an error line');
+            const before = JSON.stringify(builder.getModel());
+            await run('insert pk-app-shell into n1');
+            t.ok(rows().some(r => r.level === 'error' && /page root|cannot go/.test(r.text)) && JSON.stringify(builder.getModel()) === before, 'a refused placement prints an error and leaves the model');
+            await run('undo');
+            t.ok(!JSON.stringify(builder.getModel()).includes('"id":"n2"'), 'undo takes the inserted card out');
+            input.value = ''; key('ArrowUp'); await t.settle();
+            t.eq(input.value, 'undo', 'ArrowUp recalls the last command');
+            key('ArrowUp'); await t.settle();
+            t.eq(input.value, 'insert pk-app-shell into n1', 'ArrowUp again goes further back');
+            key('ArrowDown'); await t.settle();
+            t.eq(input.value, 'undo', 'ArrowDown comes forward');
+            input.value = 'sel'; key('Tab'); await t.settle();
+            t.eq(input.value, 'select ', 'Tab completes a command name');
+            input.value = 'insert pk-car'; key('Tab'); await t.settle();
+            t.eq(input.value, 'insert pk-card', 'Tab completes the common start of the element tags in the API');
+            await run('select <img src=x onerror=alert(1)>');
+            t.ok(!panel.querySelector('img') && !table.shadowRoot.querySelector('img') && rows().some(r => r.text.includes('<img')), 'hostile text is printed as text and builds no element');
+            const last = table.shadowRoot.querySelector('tbody tr:last-child')?.getBoundingClientRect();
+            t.ok(last && last.height > 0, 'the output table draws its rows');
+        } finally { stage.style.left = was; }
+        builder.destroy();
+    }],
+    ['layout builder commands (375px): the Commands tab fits the phone width, the command line is reachable and help prints', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'layout builder commands, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
+        const base = new URL('../../', import.meta.url).href;
+        t.stage('').append(f);
+        f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><link rel="stylesheet" href="plainkit.css"></head><body><div id="host"></div>`
+            + `<script type="module">try { const { mountLayoutBuilder } = await import('./modules/layout-builder/layout-builder.js'); window.__b = await mountLayoutBuilder(document.getElementById('host'), { html: '<pk-button>Go</pk-button>' }); window.__ready = true; } catch (error) { window.__error = String(error && error.stack || error); }</script></body></html>`;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab[value="commands"]'), 'the phone strip');
+        const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="commands"]');
+        await until(() => tabEl.shadowRoot && fd.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the tab to upgrade and the dock to report tab changes (the first bottom tab is built)'); tabEl.click();
+        const panel = fd.querySelector('.lb-panel[slot="commands"]');
+        await until(() => panel.hasAttribute('data-ready'), 'the Commands tab to be built (module imported and mounted)');
+        await until(() => panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the command input to upgrade');
+        const input = panel.querySelector('pk-input'), inner = input.shadowRoot.querySelector('input');
+        input.value = 'help'; inner.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true })); await t.settle();
+        const strip = pdock.getBoundingClientRect(), ir = input.getBoundingClientRect(), tr = panel.querySelector('pk-table').getBoundingClientRect();
+        t.ok(ir.width > 0 && ir.left >= strip.left - 1 && ir.right <= strip.right + 1, 'the command line fits inside the phone dock: ' + Math.round(ir.left) + '..' + Math.round(ir.right));
+        t.ok(tr.width > 0 && tr.right <= strip.right + 1, 'the output table fits the phone width');
+        t.ok(JSON.parse(panel.querySelector('pk-table').getAttribute('rows')).some(r => /select <name\|id>/.test(r.text)), 'help printed the command list');
+        t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
+        f.contentWindow.__b.destroy();
     }],
 ];

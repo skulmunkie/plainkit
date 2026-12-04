@@ -52,8 +52,8 @@ test('the runner entry is a static module that fetches the bindings and runs the
 });
 
 // The browser case loads this folder as static files under the site CSP; it must be exactly what the builder exports for this document (plus the CSP meta line).
-test('the static export fixture of the browser case is what bundleOf writes', () => {
-    const dir = path.join(root, 'tests', 'browser', 'export-fixture');
+for (const folder of ['export-fixture', 'export-fixture-plain']) test(`the static export fixture ${folder} of the browser case is what bundleOf writes`, () => {
+    const dir = path.join(root, 'tests', 'browser', folder);
     const model = JSON.parse(fs.readFileSync(path.join(dir, 'model.json'), 'utf8'));
     const { files } = bundleOf(model, { sdk: '../../../' });
     for (const [name, text] of Object.entries(files)) {
@@ -67,14 +67,14 @@ test('hostile text, values and names yield no unsafe output', () => {
     let { doc, id } = insertNode(emptyDoc(), { node: { tag: 'pk-card', props: { heading: 'x" onclick="alert(1)' }, text: '</body><script>alert(1)</script> style="x"' } }, registry);
     const { files } = bundleOf(doc);
     assert.deepEqual(attrNames(files['page.html']).filter(n => n === 'style' || /^on/.test(n)), []);
-    assert.equal(files['page.html'].match(/<script/g), null);
+    assert.equal(files['page.html'].match(/<script(?![^>]*\ssrc="\.\/pk-load\.js")/g), null);
     assert.equal(files['page.html'].match(/<\/body>/g).length, 1);
     // a name that could be mistaken for a node id, and an own data-pk-id prop, are refused rather than exported
     assert.throws(() => bundleOf({ ...doc, version: 2, nodes: doc.nodes.map(n => ({ ...n, name: 'n7' })) }), /looks like a node id/);
     assert.throws(() => bundleOf({ ...doc, nodes: doc.nodes.map(n => ({ ...n, props: { ...n.props, 'data-pk-id': 'x' } })) }), /data-pk-id/);
     // a name with markup characters never reaches the output: the validator refuses it when the bundle is read back
     const evil = { ...doc, version: 2, nodes: doc.nodes.map(n => ({ ...n, name: 'a"><script>' })) };
-    assert.equal(bundleOf(evil).files['page.html'].match(/<script/g), null);
+    assert.equal(bundleOf(evil).files['page.html'].match(/<script(?![^>]*\ssrc="\.\/pk-load\.js")/g), null);
     assert.equal(docFromBundle(bundleOf(evil).files, registry).doc, null);
 });
 
@@ -94,14 +94,21 @@ test('a hand-edited bundle is held to the validator: a raw style value or an unk
     assert.ok(docFromBundle({ ...files, 'page.bindings.json': '{' }, registry).problems.some(p => p.code === 'json'));
 });
 
-test('a page with no bindings ships no bindings file and no runner script; a plain page ships only the markup', () => {
+test('a page with no bindings ships no bindings file and no runner; a plain pk-* page ships its markup and the loader alone, a page with no pk-* element only the markup', () => {
     let { doc } = insertNode(emptyDoc(), { node: { tag: 'pk-card', props: { heading: 'Hi' } } }, registry);
     const plain = bundleOf(doc).files;
-    assert.deepEqual(Object.keys(plain), ['page.html']);
-    assert.doesNotMatch(plain['page.html'], /pk-bindings|<script|page\.css|data-pk-id/);
+    assert.deepEqual(Object.keys(plain).sort(), ['page.html', 'pk-load.js']);
+    assert.doesNotMatch(plain['page.html'], /pk-bindings|page\.css|data-pk-id/);
+    assert.match(plain['page.html'], /<script type="module" src="\.\/pk-load\.js"><\/script>/);
+    assert.equal(plain['page.html'].match(/<script/g).length, 1, 'one script reference, no inline script');
+    assert.equal(plain['pk-load.js'], "import { loadElements } from './js/loader.js';\n\nawait loadElements(document);\n");
+    assert.ok(bundleOf(doc, { sdk: '../../' }).files['pk-load.js'].includes("from '../../js/loader.js'"));
+    const native = insertNode(emptyDoc(), { node: { tag: 'p', text: 'Just text' } }, registry).doc;
+    assert.deepEqual(Object.keys(bundleOf(native).files), ['page.html'], 'no pk-* element and no bindings: page.html only');
+    assert.doesNotMatch(bundleOf(native).files['page.html'], /<script/);
     const styled = bundleOf(setBindings(doc, { id: doc.nodes[0].id, style: { '--pk-card-radius': 'var(--radius-lg)' } }, registry).doc).files;
-    assert.deepEqual(Object.keys(styled).sort(), ['page.css', 'page.html']);
-    assert.doesNotMatch(styled['page.html'], /pk-bindings|<script/);
+    assert.deepEqual(Object.keys(styled).sort(), ['page.css', 'page.html', 'pk-load.js']);
+    assert.doesNotMatch(styled['page.html'], /pk-bindings/);
     const back = docFromBundle(plain, registry);
     assert.ok(equalDocs(doc, back.doc));
     assert.equal(back.doc.version, 1);

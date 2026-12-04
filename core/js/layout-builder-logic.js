@@ -37,6 +37,11 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // The runner's entry for an exported page: it imports the SDK's own loader and bindings runner from `sdk` (the folder holding plainkit.css and js/, the release dist), upgrades the page's
 // elements, then reads page.bindings.json and runs it over the document. A static module with no inline script and no eval; the runner is the one the builder's Preview uses.
+// A page with pk-* elements and no bindings still needs the elements upgraded and styled: pk-load.js is the loader alone.
+const loadOf = sdk => `import { loadElements } from '${sdk}js/loader.js';
+
+await loadElements(document);
+`;
 const entryOf = sdk => `import { loadElements } from '${sdk}js/loader.js';
 import { runBindings } from '${sdk}js/bindings.js';
 
@@ -49,19 +54,22 @@ runBindings(document.body, await response.json());
 /** { files: { 'page.html', 'page.css'?, 'page.bindings.json'?, 'pk-bindings.js'? } }; throws when the document cannot be exported without ambiguity (a name that looks like an id, a data-pk-id prop). */
 export function bundleOf(doc, { sdk = './' } = {}) {
     const bindings = [], bad = [];
+    let upgrades = false;
     walk(doc, n => {
         if (n.props && has(n.props, HANDLE)) bad.push(`${n.tag} has its own ${HANDLE} attribute`);
         if (n.name !== undefined && /^n\d+$/.test(n.name)) bad.push(`the name ${n.name} looks like a node id`);
+        if (/^pk-/.test(n.tag)) upgrades = true;
         if (n.on !== undefined) bindings.push({ id: handleOf(n), on: n.on });
     });
     if (bad.length) throw new ModelError('export', `The page cannot be exported: ${bad.join('; ')}.`, []);
     const mark = list => list.map(c => (isText(c) ? c : { ...c, props: wantsHandle(c) ? { [HANDLE]: handleOf(c), ...c.props } : c.props, slots: Object.fromEntries(Object.entries(c.slots).map(([k, v]) => [k, mark(v)])) }));
     const css = styleSheetText(doc, { attr: HANDLE, key: handleOf });
     const head = ['<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">', '<title>Page</title>', `<link rel="stylesheet" href="${sdk}plainkit.css">`,
-        ...(css ? ['<link rel="stylesheet" href="./page.css">'] : []), ...(bindings.length ? ['<script type="module" src="./pk-bindings.js"></script>'] : [])];
+        ...(css ? ['<link rel="stylesheet" href="./page.css">'] : []), ...(bindings.length ? ['<script type="module" src="./pk-bindings.js"></script>'] : upgrades ? ['<script type="module" src="./pk-load.js"></script>'] : [])];
     const files = { 'page.html': `<!doctype html>\n<html lang="en">\n<head>\n${head.join('\n')}\n</head>\n<body>\n${toHtml({ ...doc, nodes: mark(doc.nodes) })}\n</body>\n</html>\n` };
     if (css) files['page.css'] = css + '\n';
     if (bindings.length) files['pk-bindings.js'] = entryOf(sdk);
+    else if (upgrades) files['pk-load.js'] = loadOf(sdk);
     if (bindings.length) files['page.bindings.json'] = JSON.stringify(bindings, null, 2) + '\n';
     return { files };
 }
