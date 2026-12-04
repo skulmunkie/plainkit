@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRegistry, emptyDoc, insertNode, toJson, fromJson, errorsOf, equalDocs, duplicateNode } from '../js/layout-model.js';
+import { createRegistry, emptyDoc, insertNode, toJson, fromJson, errorsOf, equalDocs, duplicateNode, setBindings } from '../js/layout-model.js';
 import { runBindings, actionProblem, VERBS } from '../js/bindings.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -146,4 +146,20 @@ test('the verb list is closed and the source has no eval', () => {
     assert.match(actionProblem({ do: 'import', url: 'x' }), /unknown verb/);
     const src = fs.readFileSync(path.join(root, 'js', 'bindings.js'), 'utf8');
     assert.doesNotMatch(src.replace(/\/\/.*$/gm, ''), /\beval\s*\(|new Function|\bFunction\s*\(|import\(\s*[^'"\s]/);
+});
+
+test('setBindings adds, replaces and removes a name and an on map, validated, and keeps the version in step', () => {
+    let { doc } = insertNode(emptyDoc(), { node: { tag: 'pk-side-nav' } }, registry);
+    ({ doc } = insertNode(doc, { node: { tag: 'pk-button', text: 'Toggle' } }, registry));
+    const [side, btn] = doc.nodes.map(n => n.id);
+    doc = setBindings(doc, { id: side, name: 'side' }, registry).doc;
+    doc = setBindings(doc, { id: btn, on: { click: [toggle] } }, registry).doc;
+    assert.equal(doc.version, 2);
+    assert.deepEqual(errorsOf(fromJson(toJson(doc), { registry }).problems), []);
+    for (const on of [{ click: [{ ...toggle, target: '#nope' }] }, { hover: [toggle] }, { click: [{ do: 'call', target: 'self', method: '' }] }])
+        assert.throws(() => setBindings(doc, { id: btn, on }, registry), e => e.code === 'invalid', JSON.stringify(on));
+    assert.throws(() => setBindings(doc, { id: btn, name: 'side' }, registry), /twice/);
+    doc = setBindings(setBindings(doc, { id: btn, on: null }, registry).doc, { id: side, name: null }, registry).doc;
+    assert.equal(doc.version, 1);
+    assert.equal(toJson(doc), JSON.stringify(doc));
 });

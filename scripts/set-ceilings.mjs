@@ -6,6 +6,8 @@
 //   node scripts/set-ceilings.mjs --from <file> [--allow-page-weight table,form] [--dry-run]  apply a measurement (the --out file, or a gate result with a `measured` field)
 //   node scripts/set-ceilings.mjs --release --from <file> [--percent 5] [--allow-page-weight button,form,table] [--dry-run]
 //       the release rule: page weight, core packed/unpacked, the optional packages (zip and unpacked), the app entry (appEntryGzKb) and blazorPayload.coreOnly and .full are
+//   node scripts/set-ceilings.mjs --package <optional id> [--headroom-zip N] [--headroom-unpacked N] --from <file> [--dry-run]
+//       one package's ceilings to measured + N bytes (raises only; nothing else changes), for a program that needs headroom decided by the owner. Not a release.
 //       set to measured + 5 percent (up or down; page-weight requests exactly). The only writer of those ceilings; run it in the release pull request.
 // Exit: 0 written or nothing to do, 1 a refused ceiling (nothing written), 2 bad input or the measurement is of another tree.
 import { spawnSync } from 'node:child_process';
@@ -130,6 +132,24 @@ export function planRelease({ packagesData, pageCeilings, appEntryKb, measured, 
     return { changes, refused };
 }
 
+/**
+ * Package-scoped headroom (owner decision for the #1997 layout-builder program): ONE optional package's zip and unpacked ceilings are set to measured + a stated number of
+ * bytes, outside a release. Nothing else is touched. Refused: a package that is not in OPTIONAL (or not built or not measured), a missing or negative headroom, and
+ * a headroom that would lower a ceiling (this only ever raises; the release rule lowers). `zip` and `unpacked` are the headrooms in bytes; either may be omitted.
+ */
+export function planHeadroom({ packagesData, measured, pkg, zip, unpacked }) {
+    const changes = [], refused = [];
+    const p = packagesData.packages.find(x => x.id === pkg && x.built), m = measured.packages?.[pkg];
+    if (!OPTIONAL.includes(pkg) || !p || !m) return { changes, refused: [{ file: 'packages.json', path: `${pkg} (not a built, measured, optional package)`, ceiling: null, measured: null }] };
+    for (const [key, head, value] of [['maxZipBytes', zip, m.zip], ['maxUnpackedBytes', unpacked, m.unpacked]]) {
+        if (head === undefined || head === null) continue;
+        if (!Number.isInteger(head) || head < 0) { refused.push({ file: 'packages.json', path: `${pkg}.${key} (headroom must be a whole number of bytes, 0 or more)`, ceiling: p[key], measured: value }); continue; }
+        if (value + head <= p[key]) { refused.push({ file: 'packages.json', path: `${pkg}.${key} (measured + headroom would not raise the ceiling)`, ceiling: p[key], measured: value }); continue; }
+        changes.push({ file: 'packages.json', path: `${pkg}.${key}`, from: p[key], to: value + head, measured: value });
+    }
+    return { changes, refused };
+}
+
 /** Text of core/tests/package-size.test.mjs (a constant, written with digit grouping) or core/site/scorecard/scoring.data.js (an app budget limit) with one number replaced. */
 export function applyScalar(text, change) {
     let n = 0, out;
@@ -188,9 +208,12 @@ async function main(argv) {
         if (release) {
             const appEntryKb = Number(/appEntryGzKb: \{ target: \d+, limit: ([0-9.]+)/.exec(fs.readFileSync(scoringFile, 'utf8'))?.[1]);
             plan = planRelease({ packagesData, pageCeilings, appEntryKb, measured, allowPageWeight, pct });
+        } else if (arg('--package')) {
+            const n = name => (arg(name) === null ? undefined : Number(arg(name)));
+            plan = planHeadroom({ packagesData, measured, pkg: arg('--package'), zip: n('--headroom-zip'), unpacked: n('--headroom-unpacked') });
         } else plan = planCeilings({ packagesData, pageCeilings, measured, allowPageWeight });
     } catch (e) { console.error(e.message); return 2; }
-    for (const c of plan.changes) console.log(`set-ceilings: ${c.path} ${c.from} -> ${c.to} (measured ${c.measured}, +${release ? pct : 1}%)`);
+    for (const c of plan.changes) console.log(`set-ceilings: ${c.path} ${c.from} -> ${c.to} (measured ${c.measured}, ${arg('--package') ? `+${c.to - c.measured} bytes headroom` : `+${release ? pct : 1}%`})`);
     for (const r of plan.refused) console.error(`REFUSED ${r.path}: measured ${r.measured} vs ceiling ${r.ceiling} (${release ? 'name the page in --allow-page-weight to move a page-weight ceiling' : 'owner rule: only optional packages, blazorPayload.full and pages named by --allow-page-weight'})`);
     if (plan.refused.length) return 1;
     if (!plan.changes.length) { console.log('set-ceilings: every measurement is within its ceiling'); return 0; }

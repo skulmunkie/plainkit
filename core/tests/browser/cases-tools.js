@@ -1423,4 +1423,98 @@ y
         t.eq(win.__builder.toHtml({ compact: true }), '<pk-card heading="A"><p>Two</p><h2>One</h2></pk-card>', 'choosing the card in Move into nests the heading, no drag needed');
         win.__builder.destroy();
     }],
+
+    // Bindings panel and interactive preview (#1997 step 7).
+    ['layout builder bindings: in Preview a click on a built button collapses a built side nav (its width changes), in design the same click does nothing, and leaving Preview restores the design state without touching the model', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const MODEL = { version: 2, seq: 3, nodes: [
+            { id: 'n1', tag: 'pk-side-nav', name: 'side', props: { label: 'Main' }, slots: { '': [{ id: 'n3', tag: 'pk-nav-item', props: { href: '#' }, slots: { '': ['Dashboard'] } }] } },
+            { id: 'n2', tag: 'pk-button', name: 'toggleBtn', props: {}, on: { click: [{ do: 'set', target: '#side', prop: 'collapsed', value: 'toggle' }] }, slots: { '': ['Toggle'] } }] };
+        const host = t.stage('');
+        const builder = await mountLayoutBuilder(host, { model: { ...MODEL, seq: 4 } });
+        await t.load(host);
+        const surface = host.querySelector('pk-design-surface'), nav = () => surface.querySelector('pk-side-nav'), btn = () => surface.querySelector('[data-lb-id="n2"]');
+        const before = JSON.stringify(builder.getModel());
+        const width = () => nav().getBoundingClientRect().width;
+        const w0 = width();
+        t.ok(w0 > 0 && surface.part('page').inert, 'design mode: the page is inert (width ' + w0 + ')');
+        const press = () => { const r = btn().getBoundingClientRect(); btn().dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); };
+        press(); await t.settle();
+        t.eq(width(), w0, 'design mode: the click does nothing to the side nav');
+        t.eq(builder.preview(), false, 'Preview is off by default');
+        host.querySelector('pk-button[data-preview]').click();
+        await until(() => builder.preview() && !surface.part('page').inert, 'Preview to turn on');
+        await t.settle();
+        t.ok(host.querySelector('pk-button[data-preview]').getAttribute('aria-pressed') === 'true' || host.querySelector('pk-button[data-preview]').pressed, 'the toggle shows it is on');
+        await until(() => { press(); return nav().collapsed === true; }, 'the click to collapse the side nav');
+        await t.settle();
+        t.ok(width() !== w0, 'Preview: the click changed the side nav width from ' + w0 + ' to ' + width());
+        t.eq(JSON.stringify(builder.getModel()), before, 'the document is untouched by what the runner did');
+        host.querySelector('pk-button[data-preview]').click();
+        await until(() => !builder.preview(), 'Preview to turn off');
+        await t.settle();
+        t.eq(width(), w0, 'leaving Preview restores the design width');
+        t.ok(surface.part('page').inert && !nav().collapsed, 'design is inert again and the property the runner set is reset');
+        builder.destroy();
+    }],
+
+    ['layout builder bindings: the panel adds a binding to the model (toJson has on), Undo removes it, a binding the model refuses shows its problem inline, and every control is a native tab stop', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const host = t.stage('');
+        const builder = await mountLayoutBuilder(host, { html: '<pk-button>Go</pk-button>' });
+        await t.load(host);
+        builder.select(builder.getModel().nodes[0].id);
+        const box = () => host.querySelector('.lb-bind');
+        host.querySelector('.lb-bindings pk-accordion-item').open = true;   // closed until the element has a binding
+        await until(() => box().querySelector('[data-add]'), 'the Bindings section');
+        await t.load(host);
+        t.ok(box().getBoundingClientRect().width > 0, 'the Bindings section is drawn in Properties');
+        t.eq(host.querySelector('.lb-bindings pk-accordion-item')?.getAttribute('heading'), 'Bindings', 'it is an accordion section');
+        const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true, composed: true }));
+        box().querySelector('[data-add]').click(); await t.settle();
+        const on = () => builder.getModel().nodes[0].on;
+        t.eq(JSON.stringify(on()), JSON.stringify({ click: [{ do: 'toast', message: 'Hello' }] }), 'Add a binding writes click -> toast to the model');
+        t.eq(builder.getModel().version, 2, 'the document becomes version 2');
+        t.ok(['event', 'do', 'message'].every(k => box().querySelector(`[data-row="0"] [data-k="${k}"]`)), 'the row has When, Do and Message controls');
+        const doSel = box().querySelector('[data-row="0"] [data-k="do"]');
+        doSel.value = 'call'; fire(doSel, 'change'); await t.settle();
+        const alert = box().querySelector('.lb-bind-problem');
+        t.ok(!alert.hidden && /method/.test(alert.textContent), 'a call without a method is refused and the reason is shown inline: ' + alert.textContent);
+        t.ok(!JSON.stringify(on()).includes('call'), 'the model keeps the last valid binding');
+        const method = box().querySelector('[data-row="0"] [data-k="method"]');
+        method.value = 'focus'; fire(method, 'input'); await t.settle();
+        t.ok(alert.hidden && on().click[0].method === 'focus', 'a valid method is accepted and the problem clears');
+        builder.undo(); builder.undo(); await t.settle();
+        t.ok(builder.getModel().nodes[0].on === undefined && builder.getModel().version === 1, 'Undo takes the binding out of the model again');
+        t.ok(!box().querySelector('[data-row]'), 'and out of the panel');
+        const ctl = box().querySelectorAll('pk-select, pk-input, pk-button');
+        t.ok([...ctl].every(c => c.tabIndex >= 0 || c.shadowRoot), 'the panel uses only the SDK controls (no pointer-only path)');
+        builder.destroy();
+    }],
+
+    ['layout builder bindings (375px): the Bindings section fits the phone width and Preview is reachable', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'layout builder bindings, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
+        const base = new URL('../../', import.meta.url).href;
+        t.stage('').append(f);
+        f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><link rel="stylesheet" href="plainkit.css"></head><body><div id="host"></div>`
+            + `<script type="module">try { const { mountLayoutBuilder } = await import('./modules/layout-builder/layout-builder.js'); window.__b = await mountLayoutBuilder(document.getElementById('host'), { html: '<pk-button>Go</pk-button>' }); window.__ready = true; } catch (e) { window.__error = String(e && e.stack || e); }<\/script></body></html>`;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
+        f.contentWindow.__b.select(f.contentWindow.__b.getModel().nodes[0].id);
+        await until(() => fd.querySelector('.lb-bind [data-add]'), 'the Bindings section');
+        pdock.shadowRoot.querySelector('pk-tab[value="properties"]').click();
+        fd.querySelector('.lb-bindings pk-accordion-item').open = true;
+        await t.settle();
+        fd.querySelector('.lb-bind [data-add]').click(); await t.settle();
+        const strip = pdock.getBoundingClientRect(), row = fd.querySelector('.lb-binding').getBoundingClientRect();
+        t.ok(row.width > 0 && row.left >= strip.left - 1 && row.right <= strip.right + 1, 'a binding row fits inside the phone dock: ' + Math.round(row.left) + '..' + Math.round(row.right) + ' in ' + Math.round(strip.left) + '..' + Math.round(strip.right));
+        t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
+        pdock.shadowRoot.querySelector('pk-tab[value="canvas"]').click(); await t.settle();
+        const pv = fd.querySelector('pk-button[data-preview]').getBoundingClientRect();
+        t.ok(pv.width >= 24 && pv.right <= 376, 'the Preview toggle is on screen at 375: ' + Math.round(pv.left) + '..' + Math.round(pv.right));
+        f.contentWindow.__b.destroy();
+    }],
 ];

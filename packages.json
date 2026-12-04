@@ -92,8 +92,8 @@
         "tree-reorder.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 76195,
-      "maxZipBytes": 33531
+      "maxUnpackedBytes": 143373,
+      "maxZipBytes": 61591
     },
     {
       "id": "plainkit.audit",

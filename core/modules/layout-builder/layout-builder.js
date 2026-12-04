@@ -9,7 +9,7 @@
 // default an empty page), html (a starting page as markup instead: sanitised, what is refused is logged; setHtml(markup) loads one later), onchange({ model, reason }) (every edit, undo, redo and load; reason: insert, move, remove, duplicate, wrap, prop, text, slot, undo, redo, load),
 // onsave({ model, html }) (adds a File menu with Save; a returned promise is awaited, a failure is logged and shown), exporters ({ name: (model, helpers) => text }: extra export
 // formats a host contributes, for example Razor from the Blazor side; used by exportAs(name)), height (any CSS length; default 40rem), theme ('dark' | 'light').
-// Returns { element, getModel(), setModel(model) -> { ok, problems }, setHtml(markup) -> { ok, problems }, toHtml(options), exportAs(name), select(id), selection(), insert(tag), undo(), redo(), on(event, fn) -> off, destroy() };
+// Returns { element, getModel(), setModel(model) -> { ok, problems }, setHtml(markup) -> { ok, problems }, toHtml(options), exportAs(name), select(id), selection(), preview(on?) -> boolean, insert(tag), undo(), redo(), on(event, fn) -> off, destroy() };
 // events: change ({ model, reason }), select ({ id }), problem ({ message }).
 //
 // Keyboard (canvas or structure tree focused): arrows select (Up and Down walk the page, Left the parent, Right the first child), Alt+arrows move the selection (Up and
@@ -38,6 +38,9 @@
 // Right click (or Shift+F10, or a touch long press, all pk-context-menu) on the canvas opens the element menu for the element under the pointer; on a palette
 // button it offers Add.
 //
+// Bindings (#1997 step 7): Properties has a Bindings section (a name, and rows "When [event] -> [action] [target] [property] [value]", lazy file bindings-panel.js; every edit is M.setBindings,
+// undoable and refused with the model's reason). The Preview toggle above the canvas runs the page's bindings with the real runner (js/bindings.js, imported when Preview is first turned on); leaving it
+// restores the design state because the canvas is rebuilt from the model. Design mode stays inert.
 // The canvas is a pk-design-surface rendering the model inside its inert page (a built page cannot act on the builder); selection is from element rectangles and drawn as a mark.
 // Its width buttons narrow the canvas but media queries still see the real viewport: the iframe device preview is a follow-up (DESIGN.md).
 // Built only from SDK components (pk-dock, pk-dropdown, pk-menu-item, pk-context-menu, pk-accordion, pk-tree, pk-button, pk-button-group, pk-input, pk-select, pk-checkbox, pk-textarea, pk-code-block,
@@ -72,7 +75,7 @@ export async function mountLayoutBuilder(container, options = {}) {
 
     // ---- state
     let history = M.createHistory(M.emptyDoc());
-    const state = { selected: null, hover: null, dropTarget: null, zone: null, chip: null, query: '', internal: false };
+    const state = { selected: null, hover: null, dropTarget: null, zone: null, chip: null, query: '', internal: false, preview: false };
     const elements = new Map();
     const listeners = new Map();
     const cleanups = [];
@@ -125,10 +128,14 @@ export async function mountLayoutBuilder(container, options = {}) {
     const inspector = createElementInspector(inspectorBox, { emptyHeading: 'Nothing selected', emptyText: 'Select an element on the canvas or in the structure tree to edit it and to see its documentation and markup.' });
     // Five pk-dock panels: Palette, Structure and HTML share the left group (the dock draws them as tabs), the canvas is the center, Properties the right.
     const panel = (id, heading, group, ...kids) => h(doc, 'div', { slot: id, 'data-heading': heading, 'data-group': group, class: 'lb-panel' }, ...kids);
-    const props = panel('properties', 'Properties', 'right', form, inspectorBox);
+    // Bindings (#1997 step 7): the section is built by a lazy module the first time an element is selected; Preview runs the page's bindings in the canvas (design stays inert).
+    const bindBody = h(doc, 'div', { class: 'lb-bind' });
+    const bindBox = h(doc, 'pk-accordion', { hidden: true, class: 'lb-bindings' }, h(doc, 'pk-accordion-item', { heading: 'Bindings' }, bindBody));
+    const previewBtn = h(doc, 'pk-button', { 'data-preview': '', size: 'mini', variant: 'ghost', toggle: true, value: 'preview', title: 'Run the page\'s bindings in the canvas. Leaving Preview restores the design state.' }, 'Preview');
+    const props = panel('properties', 'Properties', 'right', bindBox, form, inspectorBox);
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
         panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', code),
-        panel('canvas', 'Canvas', 'center', widths, canvasMenu), props,
+        panel('canvas', 'Canvas', 'center', h(doc, 'div', { class: 'lb-canvas-bar' }, widths, previewBtn), canvasMenu), props,
         panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'));
     // The insertion mark of a drag (a line between elements, or a bar in an empty container): the builder's own overlay, never part of the page.
     const dropLine = h(doc, 'div', { class: 'lb-drop-line', hidden: true });
@@ -160,6 +167,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     function renderNode(node) {
         const el = doc.createElement(node.tag);
         el.setAttribute('data-lb-id', node.id);
+        if (node.name || node.on) el.setAttribute('data-pk-id', node.name ?? node.id);   // the handle the bindings runner finds a node by (#name)
         for (const [k, v] of Object.entries(node.props)) {
             if (k === 'id') continue;   // the page's own ids would collide with the builder's: the canvas addresses nodes by data-lb-id
             if (k === 'hidden') { el.setAttribute('data-surface-hidden', ''); continue; }
@@ -199,11 +207,38 @@ export async function mountLayoutBuilder(container, options = {}) {
             item.append(renderNode(node));
             sortable.append(item);
         }
+        sortable.toggleAttribute('disabled', state.preview);
         canvasSortable()?.remove();
         canvas.append(sortable);
         empty.hidden = d.nodes.length > 0;
         loadElements(canvas);
         paintSelection(false);
+        startPreview();
+    }
+
+    // Preview (#1997 step 7): the surface is interactive and the lazy bindings runner (js/bindings.js) listens on the freshly built elements. The document is never touched:
+    // every repaint rebuilds the elements from the model, so whatever the runner set (collapsed, open ...) is gone when Preview is left or the page is edited.
+    let stopRunner = null, runnerToken = 0;
+    function startPreview() {
+        stopRunner?.(); stopRunner = null;
+        const token = ++runnerToken;
+        canvas.interactive = state.preview;
+        if (!state.preview) return;
+        const list = [];
+        M.walk(current(), n => { if (n.on) list.push({ id: n.name ?? n.id, on: n.on }); });
+        import('../../js/bindings.js').then(({ runBindings }) => {
+            if (token !== runnerToken || !state.preview) return;
+            stopRunner = runBindings(canvas, list, { toast: (message, tone) => say(`Preview toast (${tone}): ${message}`), navigate: url => say(`Preview: would go to ${url}`), commands: {} });
+        }).catch(error => log.error('the bindings runner could not be loaded', error));
+    }
+    function setPreview(on) {
+        if (state.preview === on) return;
+        state.preview = on;
+        previewBtn.pressed = on;
+        state.hover = null;
+        paintCanvas(); updateControls();
+        say(on ? 'Preview on: the page runs its bindings; editing the page still works' : 'Preview off: back to design');
+        emit('preview', { on });
     }
     const canvasSortable = () => canvas.querySelector(':scope > [data-lb-canvas]');
 
@@ -220,7 +255,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     // The chip follows the hovered node, falling back to the selected one (the only thing touch can reach): whichever id `pointerTarget()` resolves to.
     function pointerTarget() { return state.hover ?? state.selected; }
     function updateControls() {
-        state.chip = pointerTarget();
+        state.chip = state.preview ? null : pointerTarget();
         canvas.chipFor = (state.chip && elements.get(state.chip)) || null;
     }
 
@@ -267,6 +302,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     // The properties form is rebuilt when the selection or the page changed from outside it; an edit made in the form leaves it alone (so typing keeps its focus).
     function paintForm() {
         const node = state.selected ? M.findNode(current(), state.selected) : null;
+        paintBindings(node);
         if (!node) { form.replaceChildren(); return; }
         const entry = registry.entry(node.tag);
         const at = M.locate(current(), node.id);
@@ -296,6 +332,28 @@ export async function mountLayoutBuilder(container, options = {}) {
         }
         form.replaceChildren(h(doc, 'pk-stack', { gap: 'sm' }, ...rows));
         loadElements(form);
+    }
+
+    // The Bindings section (modules/layout-builder/bindings-panel.js, loaded on the first selection). Its edits are M.setBindings: one undo step each, refused with the model's own reason.
+    let bindLive = null;
+    const bindCtx = {
+        registry,
+        node: () => (state.selected ? M.findNode(current(), state.selected) : null),
+        names: () => { const out = new Map(); M.walk(current(), n => { if (n.name) out.set(n.name, n.tag); }); return out; },
+        apply(patch, key) {
+            const id = state.selected;
+            const r = attempt('Cannot set the binding', () => M.setBindings(current(), { id, ...patch }, registry));
+            if (!r) return status.textContent;
+            commit(r.doc, 'bindings', { key: key ? `${key}:${id}` : null, keepForm: true });
+            return null;
+        },
+    };
+    function paintBindings(node) {
+        bindBox.hidden = !node;
+        if (!node) return;
+        if (node.on) bindBox.firstElementChild.open = true;   // closed until the element has bindings (or the user opens it): the properties form stays the first thing seen
+        bindLive ??= import('./bindings-panel.js').then(m => m.mountBindings(bindBody, bindCtx));
+        bindLive.then(v => v.update()).catch(error => log.error('the bindings section could not be built', error));
     }
 
     function paintInspector() {
@@ -450,10 +508,10 @@ export async function mountLayoutBuilder(container, options = {}) {
 
     // The page is inert, so a click lands on the canvas: the node is the deepest element under the pointer (the surface's nodeAt).
     const hit = (x, y) => canvas.nodeAt(x, y)?.closest('[data-lb-id]')?.getAttribute('data-lb-id') ?? null;
-    on(canvas, 'click', e => { if (!e.target.closest?.('[slot=chip]')) selectNode(hit(e.clientX, e.clientY), { from: 'canvas' }); });
+    on(canvas, 'click', e => { if (!state.preview && !e.target.closest?.('[slot=chip]')) selectNode(hit(e.clientX, e.clientY), { from: 'canvas' }); });
     // Hover tracking for the chip: moving over the chip itself (not over the underlying element) leaves the target alone, so the buttons don't vanish on the way to them.
     on(canvas, 'pointermove', e => {
-        if (e.target.closest?.('[slot=chip]') || canvas.dragging) return;
+        if (state.preview || e.target.closest?.('[slot=chip]') || canvas.dragging) return;
         const id = hit(e.clientX, e.clientY);
         if (id !== state.hover) { state.hover = id; updateControls(); }
     });
@@ -648,6 +706,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         };
         const offs = [listen(win, 'pointermove', move), listen(win, 'pointerup', end), listen(win, 'pointercancel', end)];
     }
+    on(previewBtn, 'pk-toggle', e => setPreview(e.detail.pressed));
     on(widths, 'click', e => {
         const b = e.target.closest?.('pk-button[data-width]');
         if (!b) return;
@@ -717,6 +776,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         },
         select: id => selectNode(id, { scroll: true }),
         selection: () => state.selected,
+        preview: on => { if (on !== undefined) setPreview(Boolean(on)); return state.preview; },
         insert,
         undo, redo,
         on(type, fn) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(fn); return () => listeners.get(type)?.delete(fn); },
