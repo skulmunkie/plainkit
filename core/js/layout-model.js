@@ -20,4 +20,4 @@ export { MODEL_VERSION, LIMITS, kebab, createRegistry, valueProblem, normalizeTe
 export { assignIds, walk, locate, findNode, flatten, stripIds, equalDocs } from './layout-tree.js';
 export { validateDoc, toJson, fromJson } from './layout-validate.js';
 export { toHtml, fromHtml } from './layout-html.js';
-export { insertNode, moveNode, removeNode, duplicateNode, wrapNode, setProp, setText, setSlot, setBindings, createHistory } from './layout-ops.js';
+export { insertNode, moveNode, removeNode, duplicateNode, wrapNode, setProp, setText, setSlot, setBindings, setStyle, createHistory } from './layout-ops.js';

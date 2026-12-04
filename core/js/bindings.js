@@ -56,7 +56,7 @@ export function actionProblem(action) {
     return null;
 }
 
-const STYLE_NAME = /^--(?:pk-[a-z0-9]+(?:-[a-z0-9]+)+|(?:color|space|text|radius|shadow|duration|ease)-[a-z0-9-]+)$/;
+const STYLE_NAME = /^--(?:pk-[a-z0-9]+(?:-[a-z0-9]+)*|(?:color|space|text|radius|shadow|duration|ease)-[a-z0-9-]+)$/;
 const STYLE_VALUE = /^var\(--(?:color|space|text|radius|shadow|duration|ease)-[a-z0-9-]+\)$/;
 
 /** [[code, message], ...] for a node's `style` map: names are tokens or the element's own hooks, values are token references (never a raw value). `entry` is the registry entry. */

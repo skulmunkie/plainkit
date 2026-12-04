@@ -143,12 +143,13 @@ export function setProp(doc, { id, name, value }, registry) {
 }
 
 /** Set or remove (null, or an empty map) a node's `name` and its `on` map (event -> actions); a field left undefined stays. The document is version 2 while any node has name, on or style. With a registry the node's own problems (event, action, target, prop, value, duplicate name) are thrown. */
-export function setBindings(doc, { id, name, on }, registry) {
+export function setBindings(doc, { id, name, on, style }, registry) {
     const at = locate(doc, id);
     if (!at) throw new ModelError('not-found', `no node has the id ${id}`, []);
     const node = { ...at.node };
     if (name !== undefined) { if (name === null || name === '') delete node.name; else node.name = name; }
     if (on !== undefined) { if (on === null || !Object.keys(on).length) delete node.on; else node.on = on; }
+    if (style !== undefined) { if (style === null || (typeof style === 'object' && !Object.keys(style).length)) delete node.style; else node.style = style; }
     const next = update(doc, id, () => node);
     let extras = false;
     walk(next, n => { if (EXTRA_FIELDS.some(k => n[k] !== undefined)) extras = true; });
@@ -159,6 +160,9 @@ export function setBindings(doc, { id, name, on }, registry) {
     }
     return { doc: out, id };
 }
+
+/** Set or remove (null, or an empty map) a node's `style`: custom property -> token reference (var(--space-4)) for tokens and the element's own --pk-* hooks. Raw values and unknown names are refused (#1997 step 8). */
+export const setStyle = (doc, { id, style }, registry) => setBindings(doc, { id, style }, registry);
 
 /** Replace the text of a node: its text children become one canonical string (or none when empty); element children stay. */
 export function setText(doc, { id, text }) {

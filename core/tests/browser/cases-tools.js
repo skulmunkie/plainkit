@@ -1517,4 +1517,70 @@ y
         t.ok(pv.width >= 24 && pv.right <= 376, 'the Preview toggle is on screen at 375: ' + Math.round(pv.left) + '..' + Math.round(pv.right));
         f.contentWindow.__b.destroy();
     }],
+
+    ['layout builder styles under the site CSP: the Styles panel changes --pk-card-radius (computed radius, design and Preview), Undo reverts, no style attribute is written and no CSP violation is logged', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'layout builder under the site CSP'; f.style.width = '1100px'; f.style.height = '720px'; f.style.border = '0';
+        t.stage('').append(f);
+        f.src = new URL('./builder-csp-frame.html', import.meta.url).href;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the builder to mount under the CSP');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const w = f.contentWindow, fd = f.contentDocument, b = w.__b;
+        const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true, composed: true }));
+        const card = () => fd.querySelector('pk-design-surface pk-card');
+        const radius = () => w.getComputedStyle(card().shadowRoot.querySelector('[part="card"]')).borderTopLeftRadius;
+        await until(() => card()?.shadowRoot?.querySelector('[part="card"]'), 'the card to render');
+        const before = radius();
+        b.select(b.getModel().nodes[0].id);
+        const sel = await until(() => fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]'), 'the Styles section');
+        t.eq(fd.querySelector('.lb-bindings pk-accordion-item:last-child')?.getAttribute('heading'), 'Styles', 'Styles is an accordion section in Properties');
+        fd.querySelector('.lb-bindings pk-accordion-item:last-child').open = true;
+        await t.settle();
+        t.ok(sel.getBoundingClientRect().width > 0, 'the hook pick list is drawn');
+        sel.value = '--radius-xl'; fire(sel, 'change'); await t.settle();
+        t.eq(JSON.stringify(b.getModel().nodes[0].style), JSON.stringify({ '--pk-card-radius': 'var(--radius-xl)' }), 'the model holds the token reference');
+        t.eq(b.getModel().version, 2, 'the document is version 2');
+        const after = radius();
+        t.ok(after !== before && after === '12px', 'the card radius changed through the panel: ' + before + ' -> ' + after);
+        const attrs = () => [...fd.querySelectorAll('[style]')].filter(e => e.closest('pk-design-surface')).length + (/\sstyle\s*=/.test(b.toHtml()) ? 1 : 0) + (/\sstyle\s*=/.test(fd.querySelector('pk-code-block').textContent) ? 1 : 0);
+        t.eq(attrs(), 0, 'no style attribute on the canvas, in the exported HTML or in the HTML tab');
+        const sheets = fd.adoptedStyleSheets.concat(fd.querySelector('pk-design-surface').getRootNode().adoptedStyleSheets ?? []);
+        t.ok(sheets.some(s => [...s.cssRules].some(r => r.selectorText === '[data-lb-id="' + b.getModel().nodes[0].id + '"]')), 'an adopted stylesheet carries the rule keyed by data-lb-id');
+        fd.querySelector('pk-button[data-preview]').click(); await t.settle();
+        t.ok(b.preview() && radius() === '12px', 'Preview shows the same radius');
+        fd.querySelector('pk-button[data-preview]').click(); await t.settle();
+        t.eq(radius(), '12px', 'and so does design after leaving Preview');
+        const custom = fd.querySelector('.lb-styles [data-custom="name"]'), value = fd.querySelector('.lb-styles [data-custom="value"]');
+        custom.value = '--pk-card-radius'; value.value = '4px';
+        fd.querySelector('.lb-styles [data-set-custom]').click(); await t.settle();
+        const problem = fd.querySelector('.lb-style-problem');
+        t.ok(!problem.hidden && /token reference/.test(problem.textContent), 'a raw value is refused and the reason is shown inline: ' + problem.textContent);
+        t.eq(b.getModel().nodes[0].style['--pk-card-radius'], 'var(--radius-xl)', 'the model keeps the last valid style');
+        b.undo(); await t.settle();
+        t.ok(b.getModel().nodes[0].style === undefined && radius() === before, 'Undo reverts the model and the computed radius: ' + radius());
+        t.eq(JSON.stringify(w.__violations), '[]', 'no CSP violation was logged');
+        t.ok([...fd.querySelectorAll('.lb-styles pk-select, .lb-styles pk-input, .lb-styles pk-button')].every(c => c.tabIndex >= 0 || c.shadowRoot), 'every control is a native tab stop');
+        b.destroy();
+    }],
+
+    ['layout builder styles (375px): the Styles section fits the phone width', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'layout builder styles, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
+        t.stage('').append(f);
+        f.src = new URL('./builder-csp-frame.html', import.meta.url).href;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the builder to mount in the phone frame');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const w = f.contentWindow, fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
+        w.__b.select(w.__b.getModel().nodes[0].id);
+        await until(() => fd.querySelector('.lb-styles [data-hook]'), 'the Styles section');
+        pdock.shadowRoot.querySelector('pk-tab[value="properties"]').click();
+        fd.querySelector('.lb-bindings pk-accordion-item:last-child').open = true;
+        await t.settle();
+        const strip = pdock.getBoundingClientRect(), sel = fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]').getBoundingClientRect();
+        t.ok(sel.width > 0 && sel.left >= strip.left - 1 && sel.right <= strip.right + 1, 'the hook pick list fits inside the phone dock: ' + Math.round(sel.left) + '..' + Math.round(sel.right) + ' in ' + Math.round(strip.left) + '..' + Math.round(strip.right));
+        t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
+        t.eq(JSON.stringify(w.__violations), '[]', 'no CSP violation was logged');
+        w.__b.destroy();
+    }],
 ];
