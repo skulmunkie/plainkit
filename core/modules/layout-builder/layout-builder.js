@@ -315,12 +315,16 @@ export async function mountLayoutBuilder(container, options = {}) {
     }
 
     // The bottom group (#1997 step 5): each tab's module is imported and its content built the first time the tab is shown (the dock reports a tab change, also on the phone strip).
-    const BOTTOM = { problems: ['./bottom-problems.js', 'mountProblems'], console: ['./bottom-log.js', 'mountConsole'], events: ['./bottom-log.js', 'mountEvents'] };
+    const BOTTOM = {
+        problems: () => import('./bottom-problems.js').then(m => m.mountProblems),
+        console: () => import('./bottom-log.js').then(m => m.mountConsole),
+        events: () => import('./bottom-log.js').then(m => m.mountEvents),
+    };
     function showBottom(id) {
         const node = BOTTOM[id] && !bottomLive.has(id) && dock.querySelector(`:scope > [slot="${id}"]`);
         if (!node) return;
         const ctx = { feed, problems: () => M.validateDoc(current(), registry), label: nid => { const n = M.findNode(current(), nid); return n ? L.nodeLabel(n) : nid; }, select: nid => selectNode(nid, { scroll: true }) };
-        const live = import(BOTTOM[id][0]).then(m => { const v = m[BOTTOM[id][1]](node, ctx); loadElements(node); v.update(); node.setAttribute('data-ready', ''); return v; });
+        const live = BOTTOM[id]().then(mount => { const v = mount(node, ctx); loadElements(node); v.update(); node.setAttribute('data-ready', ''); return v; });
         live.catch(error => log.error(`the ${id} tab could not be built`, error));
         bottomLive.set(id, live);
     }
