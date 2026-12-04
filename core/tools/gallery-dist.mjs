@@ -22,7 +22,7 @@ export const TOKENS_CSS = 'tokens.css';
 export const UTILITIES_CSS = 'utilities.css';
 export const SPACING_CSS = 'spacing.css';
 export const ICONS = '../icons.svg';
-export const ICONS_JSON = '../icons.json';
+export const ICONS_JSON = 'icons.json';
 
 // The SDK site pages (theme editor, scorecard, files) are not part of dist.
 export const HAS_SITE = false;
