@@ -30,7 +30,7 @@ const attrNames = html => [...html.replace(/"[^"]*"/g, '""').matchAll(/<[A-Za-z]
 
 test('the bundle has no style attribute and no on* attribute and no inline script', () => {
     const { files } = bundleOf(page());
-    assert.deepEqual(Object.keys(files).sort(), ['page.bindings.json', 'page.css', 'page.html']);
+    assert.deepEqual(Object.keys(files).sort(), ['page.bindings.json', 'page.css', 'page.html', 'pk-bindings.js']);
     const names = attrNames(files['page.html']);
     assert.ok(names.includes('data-pk-id'));
     assert.deepEqual(names.filter(n => n === 'style' || /^on/.test(n)), []);
@@ -38,6 +38,29 @@ test('the bundle has no style attribute and no on* attribute and no inline scrip
     assert.match(files['page.html'], /<script type="module" src="\.\/pk-bindings\.js"><\/script>/);
     assert.match(files['page.css'], /^\[data-pk-id="n3"\] \{ --pk-card-radius: var\(--radius-lg\); \}$/m);
     assert.doesNotMatch(files['page.css'].replace(/--[a-z0-9-]+: var\(--[a-z0-9-]+\);/g, ''), /url|expression|@|[a-z]:/i, 'only token references');
+});
+
+test('the runner entry is a static module that fetches the bindings and runs them: no eval, no inline code, the SDK folder is configurable', () => {
+    const entry = bundleOf(page()).files['pk-bindings.js'];
+    assert.ok(entry.includes("import { runBindings } from './js/bindings.js'") && entry.includes("import { loadElements } from './js/loader.js'"));
+    assert.ok(entry.includes("fetch('./page.bindings.json')"));
+    assert.doesNotMatch(entry, /eval|new Function|innerHTML|document.write/);
+    const moved = bundleOf(page(), { sdk: '../../' }).files;
+    assert.ok(moved['pk-bindings.js'].includes("from '../../js/bindings.js'") && moved['pk-bindings.js'].includes("from '../../js/loader.js'"));
+    assert.ok(moved['pk-bindings.js'].includes("fetch('./page.bindings.json')"), 'the bindings file stays next to the page');
+    assert.ok(moved['page.html'].includes('href="../../plainkit.css"'));
+});
+
+// The browser case loads this folder as static files under the site CSP; it must be exactly what the builder exports for this document (plus the CSP meta line).
+test('the static export fixture of the browser case is what bundleOf writes', () => {
+    const dir = path.join(root, 'tests', 'browser', 'export-fixture');
+    const model = JSON.parse(fs.readFileSync(path.join(dir, 'model.json'), 'utf8'));
+    const { files } = bundleOf(model, { sdk: '../../../' });
+    for (const [name, text] of Object.entries(files)) {
+        const disk = fs.readFileSync(path.join(dir, name), 'utf8').replace(/\r\n/g, '\n');
+        assert.equal(name === 'page.html' ? disk.replace(/<meta http-equiv="Content-Security-Policy"[^\n]*\n/, '') : disk, text, name);
+    }
+    assert.deepEqual(fs.readdirSync(dir).filter(f => f !== 'model.json').sort(), Object.keys(files).sort());
 });
 
 test('hostile text, values and names yield no unsafe output', () => {

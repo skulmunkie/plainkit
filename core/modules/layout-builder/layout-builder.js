@@ -105,7 +105,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     const search = h(doc, 'pk-input', { type: 'search', label: 'Find an element', placeholder: 'e.g. card, button, form', clearable: true });
     const paletteList = h(doc, 'div', { class: 'lb-palette' });
     const tree = h(doc, 'pk-tree', { label: 'Page structure' });
-    const code = h(doc, 'pk-code-block', { label: 'Exported HTML', wrap: true });
+    const code = h(doc, 'pk-code-block', { label: 'page.html', wrap: true });
     // A palette button's context menu: Add, the same insert() a click runs. Its target is remembered when the menu opens (pointer or Shift+F10).
     const paletteMenu = h(doc, 'pk-context-menu', { class: 'lb-palette-menu' }, paletteList, h(doc, 'pk-menu-item', { slot: 'menu', value: 'add' }, 'Add to the page'));
 
@@ -136,7 +136,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     const bindBox = h(doc, 'pk-accordion', { hidden: true, class: 'lb-bindings' }, h(doc, 'pk-accordion-item', { heading: 'Bindings' }, bindBody), h(doc, 'pk-accordion-item', { heading: 'Styles' }, styleBody));
     const previewBtn = h(doc, 'pk-button', { 'data-preview': '', size: 'mini', variant: 'ghost', toggle: true, value: 'preview', title: 'Run the page\'s bindings in the canvas. Leaving Preview restores the design state.' }, 'Preview');
     // Export (#1997 step 9): the HTML tab shows the page's markup and Download offers the bundle (page.html, page.css, page.bindings.json) as same-origin Blob downloads.
-    const downloadBtn = h(doc, 'pk-button', { 'data-download': '', size: 'mini', variant: 'ghost', 'icon-name': 'download', title: 'Download the page as static files: page.html, page.css (styles) and page.bindings.json (bindings), the last two only when the page has any.' }, 'Download page files');
+    const downloadBtn = h(doc, 'pk-button', { 'data-download': '', size: 'mini', variant: 'ghost', 'icon-name': 'download', title: 'Download the page as static files: page.html, page.css (styles) and page.bindings.json and pk-bindings.js (bindings), the last ones only when the page has any.' }, 'Download page files');
     const props = panel('properties', 'Properties', 'right', bindBox, form, inspectorBox);
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
         panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', downloadBtn, code),
@@ -399,7 +399,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     function paintAll({ formToo = true } = {}) {
         paintCanvas(); paintTree(); paintToolbar(); paintInspector();
         if (formToo) paintForm();
-        code.textContent = M.toHtml(current());
+        try { code.textContent = L.bundleOf(current()).files['page.html']; } catch (error) { code.textContent = M.toHtml(current()); log.debug('the HTML tab shows the plain markup', { reason: error.message }); }
         bottomLive.forEach(v => v.then(x => x.update()));
     }
 

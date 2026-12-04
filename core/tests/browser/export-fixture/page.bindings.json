@@ -1,0 +1,15 @@
+[
+  {
+    "id": "toggleBtn",
+    "on": {
+      "click": [
+        {
+          "do": "set",
+          "target": "#side",
+          "prop": "collapsed",
+          "value": "toggle"
+        }
+      ]
+    }
+  }
+]
