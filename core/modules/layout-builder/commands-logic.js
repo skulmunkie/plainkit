@@ -24,7 +24,7 @@ const HELP = [
     ['select <name|id>', 'select an element'], ['insert <tag> [into <name|id>]', 'add an element (next to the selection when no target)'], ['remove <name|id>', 'delete an element'],
     ['move <name|id> into <name|id>', 'move an element into another'], ['set <name|id> <prop> <value>', 'set an attribute ("text" sets the text, "name" the page name, "false" removes)'],
     ['bind <name|id> <event> <verb> ...', `add an action (${VERBS.join(', ')}), e.g. bind btn click set #side collapsed toggle`], ['style <name|id> <hook> <token>', 'a --pk-* hook or token to a token, e.g. style n2 --pk-card-radius radius-lg ("-" removes)'],
-    ['export html|css|bindings', 'print the page files'], ['undo', 'undo the last edit'], ['redo', 'redo it'], ['problems', 'list what the validator reports'], ['help', 'this list'],
+    ['export html|css|bindings', 'print the page files'], ['script', 'show or hide the Script box: run a .pkscript test on the preview (click, expect, wait)'], ['undo', 'undo the last edit'], ['redo', 'redo it'], ['problems', 'list what the validator reports'], ['help', 'this list'],
 ];
 export const COMMANDS = HELP.map(([usage]) => usage.split(' ')[0]);
 
@@ -65,6 +65,7 @@ export function runCommand(line, { doc, registry, selected = null } = {}) {
     try {
         switch (name) {
             case 'help': return { lines: HELP.map(([u, d]) => info(`${u}  ${d}`)) };
+            case 'script': return { script: true, lines: [info('Script box shown or hidden: Run script runs its steps on the preview')] };
             case 'undo': case 'redo': return { history: name, lines: [] };
             case 'problems': {
                 const list = validateDoc(doc, registry);

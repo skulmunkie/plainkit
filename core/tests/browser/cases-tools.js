@@ -1779,4 +1779,80 @@ y
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
         f.contentWindow.__b.destroy();
     }],
+    // .pkscript (#1997 step 11).
+    ['layout builder pkscript: a bound button toggles a side nav: click then expect passes with one line per step and a summary, a failing expect prints expected and actual, a hostile target is refused, and the document is byte-identical afterwards', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const MODEL = { version: 2, seq: 4, nodes: [
+            { id: 'n1', tag: 'pk-side-nav', name: 'side', props: { label: 'Main' }, slots: { '': [{ id: 'n3', tag: 'pk-nav-item', props: { href: '#' }, slots: { '': ['Dashboard'] } }] } },
+            { id: 'n2', tag: 'pk-button', name: 'toggleBtn', props: {}, on: { click: [{ do: 'set', target: '#side', prop: 'collapsed', value: 'toggle' }] }, slots: { '': ['Toggle'] } }] };
+        const host = t.stage('');
+        host.style.width = '1280px';
+        const builder = await mountLayoutBuilder(host, { model: MODEL, height: '34rem' });
+        await t.load(host);
+        const dock = host.querySelector('.lb > pk-dock');
+        await until(() => dock.shadowRoot?.querySelector('pk-tab[value="commands"]'), 'the Commands tab');
+        const panel = host.querySelector('.lb-panel[slot="commands"]');
+        const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0';
+        try {
+            const tabEl = dock.shadowRoot.querySelector('pk-tab[value="commands"]');
+            await until(() => tabEl.shadowRoot && host.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the bottom group to be ready'); tabEl.click();
+            await until(() => panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the command input');
+            const cmd = panel.querySelector('pk-input');
+            const show = async () => { cmd.value = 'script'; cmd.shadowRoot.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true })); await until(() => panel.querySelector('pk-button[data-run-script]')?.shadowRoot?.querySelector('button') && !panel.querySelector('.lb-script').hidden, 'the script box'); };
+            const area = panel.querySelector('pk-textarea'), btn = panel.querySelector('pk-button[data-run-script]'), table = panel.querySelector('pk-table');
+            const rows = () => JSON.parse(table.getAttribute('rows'));
+            const before = JSON.stringify(builder.getModel());
+            const run = async (script, done) => {
+                await show();
+                area.value = script;
+                btn.shadowRoot.querySelector('button').focus();
+                t.ok(btn.shadowRoot.querySelector('button').tabIndex >= 0 && btn.getBoundingClientRect().width > 0, 'Run script is a visible tab stop');
+                btn.shadowRoot.querySelector('button').click();
+                await until(() => rows().some(r => done.test(r.text)), 'the script result ' + done);
+            };
+            await run('click toggleBtn\nexpect side collapsed is true', /^passed: 2 steps/);
+            let texts = rows().map(r => r.text).reverse();
+            t.ok(texts.includes('1. click toggleBtn') && texts.includes('2. expect side collapsed is true') && rows().filter(r => r.level === 'ok').length >= 3, 'one ok line per step and a summary: ' + JSON.stringify(texts));
+            t.eq(JSON.stringify(builder.getModel()), before, 'the document is byte-identical after a passing run');
+            t.eq(builder.preview(), false, 'Preview is back off');
+            t.ok(panel.querySelector('.lb-script').hidden, 'the script box hides again so the results keep the room');
+            await run('click toggleBtn\nexpect side collapsed is false', /failed at step 2 of 2/);
+            t.ok(rows().some(r => r.level === 'error' && /expected "false", got "true"/.test(r.text)), 'the failing expect prints expected and actual');
+            t.eq(JSON.stringify(builder.getModel()), before, 'and the document is unchanged');
+            await run('click [onclick]', /^not run: /);
+            t.ok(rows().some(r => /not an element name/.test(r.text)) && !panel.querySelector('[onclick]'), 'a hostile target is refused as text');
+            const last = table.shadowRoot.querySelector('tbody tr[data-pk-context]')?.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+            t.ok(last && last.height > 0 && last.bottom <= pr.bottom + 1, 'the newest result row is visible in the panel');
+        } finally { stage.style.left = was; }
+        builder.destroy();
+    }],
+    ['layout builder pkscript (375px): the Script box and its results fit the phone width and a script runs', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'layout builder pkscript, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
+        const base = new URL('../../', import.meta.url).href;
+        t.stage('').append(f);
+        f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><link rel="stylesheet" href="plainkit.css"></head><body><div id="host"></div>`
+            + `<script type="module">try { const { mountLayoutBuilder } = await import('./modules/layout-builder/layout-builder.js'); window.__b = await mountLayoutBuilder(document.getElementById('host'), { model: { version: 2, seq: 3, nodes: [{ id: 'n1', tag: 'pk-side-nav', name: 'side', props: { label: 'Main' }, slots: {} }, { id: 'n2', tag: 'pk-button', name: 'go', props: {}, on: { click: [{ do: 'set', target: '#side', prop: 'collapsed', value: 'toggle' }] }, slots: { '': ['Go'] } }] } }); window.__ready = true; } catch (e) { window.__error = String(e && e.stack || e); }</` + `script></body></html>`;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab[value="commands"]'), 'the phone strip');
+        const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="commands"]');
+        await until(() => tabEl.shadowRoot && fd.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the dock to report tab changes'); tabEl.click();
+        const panel = fd.querySelector('.lb-panel[slot="commands"]');
+        await until(() => panel.hasAttribute('data-ready') && panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the command input to upgrade');
+        const cmd = panel.querySelector('pk-input');
+        cmd.value = 'script'; cmd.shadowRoot.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+        await until(() => !panel.querySelector('.lb-script').hidden && panel.querySelector('pk-button[data-run-script]')?.shadowRoot?.querySelector('button'), 'the script box');
+            const area = panel.querySelector('pk-textarea'), btn = panel.querySelector('pk-button[data-run-script]'), table = panel.querySelector('pk-table');
+        const a0 = area.getBoundingClientRect(), b0 = btn.getBoundingClientRect();
+        area.value = 'click go\nexpect side collapsed is true';
+        btn.shadowRoot.querySelector('button').click();
+        await until(() => JSON.parse(table.getAttribute('rows')).some(r => /^passed: 2 steps/.test(r.text)), 'the script to pass');
+        await until(() => table.shadowRoot?.querySelector('tbody tr[data-pk-context]'), 'a rendered result row');
+        const strip = pdock.getBoundingClientRect(), a = a0, b = b0, tr = table.getBoundingClientRect();
+        t.ok(a.width > 0 && a.left >= strip.left - 1 && a.right <= strip.right + 1 && b.right <= strip.right + 1 && tr.right <= strip.right + 1, 'the script box, button and results fit the phone width: strip ' + [strip.left, strip.right] + ' area ' + [a.left, a.right] + ' btn ' + [b.left, b.right] + ' table ' + [tr.left, tr.right]);
+        t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
+        f.contentWindow.__b.destroy();
+    }],
 ];

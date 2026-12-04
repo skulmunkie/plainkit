@@ -51,7 +51,7 @@
 import * as M from '../../js/layout-model.js';
 import * as L from '../../js/layout-builder-logic.js';
 import { createElementInspector } from '../../js/element-inspector.js';
-import { ensureStyles, styleUrls, loadJsonOnce, runtimeUrl, h, on as listen } from '../../js/mount-support.js';
+import { ensureStyles, styleUrls, loadJsonOnce, runtimeUrl, h, later, on as listen } from '../../js/mount-support.js';
 import { loadElements } from '../../js/loader.js';
 import { setTheme } from '../../js/theme.js';
 import { applyDynamic } from '../../js/dynamic.js';
@@ -245,7 +245,7 @@ export async function mountLayoutBuilder(container, options = {}) {
 
     // Preview (#1997 step 7): the surface is interactive and the lazy bindings runner (js/bindings.js) listens on the freshly built elements. The document is never touched:
     // every repaint rebuilds the elements from the model, so whatever the runner set (collapsed, open ...) is gone when Preview is left or the page is edited.
-    let stopRunner = null, runnerToken = 0;
+    let stopRunner = null, runnerToken = 0, runnerReady = Promise.resolve();
     function startPreview() {
         stopRunner?.(); stopRunner = null;
         const token = ++runnerToken;
@@ -253,7 +253,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         if (!state.preview) return;
         const list = [];
         M.walk(current(), n => { if (n.on) list.push({ id: n.name ?? n.id, on: n.on }); });
-        import('../../js/bindings.js').then(({ runBindings }) => {
+        runnerReady = import('../../js/bindings.js').then(({ runBindings }) => {
             if (token !== runnerToken || !state.preview) return;
             stopRunner = runBindings(canvas, list, { toast: (message, tone) => say(`Preview toast (${tone}): ${message}`), navigate: url => say(`Preview: would go to ${url}`), commands: {} });
         }).catch(error => log.error('the bindings runner could not be loaded', error));
@@ -424,10 +424,20 @@ export async function mountLayoutBuilder(container, options = {}) {
         if (r.doc) commit(r.doc, 'command', { select: r.select });
         else if (r.select) selectNode(r.select, { scroll: true });
     }
+    // .pkscript (#1997 step 11): a script runs on the preview canvas only. begin() turns Preview on (when it is off) and waits for the runner; find() maps a name or node id to the built element
+    // inside the canvas (never a selector); end() repaints the canvas from the model, so whatever the script changed is gone and the document was never touched.
+    let wasPreview = false;
+    const scriptHost = {
+        async begin() { wasPreview = state.preview; if (!state.preview) setPreview(true); await runnerReady; },
+        end() { if (wasPreview) paintCanvas(); else setPreview(false); },
+        find(name) { let id = null; M.walk(current(), n => { if (id === null && (n.name === name || n.id === name)) id = n.id; }); return id ? elements.get(id) ?? null : null; },
+        sleep: ms => new Promise(r => later(doc.defaultView, r, ms)), now: () => Date.now(),
+    };
+
     function showBottom(id) {
         const node = BOTTOM[id] && !bottomLive.has(id) && dock.querySelector(`:scope > [slot="${id}"]`);
         if (!node) return;
-        const ctx = { feed, problems: () => M.validateDoc(current(), registry), label: nid => { const n = M.findNode(current(), nid); return n ? L.nodeLabel(n) : nid; }, select: nid => selectNode(nid, { scroll: true }), doc: current, registry, selected: () => state.selected, log, apply: applyCommand };
+        const ctx = { feed, problems: () => M.validateDoc(current(), registry), label: nid => { const n = M.findNode(current(), nid); return n ? L.nodeLabel(n) : nid; }, select: nid => selectNode(nid, { scroll: true }), doc: current, registry, selected: () => state.selected, log, apply: applyCommand, script: scriptHost };
         const live = BOTTOM[id]().then(mount => { const v = mount(node, ctx); loadElements(node); v.update(); node.setAttribute('data-ready', ''); return v; });
         live.catch(error => log.error(`the ${id} tab could not be built`, error));
         bottomLive.set(id, live);
