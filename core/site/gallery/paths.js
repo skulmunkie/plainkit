@@ -10,6 +10,7 @@ export const TOKENS_CSS = '../../tokens/tokens.css';
 export const UTILITIES_CSS = '../../base/utilities.css';
 export const SPACING_CSS = '../../base/spacing.css';
 export const ICONS = '../../icons.svg';
+export const ICONS_JSON = '../../icons/icons.json';
 
 // Whether the SDK site pages (theme editor, scorecard, files) exist next to the gallery.
 export const HAS_SITE = true;

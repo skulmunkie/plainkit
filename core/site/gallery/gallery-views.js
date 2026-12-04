@@ -8,6 +8,7 @@ import { PHONE_WIDTH } from './frame.js';
 import { parseTokenBlocks, tokenKind } from '../../js/theme.js';
 import { contrast, grade } from '../../js/colour.js';
 import { h } from '../../js/mount-support.js';
+import { iconsView } from './icons-view.js';
 
 const PAGE_SIZE = 40;
 
@@ -18,7 +19,7 @@ export const FOUNDATIONS = [
     ['radii-shadows', 'Radii and shadows', 'Corner radii, shadows, layers and touch targets.'],
     ['breakpoints', 'Breakpoints', 'The three responsive steps and what changes at each.'],
     ['utilities', 'Utilities', 'The u-* classes, searchable and paged.'],
-    ['icons', 'Icons', 'The sprite: 24px line icons drawn in the surrounding text colour.'],
+    ['icons', 'Icons', 'The sprite: 24px line icons, searchable by name and tag, in every size and both themes.'],
     ['tokens', 'Every token', 'All custom properties in tokens.css, searchable and paged.'],
 ];
 export const LAYOUT_ITEMS = () => [['shell', 'App shell'], ['responsive', 'Responsive rules'], ...LAYOUTS.map(l => [l.id, l.title])];
@@ -117,8 +118,7 @@ export function createViews(ctx) {
                 }
                 case 'icons': {
                     const ids = [...ctx.css().icons.matchAll(/<symbol id="([^"]+)"/g)].map(m => m[1]);
-                    return frag(heading('Icons', 'The sprite sdk/icons.svg. Icon-only controls must carry an aria-label.'),
-                        section(`${ids.length} icons`, el('pk-grid', { min: '7rem', gap: 'sm' }, ids.map(i => el('pk-stack', { align: 'center', gap: 'xs' }, el('pk-icon', { name: i, size: 'lg' }), code(i))))));
+                    return iconsView(ctx, { el, code, frag, heading, section, codeBlock }, { names: ids, tags: JSON.parse(ctx.css().iconData).tags ?? {} });
                 }
                 default: {
                     const q = query(); const f = (q.q ?? '').toLowerCase(); const kind = q.kind ?? 'all';

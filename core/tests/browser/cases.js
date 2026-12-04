@@ -392,6 +392,7 @@ import { navbarCases } from './cases-navbar.js'; cases.push(...navbarCases);
 import { appFrameCases } from './cases-app-frame.js'; cases.push(...appFrameCases);
 import { pageGutterCases } from './cases-page-gutter.js'; cases.push(...pageGutterCases);
 import { galleryCases, galleryAppCases } from './cases-gallery.js'; cases.push(...galleryCases, ...galleryAppCases);
+import { iconCases } from './cases-icons.js'; cases.push(...iconCases);
 import { appShellCases } from './cases-app-shell.js'; cases.push(...appShellCases);
 
 // A property set on an element before its class is defined (the upgrade) is adopted, and reflects to its attribute like an assignment (#325).
