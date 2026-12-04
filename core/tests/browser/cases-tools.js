@@ -879,7 +879,7 @@ y
         item.dispatchEvent(new CustomEvent('pk-select', { bubbles: true, detail: { id: item.value } }));
         t.eq(selected(), 'pk-button', 'choosing a tree item selects it on the canvas');
         t.ok(host.querySelector('.lb-status').textContent.includes('pk-button'), 'the selection is announced');
-        t.eq(host.querySelector('pk-code-block').textContent, builder.toHtml(), 'the HTML tab follows the page');
+        t.eq(host.querySelector('pk-code-block').textContent, builder.exportBundle()['page.html'], 'the HTML tab shows the downloaded page.html and follows the page');
         builder.destroy(); t.ok(!host.querySelector('.lb'));
     }],
     ['layout builder module: the palette comes from the element API, the inspector edits props (enum, boolean, invalid number) and hostile models and markup are refused', async t => {
@@ -1582,5 +1582,81 @@ y
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
         t.eq(JSON.stringify(w.__violations), '[]', 'no CSP violation was logged');
         w.__b.destroy();
+    }],
+
+    // Export bundle (#1997 step 9).
+    ['layout builder export: the HTML tab shows the page markup with no inline style, Download makes page.html, page.css and page.bindings.json as Blobs behind download anchors, and a page with no bindings downloads one file', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const MODEL = { version: 2, seq: 4, nodes: [
+            { id: 'n1', tag: 'pk-side-nav', name: 'side', props: { label: 'Main' }, slots: { '': [{ id: 'n3', tag: 'pk-nav-item', props: { href: '#' }, slots: { '': ['Dashboard'] } }] } },
+            { id: 'n2', tag: 'pk-button', name: 'toggleBtn', props: {}, style: { '--pk-button-radius': 'var(--radius-lg)' }, on: { click: [{ do: 'set', target: '#side', prop: 'collapsed', value: 'toggle' }] }, slots: { '': ['Toggle'] } }] };
+        const host = t.stage('');
+        const builder = await mountLayoutBuilder(host, { model: MODEL });
+        await t.load(host);
+        const shown = host.querySelector('pk-code-block').textContent;
+        t.ok(shown === builder.exportBundle()['page.html'] && shown.includes('<pk-side-nav') && !/\sstyle\s*=|\son[a-z]+\s*=/.test(shown), 'the HTML tab shows the page and no style or on* attribute');
+        host.querySelector('.lb > pk-dock').shadowRoot.querySelector('pk-tab[value="html"]').click();
+        await until(() => host.querySelector('pk-button[data-download]')?.getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
+        const btn = host.querySelector('pk-button[data-download]');
+        t.ok(btn && btn.getBoundingClientRect().width > 0 && (btn.tabIndex >= 0 || btn.shadowRoot), 'Download is drawn and a native tab stop: ' + JSON.stringify(btn && [btn.getBoundingClientRect().width, btn.tabIndex, !!btn.shadowRoot]));
+        const blobs = [], names = [], realBlob = URL.createObjectURL, realClick = HTMLAnchorElement.prototype.click;
+        URL.createObjectURL = b => { blobs.push(b); return realBlob.call(URL, b); };
+        HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) names.push(this.getAttribute('download')); else realClick.call(this); };
+        try {
+            btn.click(); await t.settle();
+            t.eq([...names].sort().join(','), 'page.bindings.json,page.css,page.html,pk-bindings.js', 'the four files are offered by name');
+            const text = Object.fromEntries(await Promise.all(blobs.map(async (b, i) => [names[i], await b.text()])));
+            t.ok(/data-pk-id="side"/.test(text['page.html']) && !/\sstyle\s*=|\son[a-z]+\s*=/.test(text['page.html'].replace(/"[^"]*"/g, '""')), 'page.html has handles and no style or on* attribute');
+            t.ok(text['page.html'].includes('src="./pk-bindings.js"') && !/<script(?![^>]*src=)/.test(text['page.html']), 'the runner is a script reference, never inline');
+            t.ok(/\[data-pk-id="toggleBtn"\] \{ --pk-button-radius: var\(--radius-lg\); \}/.test(text['page.css']), 'page.css holds the token rule keyed by the handle');
+            t.ok(text['page.bindings.json'].includes('"toggleBtn"') && text['page.bindings.json'].includes('"toggle"'), 'page.bindings.json holds the on map');
+            blobs.length = 0; names.length = 0;
+            builder.setHtml('<pk-card heading="Plain"></pk-card>'); await t.settle();
+            btn.click(); await t.settle();
+            t.eq(names.join(','), 'page.html', 'a page with no bindings or styles downloads only page.html');
+            t.ok(!(await blobs[0].text()).includes('pk-bindings'), 'and references no runner');
+        } finally { URL.createObjectURL = realBlob; HTMLAnchorElement.prototype.click = realClick; }
+        builder.destroy();
+    }],
+
+    ['layout builder export (375px): Download is on screen in the HTML tab and the page does not scroll sideways', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'layout builder export, phone width'; f.style.width = '375px'; f.style.height = '640px'; f.style.border = '0';
+        const base = new URL('../../', import.meta.url).href;
+        t.stage('').append(f);
+        f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><link rel="stylesheet" href="plainkit.css"></head><body><div id="host"></div>`
+            + `<script type="module">try { const { mountLayoutBuilder } = await import('./modules/layout-builder/layout-builder.js'); window.__b = await mountLayoutBuilder(document.getElementById('host'), { html: '<pk-button>Go</pk-button>' }); window.__ready = true; } catch (e) { window.__error = String(e && e.stack || e); }<\/script></body></html>`;
+        await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
+        if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
+        const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
+        pdock.shadowRoot.querySelector('pk-tab[value="html"]').click(); await until(() => fd.querySelector('pk-button[data-download]').getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
+        const r = fd.querySelector('pk-button[data-download]').getBoundingClientRect();
+        t.ok(r.width >= 24 && r.left >= 0 && r.right <= 376, 'Download is on screen at 375: ' + Math.round(r.left) + '..' + Math.round(r.right));
+        t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
+        f.contentWindow.__b.destroy();
+    }],
+    ['layout builder export, static: the exported files (a committed copy of what bundleOf writes) run as a standalone page under the site CSP: the built button collapses the built side nav, page.css applies, no policy violation; a page with no bindings has no runner and no bindings file', async t => {
+        const f = document.createElement('iframe');
+        f.title = 'exported page under the site CSP'; f.style.width = '1100px'; f.style.height = '500px'; f.style.border = '0';
+        t.stage('').append(f);
+        f.src = new URL('./export-fixture/page.html', import.meta.url).href;
+        await until(() => f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('pk-side-nav')?.shadowRoot, 'the exported page to load and upgrade its elements');
+        const w = f.contentWindow, fd = f.contentDocument, violations = [];
+        fd.addEventListener('securitypolicyviolation', e => violations.push(e.violatedDirective + ' ' + (e.blockedURI || e.sample || '')));
+        const nav = fd.querySelector('pk-side-nav'), btn = fd.querySelector('pk-button[data-pk-id="toggleBtn"]');
+        const token = name => w.getComputedStyle(fd.documentElement).getPropertyValue(name).trim();
+        t.ok(token('--radius-xl') !== '' && w.getComputedStyle(btn).getPropertyValue('--pk-button-radius').trim() === token('--radius-xl'), 'page.css applied: the button hook resolves to --radius-xl (' + token('--radius-xl') + ')');
+        const width = () => nav.getBoundingClientRect().width, w0 = width();
+        await until(() => { btn.click(); return nav.collapsed === true; }, 'the bound click to collapse the side nav');
+        await until(() => width() !== w0, 'the side nav width to change from ' + w0);
+        t.ok(width() !== w0, 'the side nav width changed from ' + w0 + ' to ' + width());
+        t.eq(JSON.stringify(violations), '[]', 'no securitypolicyviolation after load');
+        t.ok(!fd.querySelector('[style]') && ![...fd.querySelectorAll('*')].some(e => [...e.attributes].some(a => /^on/.test(a.name))), 'no style or on* attribute in the exported page');
+
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const builder = await mountLayoutBuilder(t.stage(''), { html: '<pk-card heading="Plain"></pk-card>' });
+        t.eq(Object.keys(builder.exportBundle()).join(','), 'page.html', 'a page with no bindings has no pk-bindings.js and no page.bindings.json');
+        builder.destroy();
     }],
 ];

@@ -1,0 +1,3 @@
+{ "version": 2, "seq": 4, "nodes": [
+  { "id": "n1", "tag": "pk-side-nav", "name": "side", "props": { "label": "Main" }, "slots": { "": [{ "id": "n3", "tag": "pk-nav-item", "props": { "href": "#" }, "slots": { "": ["Dashboard"] } }] } },
+  { "id": "n2", "tag": "pk-button", "name": "toggleBtn", "props": {}, "style": { "--pk-button-radius": "var(--radius-xl)" }, "on": { "click": [{ "do": "set", "target": "#side", "prop": "collapsed", "value": "toggle" }] }, "slots": { "": ["Toggle"] } }] }
