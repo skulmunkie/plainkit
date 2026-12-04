@@ -76,7 +76,7 @@ App config (static, author-written, validated at `mountApp`; never fetched):
 
 ```js
 modules: [
-  { id: 'sales', title: 'Sales', icon: 'orders', load: () => import('./modules/sales.js'),
+  { id: 'sales', title: 'Sales', icon: 'receipt', load: () => import('./modules/sales.js'),
     contributes: [
       { key: 'churn', for: ['overview'], tab: 'sales', label: 'Churn', kind: 'stat', size: 'sm',
         order: 20, needs: ['range'], can: ctx => ctx.auth?.has('sales.read') ?? true, empty: { heading: 'No churn data' } },

@@ -12,7 +12,7 @@ const page = (heading, text) => host => {
 };
 const orders = defineModule({
     id: 'orders', title: 'Orders',
-    nav: () => [{ id: 'all', title: 'All orders', route: '/', icon: 'orders' }, { id: 'open', title: 'Open', route: '/open' }, { id: 'archive', title: 'Archive', route: '/archive', badge: 12 }],
+    nav: () => [{ id: 'all', title: 'All orders', route: '/', icon: 'receipt' }, { id: 'open', title: 'Open', route: '/open' }, { id: 'archive', title: 'Archive', route: '/archive', badge: 12 }],
     search: query => [7, 8, 9].filter(n => `order ${n}`.includes(query.toLowerCase())).map(n => ({ id: String(n), label: `Order ${n}`, sub: 'Open', route: `/${n}` })),
     routes: [
         { path: '/', label: 'All orders', page: 'custom', config: { mount: page('All orders', 'Every order.') }, children: [{ path: '/:id', label: p => `Order ${p.id}`, page: 'custom', config: ({ params }) => ({ mount: page(`Order ${params.id}`, `The details of order ${params.id}.`) }) }] },
@@ -35,7 +35,7 @@ export default {
         history.replaceState(null, '', '#/orders/8');
         globalThis.__app = mountApp(frame.querySelector('#app'), {
             brand: { text: 'Acme' }, home: 'orders',
-            modules: [{ id: 'orders', title: 'Orders', icon: 'orders', load: async () => orders }, { id: 'overview', title: 'Overview', icon: 'document', load: async () => overview }],
+            modules: [{ id: 'orders', title: 'Orders', icon: 'receipt', load: async () => orders }, { id: 'overview', title: 'Overview', icon: 'document', load: async () => overview }],
             search: { placeholder: 'Search orders' }, footer: { text: 'Acme Inc.', links: [{ label: 'Privacy', href: '/privacy.html' }] },
         });
     },

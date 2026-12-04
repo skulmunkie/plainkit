@@ -1,13 +1,13 @@
 {
   "id": "orders",
   "title": "Orders",
-  "icon": "orders",
+  "icon": "receipt",
   "contributes": [
     { "key": "open", "for": ["overview", "orders"], "tab": "sales", "label": "Open orders", "kind": "stat", "order": 10 },
     { "key": "revenue", "for": ["overview", "orders"], "tab": "sales", "label": "Revenue by month", "kind": "chart", "order": 20 }
   ],
   "nav": [
-    { "id": "all", "title": "All orders", "route": "/", "icon": "orders" },
+    { "id": "all", "title": "All orders", "route": "/", "icon": "receipt" },
     { "id": "open", "title": "Open", "route": "/open" },
     { "id": "shipped", "title": "Shipped", "route": "/shipped" },
     { "id": "summary", "title": "Summary", "route": "/summary", "icon": "dashboard" }

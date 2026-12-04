@@ -40,7 +40,7 @@ const inbox = defineModule({
         total: { load: async () => ({ value: String(MESSAGES.length) }) },
         unread: { load: async () => ({ value: String(MESSAGES.filter(m => m.unread).length) }) },
     },
-    nav: () => [{ id: 'messages', title: 'Messages', route: '/', icon: 'orders' }],
+    nav: () => [{ id: 'messages', title: 'Messages', route: '/', icon: 'receipt' }],
     routes: [
         { path: '/', label: 'Messages', page: 'master-detail', config: messages, children: [{ path: '/:id', label: p => `Message ${p.id}`, page: 'master-detail', config: messages }] },
         { path: '*', page: 'not-found' },
@@ -49,6 +49,6 @@ const inbox = defineModule({
 
 mountApp(document.getElementById('app'), { brand: { text: 'My app' }, modules: [
     { id: 'overview', title: 'Overview', icon: 'dashboard', load: async () => ({ default: overview }) },
-    { id: 'inbox', title: 'Inbox', icon: 'orders', load: async () => ({ default: inbox }),
+    { id: 'inbox', title: 'Inbox', icon: 'receipt', load: async () => ({ default: inbox }),
       contributes: [{ key: 'total', for: ['overview'], label: 'Messages', kind: 'stat' }, { key: 'unread', for: ['overview'], label: 'Unread', kind: 'stat' }] },
 ] });

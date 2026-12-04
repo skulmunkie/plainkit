@@ -85,3 +85,13 @@ test('the renamed tokens exist in both themes', () => {
     }
     assert.match(css, /--shadow-pop: 0 4px 16px/);
 });
+
+// Icon names from the old application (issue #111). They were renamed to neutral names (receipt, package, users, ...) and must not come back.
+const OLD_APP_ICONS = ['artist', 'artists-section', 'commission', 'payout', 'po', 'stock', 'audit', 'finance', 'products', 'product-types', 'locations', 'categories', 'customers', 'orders', 'drafts'];
+
+test('no sprite icon carries an old-application name', () => {
+    const names = fs.readdirSync(path.join(core, 'icons/src')).map(f => f.replace(/\.svg$/, ''));
+    assert.deepEqual(names.filter(n => OLD_APP_ICONS.includes(n)), []);
+    const tags = JSON.parse(fs.readFileSync(path.join(core, 'icons/tags.json'), 'utf8'));
+    assert.deepEqual(Object.keys(tags).filter(n => OLD_APP_ICONS.includes(n)), []);
+});

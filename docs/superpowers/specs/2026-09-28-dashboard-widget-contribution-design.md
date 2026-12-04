@@ -73,7 +73,7 @@ App config (metadata: eager, author-written, static literal like `load`):
 
 ```js
 modules: [
-  { id: 'sales', title: 'Sales', icon: 'orders', load: () => import('./modules/sales.js'),
+  { id: 'sales', title: 'Sales', icon: 'receipt', load: () => import('./modules/sales.js'),
     contributes: [
       { key: 'churn', for: ['overview', 'ops'], tab: 'sales', label: 'Churn', kind: 'stat',
         size: 'sm',                      // hint only: 'sm' | 'md' | 'lg'

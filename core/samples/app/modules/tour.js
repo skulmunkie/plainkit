@@ -58,7 +58,7 @@ export default defineModule({
     id: 'tour', title: 'Tour',
     state: { version: 1, defaults: { pageSize: 10 }, persist: ['pageSize'] },
     nav: () => [
-        { id: 'orders', title: 'Orders', route: '/', icon: 'orders' },
+        { id: 'orders', title: 'Orders', route: '/', icon: 'receipt' },
         { id: 'overview', title: 'Overview', route: '/overview', icon: 'dashboard' },
         { id: 'tool', title: 'Tool', route: '/tool' },
         { id: 'settings', title: 'Settings', route: '/settings' },
