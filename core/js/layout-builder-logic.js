@@ -25,15 +25,35 @@ export const NATIVE_PALETTE = [
 ];
 export const NATIVE_GROUP = 'Content';
 
-/** The palette: groups of { tag, title, summary } in the order the gallery lists them (native content first), filtered by a search text over tag, title, summary and group. */
+// The palette's groups, in order (#1997 step 2): derived from the element's kind and tier, then by what it is for (its gallery group) for the rest; not the gallery group itself.
+export const PALETTE_GROUPS = ['Content', 'Containers', 'Controls', 'Display and feedback', 'Navigation and overlays', 'Page constructs and parts', 'App frame'];
+const FUNCTION_GROUP = {
+    Layout: 'Containers', 'Layout & structure': 'Containers', Containers: 'Containers', 'Form layout': 'Containers',
+    Forms: 'Controls', 'Forms & inputs': 'Controls', 'Form controls': 'Controls', Actions: 'Controls',
+    Navigation: 'Navigation and overlays', Overlays: 'Navigation and overlays',
+    Media: 'Content', Code: 'Content',
+};
+const BADGES = { frame: 'page root', construct: 'page root', part: 'once per parent' };
+const kindOfApi = e => kindOf({ tag: e.tag, native: false, meta: e, slots: (e.slots ?? []).map(s => ({ name: s.name ?? '', dynamic: Boolean(s.dynamic) })) });
+/** The palette group of an API entry. */
+export function paletteGroupOf(e) {
+    const kind = kindOfApi(e);
+    if (kind === 'frame') return 'App frame';
+    if (kind === 'construct' || kind === 'part') return 'Page constructs and parts';
+    return FUNCTION_GROUP[e.group] ?? 'Display and feedback';
+}
+
+/** The palette: groups of { tag, title, summary, badge? } in the fixed order of PALETTE_GROUPS (native content first), filtered by a search text over tag, title, summary and group; groups with no hit are left out. */
 export function paletteGroups(api, query = '') {
     const q = String(query).trim().toLowerCase();
     const match = (...parts) => !q || parts.some(p => String(p ?? '').toLowerCase().includes(q));
-    const groups = new Map();
-    const add = (group, item) => { if (!groups.has(group)) groups.set(group, []); groups.get(group).push(item); };
-    for (const n of NATIVE_PALETTE) if (match(n.tag, n.title, n.summary, NATIVE_GROUP)) add(NATIVE_GROUP, { tag: n.tag, title: n.title, summary: n.summary });
-    for (const e of api) if (match(e.tag, e.title, e.summary, e.group)) add(e.group || 'Other', { tag: e.tag, title: e.title ?? e.tag, summary: e.summary ?? '' });
-    return [...groups].map(([group, items]) => ({ group, items }));
+    const groups = new Map(PALETTE_GROUPS.map(g => [g, []]));
+    for (const n of NATIVE_PALETTE) if (match(n.tag, n.title, n.summary, NATIVE_GROUP)) groups.get(NATIVE_GROUP).push({ tag: n.tag, title: n.title, summary: n.summary });
+    for (const e of api) {
+        const group = paletteGroupOf(e), badge = BADGES[kindOfApi(e)];
+        if (match(e.tag, e.title, e.summary, group, e.group)) groups.get(group).push({ tag: e.tag, title: e.title ?? e.tag, summary: e.summary ?? '', ...(badge ? { badge } : {}) });
+    }
+    return [...groups].filter(([, items]) => items.length).map(([group, items]) => ({ group, items }));
 }
 
 const CONTAINER_GROUPS = new Set(['Layout', 'Layout & structure', 'Containers', 'Form layout', 'Navigation', 'Overlays']);

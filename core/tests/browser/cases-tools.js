@@ -921,6 +921,36 @@ y
         builder.destroy();
     }],
 
+    ['layout builder module (#1997): the palette groups run Content, Containers, Controls ... App frame at 1280 and 375, search narrows across groups, and a page-level entry carries its badge', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const ORDER = ['Content', 'Containers', 'Controls', 'Display and feedback', 'Navigation and overlays', 'Page constructs and parts', 'App frame'];
+        for (const width of [1280, 375]) {
+            const host = t.stage('');
+            host.style.width = width + 'px';
+            const builder = await mountLayoutBuilder(host, { html: '<h2>One</h2>', onsave: () => {} });
+            await t.load(host);
+            const dock = host.querySelector('.lb > pk-dock');
+            await until(() => dock.shadowRoot?.querySelector('pk-splitter, pk-tab'), 'the dock to draw');
+            await t.settle();
+            const headings = () => [...host.querySelectorAll('.lb-palette pk-accordion-item')].map(i => i.getAttribute('heading').replace(/ \(\d+\)$/, ''));
+            t.eq(headings().join(), ORDER.join(), 'the seven groups in the fixed order at ' + width);
+            const rows = headings().map(h => host.querySelector('.lb-palette pk-accordion-item[heading^="' + h + ' ("]').getBoundingClientRect().top);
+            t.ok(rows.every((y, i) => !i || y > rows[i - 1]), 'the groups run top to bottom at ' + width);
+            const badge = host.querySelector('.lb-palette pk-button[data-tag="pk-page-shell"] .lb-badge');
+            t.ok(badge && /page root/.test(badge.textContent), 'pk-page-shell carries the page root badge at ' + width);
+            t.ok(!host.querySelector('.lb-palette pk-button[data-tag="pk-card"] .lb-badge'), 'a container carries no badge');
+            const search = host.querySelector('pk-input[type=search]');
+            search.value = 'page'; search.dispatchEvent(new Event('input', { bubbles: true, composed: true })); await t.settle();
+            const hit = headings();
+            t.ok(hit.length > 1 && hit.length < ORDER.length + 1 && hit.includes('Page constructs and parts'), 'a search for "page" narrows across several groups at ' + width + ': ' + hit.join());
+            const first = host.querySelector('.lb-palette pk-button[data-tag]');
+            const panel = host.querySelector('.lb-panel[slot="palette"]');
+            const fr = first.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+            t.ok(fr.width > 0 && fr.height > 0 && (pr.width === 0 || (fr.left >= pr.left - 1 && fr.right <= pr.right + 1 && fr.top >= pr.top - 1)), 'the first visible item is inside the palette panel at ' + width);
+            builder.destroy();
+        }
+    }],
+
     ['layout builder module (#432): the chrome is a pk-dock (Palette, Structure and HTML tabs | canvas | Properties) under a toolbar holding File and Edit menus', async t => {
         const { mountLayoutBuilder } = await dist('layout-builder');
         const host = t.stage('');
