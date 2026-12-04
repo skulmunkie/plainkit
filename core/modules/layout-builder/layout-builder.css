@@ -50,6 +50,9 @@
 .lb-drop-line[hidden] { display: none; }
 
 .lb-drop-line[data-invalid] { background: var(--chip-danger-fg); }
+pk-tree-item[data-lb-slot] { color: var(--color-muted); font-style: italic; }
+pk-tree-item[data-lb-drop] { outline: var(--focus-ring); outline-offset: calc(var(--space-1) * -1); border-radius: var(--radius-sm); }
+pk-tree-item[data-lb-drop][data-invalid] { outline-color: var(--chip-danger-fg); }
 
 /* The Move chip is dragged: a touch drag on it must not scroll the page. */
 .lb-canvas-menu pk-button[data-node-action="drag"] { cursor: grab; touch-action: none; }

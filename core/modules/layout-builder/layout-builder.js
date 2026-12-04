@@ -24,9 +24,9 @@
 // each with its own 44px drag handle; dragging one reorders the page for real (a pk-reorder event drives M.moveNode, same as Alt+arrows). A palette button is a second
 // drag source, using pk-sortable's external-drop API (beginExternalDrag/externalDragOver/endExternalDrag): dropped between top-level rows it inserts there; dropped on
 // a container (hit-tested, not nested pk-sortable: wrapping arbitrary slotted content would break the many elements whose shadow CSS keys off ::slotted() directly, for
-// example pk-stack's dividers or pk-card's [slot="media"]) it inserts inside that container's default slot, which is the "slot-aware" half of the drop. Reordering
-// *inside* a container, and moving a node into or out of one, stay keyboard/menu-only in this iteration (Alt+Left/Right, Alt+Up/Down, Move out/in): a real, but scoped,
-// limitation flagged on #174 rather than pretending a further recursive pk-sortable nesting was built and verified.
+// example pk-stack's dividers or pk-card's [slot="media"]) it inserts inside that container's default slot, which is the "slot-aware" half of the drop. Moving a node
+// into or out of a container is the keyboard/menu path (Alt+Left/Right, Alt+Up/Down, Move out/in) or a drag in the structure tree (its rows are plain pk-tree-items
+// driven through M.moveNode; named slots are rows too), never nested sortables (#174).
 //
 // Each canvas element also gets an Edit/Delete icon chip (issue #174) that follows whichever node is hovered or, since touch has no hover, selected -- a tap already
 // selects (the canvas is inert), so touch reaches the chip through selection alone, with no separate gesture needed. Edit focuses the properties form for that node;
@@ -219,9 +219,18 @@ export async function mountLayoutBuilder(container, options = {}) {
         canvas.chipFor = (state.chip && elements.get(state.chip)) || null;
     }
 
+    // A container's named slots are rows one level in (an empty one reads "(empty)" and is a drop target); the default slot's children sit directly under it.
     function treeItem(node) {
         const item = h(doc, 'pk-tree-item', { label: L.nodeLabel(node), value: node.id, expanded: true });
-        for (const list of Object.values(node.slots)) for (const c of list) if (!isText(c)) item.append(treeItem(c));
+        for (const c of node.slots[''] ?? []) if (!isText(c)) item.append(treeItem(c));
+        const entry = registry.entry(node.tag);
+        const names = new Set([...(entry && !entry.native ? entry.slots.filter(s => !s.dynamic && s.name).map(s => s.name) : []), ...Object.keys(node.slots).filter(Boolean)]);
+        for (const name of names) {
+            const kids = (node.slots[name] ?? []).filter(c => !isText(c));
+            const row = h(doc, 'pk-tree-item', { label: kids.length ? name : `${name} (empty)`, value: `slot:${node.id}|${name}`, expanded: true, 'data-lb-slot': name, 'data-lb-owner': node.id });
+            for (const c of kids) row.append(treeItem(c));
+            item.append(row);
+        }
         return item;
     }
     function paintTree() {
@@ -560,7 +569,54 @@ export async function mountLayoutBuilder(container, options = {}) {
     });
     on(search, 'input', () => { state.query = search.value ?? ''; paintPalette(); });
     on(search, 'pk-search', () => { state.query = search.value ?? ''; paintPalette(); });
-    on(tree, 'pk-select', e => { const id = e.target.value; if (id) selectNode(id); });
+    on(tree, 'pk-select', e => {
+        const id = e.target.value;
+        if (id.startsWith('slot:')) { tree.value = state.selected ?? ''; return; }   // a slot row is a drop target, not a selection
+        if (id) selectNode(id);
+    });
+    // Tree drag: a node's row dragged onto a container's row (into its default slot), a slot row (into that slot) or another node (before it). It runs the same
+    // M.moveNode as the canvas, so the same placement rules refuse it, with their reason on the status line.
+    on(tree, 'pointerdown', e => {
+        const row = e.button ? null : e.target.closest?.('pk-tree-item');
+        if (row && !row.hasAttribute('data-lb-slot')) startTreeDrag(row, e);
+    });
+    function startTreeDrag(row, down) {
+        const win = doc.defaultView ?? window, id = row.value;
+        let hover = null, moved = false;
+        const target = at => {
+            if (at.hasAttribute('data-lb-slot')) return { id, parent: at.dataset.lbOwner, slot: at.dataset.lbSlot };
+            if (at.value === id) return null;
+            const node = M.findNode(current(), at.value), where = M.locate(current(), at.value);
+            if (L.isContainer(registry.entry(node.tag))) return { id, parent: node.id, slot: '' };
+            const own = M.locate(current(), id), same = own && own.parent?.id === where.parent?.id && (own.slot ?? '') === (where.slot ?? '');
+            return { id, parent: where.parent?.id ?? null, slot: where.slot ?? '', index: same && own.index < where.index ? where.index - 1 : where.index };
+        };
+        const problem = t => { try { M.moveNode(current(), t, registry); return null; } catch (error) { if (error instanceof M.ModelError) return error.message; throw error; } };
+        const mark = (at, bad) => {
+            if (hover && hover !== at) { hover.removeAttribute('data-lb-drop'); hover.removeAttribute('data-invalid'); }
+            hover = at;
+            at?.toggleAttribute('data-lb-drop', true);
+            at?.toggleAttribute('data-invalid', Boolean(bad));
+        };
+        const move = e => {
+            if (!moved && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 5) return;
+            moved = true;
+            const at = doc.elementFromPoint(e.clientX, e.clientY)?.closest?.('pk-tree-item');
+            const t = at && tree.contains(at) ? target(at) : null;
+            const bad = t ? problem(t) : null;
+            mark(t ? at : null, bad);
+            if (bad) say(`Cannot move: ${bad}`, 'warn');
+        };
+        const end = e => {
+            for (const off of offs) off();
+            const t = hover && e.type === 'pointerup' ? target(hover) : null;
+            mark(null);
+            if (!moved || !t) return;
+            const r = attempt('Cannot move', () => M.moveNode(current(), t, registry));
+            if (r) { commit(r.doc, 'move', { select: id }); say('Moved'); }
+        };
+        const offs = [listen(win, 'pointermove', move), listen(win, 'pointerup', end), listen(win, 'pointercancel', end)];
+    }
     on(widths, 'click', e => {
         const b = e.target.closest?.('pk-button[data-width]');
         if (!b) return;

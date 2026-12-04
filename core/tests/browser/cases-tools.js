@@ -874,7 +874,7 @@ y
         key('Delete'); t.eq(page.querySelectorAll('pk-card').length, 1, 'Delete removes the selection');
         key('z', { ctrlKey: true }); key('z', { ctrlKey: true });
         const tree = host.querySelector('pk-tree');
-        t.eq(tree.querySelectorAll('pk-tree-item').length, 5, 'the structure tree lists every node');
+        t.eq(tree.querySelectorAll('pk-tree-item:not([data-lb-slot])').length, 5, 'the structure tree lists every node (slot rows are extra, not nodes)');
         const item = [...tree.querySelectorAll('pk-tree-item')].find(i => i.label.startsWith('pk-button'));
         item.dispatchEvent(new CustomEvent('pk-select', { bubbles: true, detail: { id: item.value } }));
         t.eq(selected(), 'pk-button', 'choosing a tree item selects it on the canvas');
@@ -1266,6 +1266,52 @@ y
         t.eq(builder.toHtml({ compact: true }), start, 'undo restores the original page');
         builder.select(idOf('Title')); await t.settle();
         t.ok(host.querySelector('pk-select[data-role=parent]'), 'the properties form offers Move into, the touch and screen-reader path');
+        builder.destroy();
+    }],
+    // Structure tree with slot rows and drag (#1997 step 3).
+    ['layout builder structure: named slots are rows at depth+1 (an empty one is a drop row), a tree drag moves a node into a container or slot, a refusal shows its reason, Alt+arrows still reorder', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const host = t.stage('');
+        const start = '<pk-stack><h2>Title</h2><pk-card heading="A"><p>One</p></pk-card><pk-card heading="B"><p>Two</p></pk-card></pk-stack>';
+        const builder = await mountLayoutBuilder(host, { html: start });
+        await t.load(host);
+        const tree = () => host.querySelector('pk-tree'), status = () => host.querySelector('.lb-status');
+        const rowOf = item => item.shadowRoot.querySelector('[part=row]').getBoundingClientRect();
+        const items = () => [...tree().querySelectorAll('pk-tree-item')];
+        const find = label => items().find(i => i.getAttribute('label') === label);
+        const cardItem = items().find(i => /pk-card/.test(i.getAttribute('label')));
+        const footer = [...cardItem.children].find(c => c.getAttribute('data-lb-slot') === 'footer');
+        t.ok(footer && /empty/.test(footer.getAttribute('label')), 'an empty named slot (footer) is shown as a row under its card');
+        const dock = host.querySelector('.lb > pk-dock'); await until(() => dock.shadowRoot?.querySelector('pk-tab[value="structure"]'), 'the dock tabs'); host.style.width = '1100px'; await t.load(dock.shadowRoot); const tab = dock.shadowRoot.querySelector('pk-tab[value="structure"]'); const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0';   // hit testing needs the stage on screen
+        try {
+        tab.click(); await until(() => tree().getBoundingClientRect().left > 0, 'the Structure panel to show'); await t.settle();
+        const labelLeft = item => item.shadowRoot.querySelector('[part=label]').getBoundingClientRect().left;
+        t.ok(labelLeft(footer) > labelLeft(cardItem) + 4, 'the slot row is indented below its container (depth+1, by rectangle): ' + labelLeft(footer) + ' vs ' + labelLeft(cardItem));
+        const drag = async (from, to) => {
+            const a = rowOf(from), b = rowOf(to), x = b.left + 20, y = b.top + b.height / 2;
+            from.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 71, clientX: a.left + 20, clientY: a.top + a.height / 2, button: 0, bubbles: true, composed: true }));
+            window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 71, clientX: x, clientY: y, bubbles: true, composed: true })); await t.settle();
+            return async () => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 71, clientX: x, clientY: y, bubbles: true, composed: true })); await t.settle(); };
+        };
+        const html = () => builder.toHtml({ compact: true });
+        let release = await drag(find('h2: Title'), footer);
+        t.ok(footer.hasAttribute('data-lb-drop'), 'the slot row under the pointer is marked as the drop target: ' + items().map(i => i.getAttribute('label') + (i.hasAttribute('data-lb-drop') ? '*' : '')).join() + ' ' + JSON.stringify(footer.getBoundingClientRect()));
+        await release();
+        t.ok(/<pk-card heading="A"><p>One<\/p><h2[^>]*slot="footer"/.test(html()), 'dropping on the empty slot row inserts the node into that slot: ' + html());
+        builder.undo(); await t.settle();
+        t.eq(html(), start, 'undo restores the page');
+        const cards = items().filter(i => /pk-card/.test(i.getAttribute('label')));
+        release = await drag(find('h2: Title'), cards[1]); await release();
+        t.ok(/<pk-card heading="B">.*<h2>Title<\/h2>/.test(html()), 'a tree drag onto a container row moves the node into it: ' + html());
+        builder.undo(); await t.settle();
+        release = await drag(items().find(i => /pk-card/.test(i.getAttribute('label'))), find('p: One')); await release();
+        t.ok(/Cannot/.test(status().textContent) && status().getAttribute('data-kind') === 'warn', 'a refused placement shows the reason: ' + status().textContent);
+        t.eq(html(), start, 'the refused drop changes nothing');
+        builder.select(builder.getModel().nodes[0].slots[''][0].id); await t.settle();
+        find('h2: Title').focus();
+        tree().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, composed: true })); await t.settle();
+        t.ok(html().indexOf('<h2>') > html().indexOf('heading="A"'), 'Alt+Down in the tree still reorders: ' + html());
+        } finally { stage.style.left = was; }
         builder.destroy();
     }],
     ['layout builder nesting (375px): a node moves into a container by drag on a phone, and by the Move into list', async t => {
