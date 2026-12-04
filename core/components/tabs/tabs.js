@@ -30,7 +30,7 @@ export default Base => class extends Base {
             list.addEventListener('scroll', () => this.fade());
             list.addEventListener('wheel', e => this.wheel(e, list), { passive: false });
             this.addEventListener('pk-select', e => this.pick(e));
-            if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { this.fade(); this.overflowMenu(); }).observe(list);
+            if (typeof ResizeObserver !== 'undefined') (this.$ro = new ResizeObserver(() => { this.fade(); this.overflowMenu(); })).observe(list);
         }
         this.sync();
     }
@@ -98,7 +98,9 @@ export default Base => class extends Base {
         const moreWidth = more.getBoundingClientRect().width + gap;
         const activeIndex = tabs.findIndex(t => t.value === this.value);
         // trailing content (slot="trailing", for example a dock group's panel actions) shares the row, so the tabs only get what it leaves
-        const trailing = list.querySelector?.('slot[name="trailing"]')?.assignedElements?.().reduce((a, x) => a + x.getBoundingClientRect().width + gap, 0) ?? 0;
+        const tail = list.querySelector?.('slot[name="trailing"]')?.assignedElements?.() ?? [];
+        for (const x of tail) this.$ro?.observe(x); // its width can change after this measure (a menu inside it being defined), and then the tabs get what it leaves
+        const trailing = tail.reduce((a, x) => a + x.getBoundingClientRect().width + gap, 0);
         const hidden = hiddenTabs(widths, list.clientWidth - trailing, moreWidth, activeIndex);
         tabs.forEach((t, i) => t.toggleAttribute('data-overflow-hidden', hidden.includes(i)));
         more.hidden = hidden.length === 0;
