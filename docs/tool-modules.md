@@ -124,3 +124,7 @@ canUndo(h); canRedo(h);
 ```
 
 `createHistory(present)` starts a history at that value. `record(h, next, { key, at })` pushes `next` as a new step, unless it equals the current present (no-op) or shares `key` with the previous step and arrives within `COALESCE_MS` (800ms) of it, in which case it replaces the top of the stack instead of adding to it - so many keystrokes in one field are one undo step. `undo`/`redo` walk the stack (a no-op at either end returns the same history, so callers can toggle a button's `disabled` on `canUndo`/`canRedo`); recording after an undo drops the redo branch. The stack is capped at `MAX_STEPS` (100) steps of past. It never mutates a value it is given. The theme editor's Changes tab (`js/theme-history-logic.js`) is a thin consumer: it adds only the token-specific parts (`diffOverrides`, `tokenGroup`, `withoutGroup`) on top of this stack.
+
+### Local dev host (no UI yet)
+
+`plainkit.tools` carries `tools/dev-host/dev-host.mjs`, a loopback-only WebSocket host for the layout builder's future Terminal panel (#1997 step 12): `node dev-host.mjs --origin <page origin> [--terminal] [--tasks registry.json]`. It prints a port and a per-launch token; without `--terminal` it refuses every task; with it, only the tasks of the registry file run (fixed argv, no shell, declared and validated arguments only). Protocol, limits and what is and is not protected: `docs/dev-host-threat-model.md`.

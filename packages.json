@@ -65,7 +65,8 @@
         "breakpoints.report.json",
         "elements/api.json",
         "manifest.extras.json",
-        "modules/manifest.json"
+        "modules/manifest.json",
+        "tools/dev-host/"
       ]
     },
     {
