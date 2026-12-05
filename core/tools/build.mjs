@@ -247,7 +247,7 @@ export const PK_VERSION = '${version}';
     // built on (#605) ship as plain .mjs source, copied verbatim so the folder layout (and therefore every
     // relative import between them) is identical in dist/: a consumer's `npx plainkit audit` runs the same code
     // this repository tests. Test files never ship, and neither does audit/data.mjs: the build step that reads the repository and imports ../element-folders.mjs, which is not in the package (#767).
-    for (const sub of ['tools/audit', 'tools/strict']) {
+    for (const sub of ['tools/audit', 'tools/strict', 'tools/dev-host']) { // dev-host: the local dev host of the layout builder (#1997 step 12), claimed by plainkit.tools
         for (const f of fs.readdirSync(path.join(root, sub), { recursive: true })) {
             const src = path.join(root, sub, f);
             if (fs.statSync(src).isFile() && !f.endsWith('.test.mjs') && !(sub === 'tools/audit' && f === 'data.mjs')) w(`dist/${sub}/${f.replace(/\\/g, '/')}`, minifyJs(read(src))); // minified like dist/js (esbuild keeps the shebang and every export name): comments and whitespace were about a quarter of the package's gzip
