@@ -32,6 +32,11 @@
 
 .lb-palette { margin-top: var(--space-3); }
 
+/* The Script box in the Commands tab (#1997 step 11): the script field and Run script share a row so the result rows keep the room. */
+.lb-script { display: flex; align-items: flex-end; gap: var(--space-2); }
+.lb-script > pk-textarea { flex: 1 1 0; min-width: 0; }
+.lb-script[hidden] { display: none; }
+
 .lb-canvas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 .lb-binding { padding: var(--space-2); border: var(--_lb-border-w) solid var(--color-border); border-radius: var(--radius-sm); }

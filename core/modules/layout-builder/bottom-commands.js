@@ -1,7 +1,8 @@
 // The builder's Commands tab (#1997 step 10): a command line over the page (commands-logic.js: select, insert, remove, move, set, bind, style, export, undo, redo, problems, help),
-// with history on the arrow keys, completion on Tab and structured result lines. Loaded the first time the tab is shown. Output is text only (pk-table cells), never markup.
+// with history on the arrow keys, completion on Tab and structured result lines, and the `script` command that shows a Script box (pkscript-logic.js, #1997 step 11) to run a .pkscript on the preview. Loaded the first time the tab is shown. Output is text only (pk-table cells), never markup.
 import { h, on } from '../../js/mount-support.js';
 import { runCommand, complete } from './commands-logic.js';
+import { runScript } from './pkscript-logic.js';
 
 const COLUMNS = [{ key: 'level', label: 'Result' }, { key: 'text', label: 'Output' }];
 const MAX_OUT = 300, MAX_HISTORY = 100;
@@ -10,7 +11,11 @@ export function mountCommands(el, ctx) {
     const doc = el.ownerDocument;
     const input = h(doc, 'pk-input', { label: 'Command', placeholder: 'help', autocomplete: 'off', spellcheck: 'false', 'data-command': '' });
     const table = h(doc, 'pk-table', { label: 'Command output', density: 'compact', stickyHeader: true, columns: JSON.stringify(COLUMNS), rows: '[]' });
-    el.replaceChildren(input, table);
+    // The Script box (#1997 step 11) is hidden until the `script` command shows it, so the result rows keep the room; running a script hides it again.
+    const script = h(doc, 'pk-textarea', { label: 'Script (.pkscript)', rows: 1, placeholder: 'click toggleBtn, then expect side collapsed is true', 'data-script': '' });
+    const runBtn = h(doc, 'pk-button', { 'data-run-script': '', size: 'mini', title: 'Run the script on the preview canvas; the page itself is not changed' }, 'Run script');
+    const scriptBox = h(doc, 'div', { class: 'lb-script', hidden: true }, script, runBtn);
+    el.replaceChildren(input, scriptBox, table);
     const out = [{ level: 'info', text: 'Type help for the commands. Up and Down recall earlier ones; Tab completes.' }];
     const history = [];
     let at = 0;
@@ -31,7 +36,22 @@ export function mountCommands(el, ctx) {
         let result;
         try { result = runCommand(line, env()); } catch (error) { ctx.log.error('a command failed unexpectedly', error); result = { lines: [{ level: 'error', text: `the command failed: ${error.message}` }] }; }
         say([{ level: 'prompt', text: `> ${line}` }, ...result.lines]);
+        if (result.script) { scriptBox.hidden = !scriptBox.hidden; if (!scriptBox.hidden) script.focus(); }
         ctx.apply(result);
+    }
+    // A script runs on the preview canvas only (ctx.script) and leaves the document as it was: end() repaints the canvas from the model.
+    let running = false;
+    async function runPkscript() {
+        if (running) return;
+        running = true;
+        let result;
+        try {
+            await ctx.script.begin();
+            result = await runScript(String(script.value ?? ''), ctx.script);
+        } catch (error) { ctx.log.error('a script failed unexpectedly', error); result = { lines: [{ level: 'error', text: `the script failed: ${error.message}` }] }; } finally { ctx.script.end(); running = false; }
+        scriptBox.hidden = true;
+        say([{ level: 'prompt', text: '> run script' }, ...result.lines]);
+        input.focus();
     }
     function tab() {
         const line = String(input.value ?? ''), found = complete(line, env());
@@ -42,6 +62,7 @@ export function mountCommands(el, ctx) {
         input.value = found.length === 1 ? `${head}${common} ` : `${head}${common}`;
         if (found.length > 1) say([{ level: 'info', text: found.slice(0, 20).map(f => f.value).join('  ') }]);
     }
+    const offRun = on(runBtn, 'click', runPkscript);
     const off = on(input, 'keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); submit(); }
         else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -52,5 +73,5 @@ export function mountCommands(el, ctx) {
         } else if (e.key === 'Tab' && !e.shiftKey && String(input.value ?? '').trim()) { e.preventDefault(); tab(); }
     });
     paint();
-    return { update() {}, destroy: off, focus: () => input.focus() };
+    return { update() {}, destroy() { off(); offRun(); }, focus: () => input.focus() };
 }
