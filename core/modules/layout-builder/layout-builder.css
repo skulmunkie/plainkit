@@ -72,3 +72,6 @@ pk-tree-item[data-lb-drop][data-invalid] { outline-color: var(--chip-danger-fg);
 
 /* The Move chip is dragged: a touch drag on it must not scroll the page. */
 .lb-canvas-menu pk-button[data-node-action="drag"] { cursor: grab; touch-action: none; }
+
+/* The Terminal tab (#1997 step 13): the output keeps a few lines of room and scrolls; text only. */
+.lb-panel [data-output] { margin: 0; padding: var(--space-2); min-height: calc(var(--space-12) * 2); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-sm); }

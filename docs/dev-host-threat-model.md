@@ -43,3 +43,12 @@ WebSocket and asks it to run named tasks. This step has no UI and no PTY.
 - The task's own environment and working directory are inherited from the host; the child's output is not sandboxed.
 - No PTY, no interactive input: a task cannot be fed text after it starts.
 - A browser extension or another page that already holds the token is the same as the page.
+
+## The page side: the layout builder's Terminal tab (#1997 step 13)
+
+The Terminal tab (`core/modules/layout-builder/bottom-terminal.js`, lazy) is a client of protocol v1. The developer pastes the address and the token the host printed; both live only in the
+panel's memory (no storage, no URL, no log) and the token field is emptied on Connect. The tab connects with the subprotocol `pk-dev.<token>` and puts the token, `v: 1` and a string `id` on every
+frame. It only connects to `127.0.0.1` or `[::1]`, only ever sends `hello`, `run <task name from the host's own list>` and `cancel`, and shows every output frame with `textContent` (an escape
+sequence or an HTML string is text). Nothing typed or read from the page becomes a command line. With no answer it reads "Not connected" and says how to start the host; a host started without `--terminal` reads "Terminal off".
+
+The page that hosts the builder needs one opt-in CSP line for the socket, and nothing else changes: `connect-src 'self' ws://127.0.0.1:<port>` (the port is printed by the host; `script-src` and `style-src` stay `'self'`).
