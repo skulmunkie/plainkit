@@ -79,7 +79,7 @@ public sealed class PkExtraTests : BunitContext, IAsyncLifetime
     {
         var e = Assert.Throws<InvalidOperationException>(() => new PkOptions().Extras.Reconcile("dock;nonsense"));
         Assert.Contains("'nonsense'", e.Message);
-        Assert.Contains("tools, markdown, dock, canvas", e.Message);
+        Assert.Contains(string.Join(", ", Enum.GetNames<PkExtra>().Select(x => x.ToLowerInvariant())), e.Message);
     }
 
     [Fact]
