@@ -141,7 +141,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     const dock = h(doc, 'pk-dock', { label: 'Layout builder panels' }, ...menus,
         panel('palette', 'Palette', 'left', search, paletteMenu), panel('structure', 'Structure', 'left', tree), panel('html', 'HTML', 'left', downloadBtn, code),
         panel('canvas', 'Canvas', 'center', h(doc, 'div', { class: 'lb-canvas-bar' }, widths, previewBtn), canvasMenu), props,
-        panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'), panel('commands', 'Commands', 'bottom'));
+        panel('problems', 'Problems', 'bottom'), panel('console', 'Console', 'bottom'), panel('events', 'Events', 'bottom'), panel('commands', 'Commands', 'bottom'), panel('terminal', 'Terminal', 'bottom'));
     // The insertion mark of a drag (a line between elements, or a bar in an empty container): the builder's own overlay, never part of the page.
     const dropLine = h(doc, 'div', { class: 'lb-drop-line', hidden: true });
     const root = h(doc, 'section', { class: 'lb', 'aria-label': 'Layout builder' }, status, hint, dock, dropLine);
@@ -417,6 +417,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         console: () => import('./bottom-log.js').then(m => m.mountConsole),
         events: () => import('./bottom-log.js').then(m => m.mountEvents),
         commands: () => import('./bottom-commands.js').then(m => m.mountCommands),
+        terminal: () => import('./bottom-terminal.js').then(m => m.mountTerminal),
     };
     // A command's result (commands-logic.js): the new document is one commit (one undo step) and the selection it names; undo and redo are the toolbar's.
     function applyCommand(r) {

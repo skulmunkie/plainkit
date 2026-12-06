@@ -970,7 +970,7 @@ y
         t.ok(palette.right <= canvas.left + 1 && canvas.right <= props.left + 1, 'palette | canvas | properties, left to right, without overlap');
         t.ok(canvas.width > palette.width && canvas.width > props.width, 'the canvas is the widest panel');
         t.ok(Math.abs(palette.top - canvas.top) < 60 && Math.abs(canvas.top - props.top) < 60, 'the three sit on one row');
-        const tabs = [...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).filter(x => !['Problems', 'Console', 'Events', 'Commands'].includes(x));   // the bottom group (#1997 step 5) has its own case
+        const tabs = [...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).filter(x => !['Problems', 'Console', 'Events', 'Commands', 'Terminal'].includes(x));   // the bottom group (#1997 step 5) has its own case
         t.eq(tabs.join(), 'Palette,Structure,HTML', 'Palette, Structure and HTML are tabs of one dock group');
         const bar = rect(dock.part('toolbar')), file = host.querySelector('pk-dropdown[data-menu=file]'), edit = host.querySelector('pk-dropdown[data-menu=edit]');
         for (const m of [file, edit]) { const r = rect(m); t.ok(r.top >= bar.top - 1 && r.bottom <= bar.bottom + 1 && r.width > 0, 'the menu sits inside the dock toolbar'); }
@@ -1120,7 +1120,7 @@ y
         await t.settle();
         t.eq(win.innerWidth, 375, 'the frame really is phone width');
         t.ok(!dock.shadowRoot.querySelector('pk-splitter'), 'no splitters on a phone: one tab strip');
-        t.eq([...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).join(), 'Palette,Structure,HTML,Canvas,Properties,Problems,Console,Events,Commands', 'every panel is a tab of the strip');
+        t.eq([...dock.shadowRoot.querySelectorAll('pk-tab')].map(x => x.textContent.trim()).join(), 'Palette,Structure,HTML,Canvas,Properties,Problems,Console,Events,Commands,Terminal', 'every panel is a tab of the strip');
         const bar = dock.part('toolbar').getBoundingClientRect();
         t.ok(bar.width > 0 && bar.right <= 375 + 1, 'the toolbar shows and fits the phone width');
         const file = fdoc.querySelector('pk-dropdown[data-menu=file]'), trigger = file.querySelector('pk-button[slot=trigger]').getBoundingClientRect();
@@ -1326,7 +1326,7 @@ y
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
         await t.settle();
         const names = [...pdock.shadowRoot.querySelectorAll('[data-node="phone"] pk-tab')].map(x => x.textContent.trim());
-        t.ok(names.slice(-4).join() === 'Problems,Console,Events,Commands', 'on a phone the bottom panels are tabs of the one strip: ' + names.join());
+        t.ok(names.slice(-5).join() === 'Problems,Console,Events,Commands,Terminal', 'on a phone the bottom panels are tabs of the one strip: ' + names.join());
         const strip = pdock.shadowRoot.querySelector('[data-node="phone"]').getBoundingClientRect();
         t.ok(strip.right <= 376 && strip.width > 0, 'the strip fits the phone width');
         const ptab = pdock.shadowRoot.querySelector('pk-tab[value="console"]');
@@ -1854,5 +1854,62 @@ y
         t.ok(a.width > 0 && a.left >= strip.left - 1 && a.right <= strip.right + 1 && b.right <= strip.right + 1 && tr.right <= strip.right + 1, 'the script box, button and results fit the phone width: strip ' + [strip.left, strip.right] + ' area ' + [a.left, a.right] + ' btn ' + [b.left, b.right] + ' table ' + [tr.left, tr.right]);
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
         f.contentWindow.__b.destroy();
+    }],
+    // The Terminal tab (#1997 step 13), against a real dev host that scripts/attest-browser.mjs starts for the run (?devhost=<port>.<token>; tasks greet, hostile, wait).
+    ['layout builder terminal: two sessions, switch and close; output is text (an escape sequence and an HTML string create no element); the session list ends the splitter at 1280 and 375', async t => {
+        const { mountLayoutBuilder } = await dist('layout-builder');
+        const hostInfo = new URLSearchParams(location.search).get('devhost');
+        if (!hostInfo) throw new Error('no dev host: run this case with node scripts/attest-browser.mjs, which starts one');
+        const [port, token] = [hostInfo.split('.')[0], hostInfo.slice(hostInfo.indexOf('.') + 1)];
+        for (const width of [1280, 375]) {
+            const host = t.stage('');
+            host.style.width = width + 'px';
+            const builder = await mountLayoutBuilder(host, { html: '<h2>One</h2>', onsave: () => {} });
+            await t.load(host);
+            const dock = host.querySelector('.lb > pk-dock');
+            await until(() => dock.shadowRoot?.querySelector('pk-tab[value="terminal"]'), 'the Terminal tab');
+            dock.shadowRoot.querySelector('pk-tab[value="terminal"]').click();
+            const panel = await until(() => host.querySelector('.lb-panel[slot="terminal"][data-ready]'), 'the Terminal panel');
+            await t.load(panel);
+            const q = sel => panel.querySelector(sel);
+            t.ok(/Not connected/.test(q('pk-toolbar').getAttribute('note')) && /--terminal/.test(q('[data-help]').textContent), 'before connecting the panel says how to start the host at ' + width);
+            const fill = (el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true, composed: true })); };
+            // No host answers on a closed port: the panel stays "not connected".
+            fill(q('[data-address]'), '127.0.0.1:1'); fill(q('[data-token]'), 'nope'); q('[data-connect]').click();
+            await until(() => /Not connected/.test(q('pk-toolbar').getAttribute('note')) && !q('[data-token]').value, 'the refusal');
+            t.ok(q('[data-new]').hasAttribute('disabled'), 'nothing can be started without a host');
+            fill(q('[data-address]'), 'ws://example.com:80'); fill(q('[data-token]'), token); q('[data-connect]').click();
+            t.ok(/Not connected/.test(q('pk-toolbar').getAttribute('note')), 'a non-loopback address is refused before anything is sent');
+            fill(q('[data-address]'), '127.0.0.1:' + port); fill(q('[data-token]'), token); q('[data-connect]').click();
+            await until(() => q('pk-toolbar').getAttribute('note') === 'Connected', 'the connection');
+            t.eq(q('[data-token]').value, '', 'the token is not kept in its field');
+            t.ok(!JSON.stringify(Object.entries(localStorage)).includes(token) && !JSON.stringify(Object.entries(sessionStorage)).includes(token), 'the token is in no storage');
+            const menu = [...q('[data-new]').querySelectorAll('[data-value]')].map(b => b.dataset.value);
+            t.eq(menu.sort().join(), 'greet,hostile,wait', 'the new-task menu is the hosts own task list');
+            const choose = name => q('[data-new]').dispatchEvent(new CustomEvent('pk-split-select', { detail: { value: name, label: name }, bubbles: true }));
+            const out = () => q('[data-output]');
+            choose('greet');
+            await until(() => /hello from the host/.test(out().textContent), 'the first output');
+            choose('hostile');
+            await until(() => /<img src=x/.test(out().textContent), 'the hostile output');
+            t.ok(!out().querySelector('*') && !window.__pwned, 'an HTML string and an escape sequence are text: no element was created, nothing ran');
+            t.ok(/onerror/.test(out().textContent), 'the markup shows as text');
+            const items = () => [...q('[data-sessions]').querySelectorAll('[data-session]')];
+            t.eq(items().length, 2, 'two sessions are listed');
+            items()[0].click();
+            t.ok(/hello from the host/.test(out().textContent) && !/<img/.test(out().textContent), 'switching shows the other sessions output');
+            const sr = q('pk-splitter').getBoundingClientRect(), lr = q('[data-sessions]').getBoundingClientRect(), or = out().getBoundingClientRect();
+            t.ok(lr.width > 0 && lr.left >= or.right - 1 && lr.right <= sr.right + 1, 'the session list sits at the end of the splitter at ' + width + ': ' + JSON.stringify([or.right, lr.left, lr.right, sr.right]));
+            t.ok(sr.width <= width + 1 && panel.scrollWidth <= panel.clientWidth + 1, 'nothing overflows sideways at ' + width);
+            q('[data-close]').click();
+            t.eq(items().length, 1, 'close removes the session');
+            t.ok(/<img/.test(out().textContent), 'and the other one is shown');
+            choose('wait');
+            await until(() => /waiting/.test(out().textContent), 'the waiting task');
+            q('[data-close]').click();
+            await t.settle();
+            t.eq(items().length, 1, 'closing a running task removes it too');
+            builder.destroy();
+        }
     }],
 ];

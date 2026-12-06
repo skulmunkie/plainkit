@@ -26,6 +26,7 @@ import { ensureGenerated } from './generated.mjs';
 import { writeRunStamp } from './verify-guard.mjs';
 import { cpuScale } from '../core/tests/browser/cpu-scale.js';
 import { parseList, parseShard } from '../core/tests/browser/case-filter.js';
+import { startDevHost } from '../core/tools/dev-host/host.mjs';
 import { makeTempDir, removeTree, removeTreeAsync, tempRoot } from '../core/tools/tempdir.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -194,6 +195,7 @@ export async function launchBrowser({ chrome, profile, args, probe, attempts = 3
     throw new Error(`the browser did not open a DevTools port within ${Math.round(waitMs / 1000)} s in ${attempts} attempts (${chrome}; last stderr: ${lastErr || 'none'})`);
 }
 
+let devHost = null;
 async function main() {
     let options;
     try { options = parseArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); return 2; }
@@ -213,6 +215,15 @@ async function main() {
     if (options.filter.length) query.set('filter', options.filter.join(','));
     if (options.elements.length) query.set('elements', options.elements.join(','));
     if (options.shard) query.set('shard', `${options.shard.k}/${options.shard.n}`);
+    // The Terminal panel's cases (#1997 step 13) talk to a real dev host started here with a few harmless tasks; the page learns its port and token from ?devhost=<port>.<token>
+    // (a throwaway token of this run, for the test page's own origin only). Without a host the cases say how to run them.
+    const nodeTask = code => ({ argv: [process.execPath, '-e', code] });
+    devHost = await startDevHost({ terminal: true, origins: [`http://localhost:${options.port}`], tasks: {
+        greet: nodeTask('console.log("hello from the host")'),
+        hostile: nodeTask('console.log("\x1b[31m<img src=x onerror=window.__pwned=1>\x1b[0m")'),
+        wait: nodeTask('console.log("waiting"); setTimeout(() => {}, 60000)'),
+    } });
+    query.set('devhost', `${devHost.port}.${devHost.token}`);
     // --out: this run's own record of every case (the page's report covers only its last part after a restart), for scripts/browser-shard-merge.mjs
     const writeOut = (results, totalCases) => { if (options.out) fs.writeFileSync(options.out, JSON.stringify(shardRecord({ results, shard: options.shard ?? null, totalCases }), null, 2)); };
     const urlFrom = from => { const q = new URLSearchParams(query); if (from > 1) q.set('from', String(from)); return `http://localhost:${options.port}/tests/browser/${q.size ? `?${q}` : ''}`; };
@@ -296,6 +307,7 @@ async function main() {
     } finally {
         killTree(browser);
         killTree(server);
+        await devHost?.close();
         if (code < 2 && !options.filter.length && !options.elements.length && !options.shard) writeRunStamp(root, 'browser', code === 0); // which tree this full run belongs to (scripts/gate-check.mjs, #1754)
         await sleep(500);
         if (!(await removeDir(profile))) console.error(`Could not delete the temporary profile ${profile}; delete it by hand.`);

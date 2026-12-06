@@ -128,3 +128,5 @@ canUndo(h); canRedo(h);
 ### Local dev host (no UI yet)
 
 `plainkit.tools` carries `tools/dev-host/dev-host.mjs`, a loopback-only WebSocket host for the layout builder's future Terminal panel (#1997 step 12): `node dev-host.mjs --origin <page origin> [--terminal] [--tasks registry.json]`. It prints a port and a per-launch token; without `--terminal` it refuses every task; with it, only the tasks of the registry file run (fixed argv, no shell, declared and validated arguments only). Protocol, limits and what is and is not protected: `docs/dev-host-threat-model.md`.
+
+Terminal (#1997 step 13): the bottom group has a Terminal tab (`bottom-terminal.js`, lazy) that is a client of the dev host above: a `pk-toolbar` (address, token, Connect, a `pk-split-button` New task built from the host's task list, Close) over a `pk-splitter` with the task output at the start (text only) and the sessions as a `pk-list` at the end (click to switch). Address and token are pasted, kept in memory only; only loopback addresses are used. The host app's CSP needs the opt-in `connect-src 'self' ws://127.0.0.1:<port>`; see `docs/dev-host-threat-model.md`.
