@@ -334,6 +334,124 @@
           "reason": "new markdown features since 0.30.0; optional package, not loaded by default"
         }
       ]
+    },
+    {
+      "version": "0.40.0",
+      "date": "2026-12-06",
+      "tree": "10d312ec566c14de5c06d160f61e18a5ea3c62b4+dirty-20b6decfeb4b",
+      "exceptions": 0,
+      "metrics": {
+        "page.button.requests": 12,
+        "page.button.gzip": 18319,
+        "page.button.brotli": 15859,
+        "page.form.requests": 16,
+        "page.form.gzip": 28414,
+        "page.form.brotli": 24658,
+        "page.table.requests": 12,
+        "page.table.gzip": 20326,
+        "page.table.brotli": 17765,
+        "app.entryGz": 22520,
+        "core.packed": 296949,
+        "core.unpacked": 963605,
+        "pkg.plainkit.zip": 1993318,
+        "pkg.plainkit.unpacked": 6402512,
+        "pkg.plainkit.tools.zip": 267798,
+        "pkg.plainkit.tools.unpacked": 835670,
+        "pkg.plainkit.builder.zip": 50342,
+        "pkg.plainkit.builder.unpacked": 112997,
+        "pkg.plainkit.audit.zip": 52845,
+        "pkg.plainkit.audit.unpacked": 133931,
+        "pkg.plainkit.markdown.zip": 16250,
+        "pkg.plainkit.markdown.unpacked": 40581,
+        "pkg.plainkit.dock.zip": 23874,
+        "pkg.plainkit.dock.unpacked": 62477,
+        "pkg.plainkit.canvas.zip": 46041,
+        "pkg.plainkit.canvas.unpacked": 114736,
+        "pkg.plainkit.blazor.zip": 1924,
+        "pkg.plainkit.blazor.unpacked": 3307,
+        "pkg.plainkit.ide.zip": 204396,
+        "pkg.plainkit.ide.unpacked": 965663,
+        "pkg.plainkit.icons.zip": 5979,
+        "pkg.plainkit.icons.unpacked": 23835,
+        "elements.totalGz": 260440,
+        "elements.count": 140,
+        "elements.above3_5kb": 14,
+        "elements.above4kb": 1
+      },
+      "topElements": [
+        [
+          "combobox.js",
+          4161
+        ],
+        [
+          "markdown-editor.js",
+          4094
+        ],
+        [
+          "page-header.js",
+          4093
+        ],
+        [
+          "input.js",
+          4088
+        ],
+        [
+          "table.js",
+          4087
+        ],
+        [
+          "field-group.js",
+          4016
+        ],
+        [
+          "data-table.js",
+          4013
+        ],
+        [
+          "heat-map.js",
+          3962
+        ],
+        [
+          "dock.js",
+          3878
+        ],
+        [
+          "doc-page.js",
+          3873
+        ],
+        [
+          "canvas.js",
+          3830
+        ],
+        [
+          "record-page.js",
+          3826
+        ],
+        [
+          "lookup-picker.js",
+          3748
+        ],
+        [
+          "wizard-page.js",
+          3716
+        ],
+        [
+          "app-bar-search.js",
+          3520
+        ]
+      ],
+      "acknowledged": [
+        {
+          "metric": "pkg.plainkit.markdown.zip",
+          "approvedBy": "owner (2026-12-06)",
+          "reason": "markdown features added since 0.30.0 (owner approved at the 0.40.0 release)"
+        },
+        {
+          "metric": "pkg.plainkit.markdown.unpacked",
+          "approvedBy": "owner (2026-12-06)",
+          "reason": "markdown features added since 0.30.0 (owner approved at the 0.40.0 release)"
+        }
+      ]
     }
   ]
 }
