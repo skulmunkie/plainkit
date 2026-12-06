@@ -8,8 +8,8 @@
       "built": true,
       "requires": [],
       "blazorOption": null,
-      "maxPackedBytes": 300896,
-      "maxUnpackedBytes": 983695
+      "maxPackedBytes": 311797,
+      "maxUnpackedBytes": 1011786
     },
     {
       "id": "plainkit.tools",
@@ -59,8 +59,8 @@
         "zip-store.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 919470,
-      "maxZipBytes": 298954,
+      "maxUnpackedBytes": 877454,
+      "maxZipBytes": 281188,
       "files": [
         "breakpoints.report.json",
         "elements/api.json",
@@ -93,8 +93,8 @@
         "tree-reorder.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 143373,
-      "maxZipBytes": 61591
+      "maxUnpackedBytes": 118647,
+      "maxZipBytes": 52860
     },
     {
       "id": "plainkit.audit",
@@ -165,8 +165,8 @@
         "gallery/elements/dock.data.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 62502,
-      "maxZipBytes": 23977
+      "maxUnpackedBytes": 65601,
+      "maxZipBytes": 25068
     },
     {
       "id": "plainkit.canvas",
@@ -229,8 +229,8 @@
         "web-types.json"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 1010235,
-      "maxZipBytes": 213513
+      "maxUnpackedBytes": 1013947,
+      "maxZipBytes": 214616
     },
     {
       "id": "plainkit.icons",
@@ -246,15 +246,15 @@
         "icons.svg"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 24218,
-      "maxZipBytes": 6171
+      "maxUnpackedBytes": 25027,
+      "maxZipBytes": 6278
     }
   ],
   "siteOnly": [
     "gallery/"
   ],
   "blazorPayload": {
-    "coreOnly": 779660,
-    "full": 1167375
+    "coreOnly": 793684,
+    "full": 1210657
   }
 }
