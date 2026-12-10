@@ -36,11 +36,11 @@
 
 :host([data-has-fold]) [part="fold"] { display: list-item; }
 
-[part="more"] { min-width: 2rem; min-height: 2rem; padding: 0 var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: transparent; color: var(--color-muted); font: inherit; cursor: pointer; }
+[part="more"] { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; min-height: 2rem; padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--color-muted); font: inherit; line-height: 1; cursor: pointer; }
 
 [part="more"]::before { content: "\2026"; }
 
-[part="more"]:hover { background: var(--color-surface-alt); }
+[part="more"]:hover { background: var(--color-surface-alt); border-color: var(--color-border); }
 
 [part="more"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
