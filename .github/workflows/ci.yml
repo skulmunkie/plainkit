@@ -28,9 +28,9 @@ name: CI
 # release pull request (head branch release/*) and has no report file to go stale. The owner makes "Browser suite (release)" a required check.
 on:
   push:
-    branches: [main]
+    branches: [main, dev, next, 'release/**']
   pull_request:
-    branches: [main]
+    branches: [main, dev, next, 'release/**']
     # labeled/unlabeled: the `no-changelog` label is read by the Changelog job, so adding it must re-run the checks.
     # (and `full-ci`: adding it re-runs the pull request with the full suite)
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -61,6 +61,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # Enforce singular feature/version branch flow into main (scripts/branch-policy.mjs).
+      - name: Branch policy check
+        if: github.base_ref == 'main'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: node scripts/branch-policy.mjs
 
       # The label `no-changelog` (with the reason in the description) skips the "needs a fragment" rule.
       - name: Changelog checks (node scripts/verify.mjs --only lint)
@@ -99,25 +108,30 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           node-version: '22'
+          cache: 'npm'
+          cache: 'npm'
 
-      # The release pull request checks compare with the base branch: fetch just its tip.
+      # The targeted plan compares with the base branch (or origin/main on non-main pushes): fetch just its tip.
       - name: Fetch the base branch
-        if: steps.gate.outputs.run == 'true' && github.event_name == 'pull_request'
-        run: git fetch --no-tags --depth=1 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
+        if: steps.gate.outputs.run == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main'))
+        env:
+          TARGET_BASE: ${{ github.base_ref || 'main' }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${TARGET_BASE}:refs/remotes/origin/${TARGET_BASE}"
 
       - name: Install build dependencies (esbuild)
         if: steps.gate.outputs.run == 'true'
         run: npm ci
 
-      # Full (push, label full-ci, release pull request): node scripts/verify.mjs --only node. Otherwise the targeted plan for the changed files.
+      # Full (push to main, dispatch, label full-ci, release pull request): node scripts/verify.mjs --only node. Otherwise the targeted plan for the changed files.
       - name: Bootstrap, version, tree, node tests (node scripts/verify.mjs --only node, or --changed --only node)
         id: verify
         if: steps.gate.outputs.run == 'true'
         env:
-          PK_FULL: ${{ github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          PK_FULL: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci'))) }}
+          TARGET_BASE: ${{ github.base_ref || 'main' }}
         run: |
           if [ "$PK_FULL" = "true" ]; then node scripts/verify.mjs --only node
-          else node scripts/verify.mjs --changed --only node --base "origin/${GITHUB_BASE_REF}"; fi
+          else node scripts/verify.mjs --changed --only node --base "origin/${TARGET_BASE}"; fi
 
       - name: Time budget
         if: always() && steps.gate.outputs.run == 'true'
@@ -148,6 +162,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           node-version: '22'
+          cache: 'npm'
 
       # The NuGet cache (~/.nuget/packages) is keyed on the hash of these files. (There is no packages.lock.json: central package management pins the
       # versions in Directory.Packages.props, so the props file and the projects say what would be restored.)
@@ -164,19 +179,22 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: npm ci
 
-      # The targeted plan compares with the base branch: fetch just its tip.
+      # The targeted plan compares with the base branch (or origin/main on non-main pushes): fetch just its tip.
       - name: Fetch the base branch
-        if: steps.gate.outputs.run == 'true' && github.event_name == 'pull_request'
-        run: git fetch --no-tags --depth=1 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
+        if: steps.gate.outputs.run == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main'))
+        env:
+          TARGET_BASE: ${{ github.base_ref || 'main' }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${TARGET_BASE}:refs/remotes/origin/${TARGET_BASE}"
 
       - name: Bootstrap, build and test (node scripts/verify.mjs --only dotnet, or --changed --only dotnet)
         id: verify
         if: steps.gate.outputs.run == 'true'
         env:
-          PK_FULL: ${{ github.event_name != 'pull_request' || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          PK_FULL: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci'))) }}
+          TARGET_BASE: ${{ github.base_ref || 'main' }}
         run: |
           if [ "$PK_FULL" = "true" ]; then node scripts/verify.mjs --only dotnet
-          else node scripts/verify.mjs --changed --only dotnet --base "origin/${GITHUB_BASE_REF}"; fi
+          else node scripts/verify.mjs --changed --only dotnet --base "origin/${TARGET_BASE}"; fi
 
       - name: Time budget
         if: always() && steps.gate.outputs.run == 'true'
@@ -213,6 +231,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install build dependencies (esbuild)
         if: steps.gate.outputs.run == 'true'
@@ -274,6 +293,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           node-version: '22'
+          cache: 'npm'
 
       # No NuGet cache here: PlainKit.Blazor has no package references, so nothing is restored into ~/.nuget/packages, and setup-dotnet's cache
       # post-step fails ("Cache folder path ... doesn't exist on disk") when that folder is never created. The test project (the dotnet job) has packages.
@@ -325,6 +345,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install build dependencies (esbuild)
         if: steps.gate.outputs.run == 'true'
@@ -359,6 +380,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Install build dependencies (esbuild)
         run: npm ci

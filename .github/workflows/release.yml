@@ -44,6 +44,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: 'npm'
 
       - name: Did the release pull request pass the full CI on this exact tree?
         id: prior
@@ -77,6 +78,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: 'npm'
 
       # The version comes from core/VERSION (the one version of the SDK and the Blazor package), not from the tag. The tag must equal it, and the
       # release pull request must have refreshed the API baseline for it: both are checked below, after the bootstrap.
@@ -99,10 +101,7 @@ jobs:
       - name: Check the tag and the stamps
         run: node core/tools/versioning.mjs check --release --tag "$GITHUB_REF_NAME"
 
-      - name: Tests
-        run: |
-          node --test "core/tests/*.test.mjs" "core/elements/*/*.test.mjs" "core/components/*/*.test.mjs" "core/pages/*/*.test.mjs" "core/shells/*/*.test.mjs" "core/modules/*/*.test.mjs" "scripts/tests/*.test.mjs"
-
+      # Full verify already passed on this exact commit (via verify or release-prior-ci); build only packs and zips.
       # Report only (#1985 step 6): the history must hold this version and acknowledge every metric above +15 percent of the 0.30.0 baseline; the table goes to the run summary.
       - name: Size trend report
         run: |
@@ -116,10 +115,8 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Test and pack PlainKit.Blazor
-        run: |
-          dotnet test PlainKit.slnx --configuration Release
-          dotnet pack blazor/src/PlainKit.Blazor --configuration Release -p:Version="$VERSION" -o nupkg
+      - name: Pack PlainKit.Blazor
+        run: dotnet pack blazor/src/PlainKit.Blazor --configuration Release -p:Version="$VERSION" -o nupkg
 
       # Two units, two zips. The runtime zip holds everything in core/dist except modules/ (manifest.json lists what the npm package carries, manifest.extras.json the rest: gallery, agent docs, descriptions.json). The modules zip holds modules/ (its own
       # manifest.json inside), with the folder name at the top: unzip it into the runtime folder and it lands at dist/modules/, next to the runtime it imports.
@@ -171,6 +168,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+          cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Download the release assets

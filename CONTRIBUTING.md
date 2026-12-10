@@ -99,14 +99,12 @@ pull request refreshes the baseline, which also records what was deprecated.
 release is cut when a batch of finished issues is worth shipping, not on a schedule and not on every merge; nuget.org versions cannot be deleted,
 only unlisted, so publish less often rather than more. Pages tracks `main` as "latest"; the pinned releases are the GitHub release (the `dist` zip) and the NuGet package. A tag does not carry `core/dist`, so there is no CDN link by tag.
 
-**How: a release pull request.** Branch `release/X.Y.Z`, then:
+**How: a consolidated feature/version branch and release pull request.** Work for a batch or version lands on a single active branch (`dev`, `next`, `feat/<slug>`, or `release/X.Y.Z` — `scripts/branch-policy.mjs` enforces that PRs into `main` come from a consolidated branch unless labeled `hotfix` or `direct-ok`). Pushes and PRs on `dev`, `next`, and `release/*` run targeted CI (`--changed`), while merging to `main` runs the full suite once:
 
-1. `node core/tools/versioning.mjs bump` shows what the API changes since the last release need; pick a version that covers them.
-2. `node core/tools/versioning.mjs set X.Y.Z` (it changes `core/VERSION` and `core/package.json`; the stamp reaches `dist`, the skills and the package copy through `node scripts/bootstrap.mjs`, which CI and the release workflow run).
-3. `node scripts/changelog.mjs compile --version X.Y.Z` (add `--date YYYY-MM-DD` to set the date): it moves the fragments of `changelog/unreleased/` into a new dated section of `CHANGELOG.md`, grouped Breaking, Added, Changed, Fixed, Removed, Notes, leaves an empty "Unreleased" and deletes the fragments. CI fails a release pull request that still has fragments.
-4. Last, refresh the API baseline for the release: `node core/tools/api-surface.mjs --write --release X.Y.Z`.
-5. CI runs `check --release` and `bump --require` against the base branch's baseline: it fails when the baseline was not refreshed, or when the version does not cover the API changes (a breaking change needs a minor bump while the major is 0, a major bump after).
-6. Merge, then tag the merge commit `vX.Y.Z` and push the tag. `release.yml` checks that the tag equals `core/VERSION`, attaches the `dist` zip, its manifest, the `.nupkg` and `plainkit-skills-<version>.zip` (the agent skills) to a GitHub release (marked as a pre-release when the version has a `-`), then publishes `PlainKit.Blazor` to NuGet, and publishes to npm only if `NPM_TOKEN` is set (pre-releases go to the `next` tag). A registry problem never keeps the release assets from being attached; fix it and re-run the failed job.
+1. `node core/tools/versioning.mjs bump` shows what the API changes since the last release need; pick a version `X.Y.Z` (or `X.Y.Z-rc.1` for a fast pre-release feedback cycle).
+2. `node scripts/release-prep.mjs --version X.Y.Z` (runs `versioning.mjs set`, `bootstrap.mjs`, `changelog.mjs compile`, `api-surface.mjs --write --release`, `set-ceilings.mjs --measure` + `--release`, and `size-trend.mjs --append` in one command; add `--dry-run` to preview or `--skip-ceilings --no-payload` for a quick pre-release).
+3. Open/merge the pull request into `main` (`release/*` triggers `Browser suite (release)` and full CI).
+4. Tag the merge commit `vX.Y.Z` and push the tag (`release.yml` skips re-running tests when `release-prior-ci.mjs` confirms full CI already passed on that exact tree, packs the assets, creates the GitHub release, and publishes to NuGet/npm).
 
 The tag is pushed by the owner (agents never push tags). Repository settings that support this flow (branch protection, squash-only merges, release-tag protection, the merge queue) are listed with their `gh` commands, not applied, in [.github/REPO-SETTINGS.md](.github/REPO-SETTINGS.md).
 

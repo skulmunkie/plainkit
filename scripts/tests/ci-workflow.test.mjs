@@ -94,9 +94,10 @@ test('the scorecard job gates on the same paths as the browser suite, uses Chrom
     assert.equal(JOBS.scorecard.required, false);
 });
 
-test('the lint job keeps the no-changelog label switch and full history', () => {
+test('the lint job keeps the no-changelog label switch, branch policy check, and full history', () => {
     const l = job('lint');
     assert.ok(l.includes("contains(github.event.pull_request.labels.*.name, 'no-changelog')"));
+    assert.ok(l.includes('node scripts/branch-policy.mjs'));
     assert.ok(l.includes('fetch-depth: 0'));
 });
 
@@ -141,12 +142,12 @@ test('PR concurrency cancels superseded pull request runs only; the tag, nightly
     assert.match(wf('browser-nightly.yml') + wf('nightly-full.yml'), /schedule:/);
 });
 
-test('ordinary pull requests run the targeted plan; full only for push, the label full-ci or a release pull request', () => {
+test('ordinary pull requests and feature-branch pushes run the targeted plan; full only for push to main, dispatch, full-ci or release PRs', () => {
     for (const id of ['node', 'dotnet']) {
         const j = job(id);
         assert.ok(j.includes(`node scripts/verify.mjs --only ${id}`), `${id}: the full command stays`);
         assert.ok(j.includes(`node scripts/verify.mjs --changed --only ${id} --base`), `${id}: the targeted command`);
-        assert.match(j, /PK_FULL: \$\{\{ github\.event_name != 'pull_request' \|\| startsWith\(github\.head_ref, 'release\/'\) \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-ci'\) \}\}/, `${id}: full conditions`);
+        assert.match(j, /PK_FULL: \$\{\{ \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) \|\| github\.event_name == 'workflow_dispatch' \|\| \(github\.event_name == 'pull_request' && \(startsWith\(github\.head_ref, 'release\/'\) \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-ci'\)\)\) \}\}/, `${id}: full conditions`);
         assert.ok(j.includes('git fetch --no-tags --depth=1 origin'), `${id}: fetches the base for --changed`);
     }
 });

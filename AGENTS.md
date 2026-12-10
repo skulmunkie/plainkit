@@ -7,10 +7,7 @@ Read first: `CONTRIBUTING.md`, `core/STANDARDS.md` (especially "Ownership and re
 
 ## The flow
 
-- **Trunk-based.** `main` is always releasable. Work happens on short-lived branches and lands through pull requests.
-- **One issue = one branch = one pull request.** Branch `agent/<issue>-<slug>` (for example `agent/52-tabs-arrow-keys`), from the latest `main`
-  (`git fetch origin && git switch -c agent/52-tabs-arrow-keys origin/main`). Before you finish, merge or rebase `origin/main` again and re-run
-  the definition of done. No issue for the work? Ask; do not invent scope.
+- **Singular feature/version branch.** `main` is always releasable. To avoid parallel-branch rebase locks and repeated CI runs, land batch work onto a single active branch (`dev`, `next`, `feat/<slug>`, or `release/<X.Y.Z>`), which runs fast targeted CI (`--changed`). `scripts/branch-policy.mjs` enforces that PRs into `main` come from a consolidated branch (`release/*`, `dev`, `next`, `feat/*`, `hotfix/*`, `dependabot/*`) unless labeled `hotfix` or `direct-ok`. Use `node scripts/release-prep.mjs --version X.Y.Z` to run the release bump, bootstrap, changelog compile, API surface, ceilings, and size-trend in one command. Before merging to `main`, merge or rebase `origin/main` and re-run the definition of done. No issue for the work? Ask; do not invent scope.
 - **Small.** Aim for about 400 lines of hand-written source per pull request; generated files do not count. If it will be bigger, split the
   issue into steps that each leave `main` releasable, and say so on the issue.
 - **Scope.** Only what the issue asks. Note anything else you find on the issue (or open a new one); do not fix it in this pull request.
