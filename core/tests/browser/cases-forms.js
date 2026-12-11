@@ -283,6 +283,23 @@ export const formCases = [
         press(tr, 'm'); await t.settle(); t.eq(sel.value, 'e', 'a letter on the closed trigger picks the match');
     }],
 
+    ['combobox Tab commit: Tab commits the highlighted option without preventing focus move, and no-commit-on-tab opts out (#2183)', async t => {
+        const host = t.stage('<form><pk-combobox name="v" label="Variant"><option value="1">Widget A</option><option value="2">Gadget</option><option value="3">Widget C</option></pk-combobox><pk-combobox mode="select" name="c" label="Channel"><option value="s">Web</option><option value="e">Market</option></pk-combobox><pk-combobox no-commit-on-tab name="o" label="OptOut"><option value="1">Alpha</option><option value="2">Beta</option></pk-combobox></form>'); await t.load(host); await t.settle();
+        const [ac, sel, optOut] = host.querySelectorAll('pk-combobox'), inp = ac.part('control'), got = [];
+        ac.addEventListener('pk-combo-select', e => got.push(e.detail.value));
+        await type(t, inp, 'gad'); t.ok(ac.open);
+        const tabEv = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, composed: true });
+        inp.dispatchEvent(tabEv); await t.settle();
+        t.ok(!tabEv.defaultPrevented, 'Tab does not prevent focus from moving');
+        t.eq(ac.value, '2', 'Tab commits the highlighted option'); t.eq(inp.value, 'Gadget'); t.ok(!ac.open); t.eq(got.join(','), '2');
+        const tr = sel.part('trigger'); tr.click(); await t.settle(); t.ok(sel.open);
+        press(tr, 'ArrowDown'); press(tr, 'ArrowDown'); press(tr, 'Tab'); await t.settle();
+        t.eq(sel.value, 'e', 'Tab commits the highlighted option in select mode'); t.ok(!sel.open);
+        await type(t, optOut.part('control'), 'alp'); t.ok(optOut.open);
+        press(optOut.part('control'), 'Tab'); await t.settle();
+        t.eq(optOut.value, '', 'no-commit-on-tab leaves value uncommitted'); t.ok(!optOut.open);
+    }],
+
     ['combobox creatable: an Add row shows only for text no option matches, keyboard and click raise pk-combo-create without setting value, busy blocks it (#2150)', async t => {
         const host = t.stage('<pk-combobox creatable label="Supplier" value="1"><option value="1">Acme</option><option value="2">Birch</option></pk-combobox><pk-combobox label="Plain"><option value="1">Acme</option></pk-combobox>'); await t.load(host); await t.settle();
         const [ac, plain] = host.querySelectorAll('pk-combobox'), inp = ac.part('control'), row = ac.part('create'), got = [];

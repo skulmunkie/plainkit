@@ -1,6 +1,14 @@
 // Browser cases for the tool modules shipped in dist (mountCodeExplorer, mountScorecard, mountThemeEditor, mountLayoutBuilder). Same shape as cases.js.
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, what) => { for (let i = 0; i < 150; i++) { const v = fn(); if (v) return v; await wait(100); } throw new Error(`timed out waiting for ${what}`); };
+const switchDockTab = async (dock, value, ready, what) => {
+    const tab = await until(() => {
+        const el = dock.shadowRoot?.querySelector(`pk-tab[value="${value}"]`);
+        return el?.shadowRoot ? el : null;
+    }, `the ${value} tab to upgrade`);
+    tab.click();
+    return until(ready, what);
+};
 const dist = name => import(new URL(`../../dist/modules/${name}/${name}.js`, import.meta.url).href);
 
 // A store-only zip read back: Map of name -> text (or bytes with raw), from the central directory.
@@ -1332,10 +1340,9 @@ y
         const ptab = pdock.shadowRoot.querySelector('pk-tab[value="console"]');
         f.contentWindow.__b.select(f.contentWindow.__b.getModel().nodes[0].id);   // gives Console and Events something to list
         for (const id of ['console', 'events']) {
-            const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="' + id + '"]'), body = fd.querySelector('.lb-panel[slot="' + id + '"]');
+            const body = fd.querySelector('.lb-panel[slot="' + id + '"]');
             const rowH = () => { const tbl = body.querySelector('pk-table'), tr = tbl?.shadowRoot?.querySelector('tbody tr:not([data-empty])'); return tr && !/No rows/i.test(tr.textContent) ? tr.getBoundingClientRect().height : 0; };
-            await until(() => tabEl.shadowRoot, 'the ' + id + ' tab to upgrade'); tabEl.click();   // one click: a tab shown must build its panel, no retries
-            await until(() => rowH() > 0, 'the ' + id + ' table to show a row with height on the phone strip');
+            await switchDockTab(pdock, id, () => rowH() > 0, 'the ' + id + ' table to show a row with height on the phone strip');
             t.ok(rowH() > 0 && body.getBoundingClientRect().width > 0, id + ' panel shows a rendered table row on a phone: ' + rowH());
         }
     }],
@@ -1400,11 +1407,14 @@ y
         if (win.__error) throw new Error(`mountLayoutBuilder failed in the phone frame: ${win.__error}`);
         const dock = fdoc.querySelector('.lb > pk-dock');
         await until(() => dock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the dock to draw its phone strip');
-        const canvasTab = dock.shadowRoot.querySelector('pk-tab[value="canvas"]');
-        await until(() => { const shown = fdoc.querySelector('pk-design-surface p')?.getBoundingClientRect().width > 0; if (!shown) canvasTab.click(); return shown; }, 'the Canvas panel to show');
+        await switchDockTab(dock, 'canvas', () => fdoc.querySelector('pk-design-surface p')?.getBoundingClientRect().width > 0, 'the Canvas panel to show');
         await t.settle();
-        win.__builder.select(win.__builder.getModel().nodes[0].id); await t.settle();
-        const chip = fdoc.querySelector('pk-design-surface pk-button[data-node-action=drag]'); const cr = chip.getBoundingClientRect();
+        win.__builder.select(win.__builder.getModel().nodes[0].id);
+        const chip = await until(() => {
+            const el = fdoc.querySelector('pk-design-surface pk-button[data-node-action=drag]');
+            return el?.getBoundingClientRect().width >= 24 ? el : null;
+        }, 'the Move chip to render');
+        const cr = chip.getBoundingClientRect();
         t.ok(cr.width >= 24 && cr.height >= 24, 'the Move chip is on screen and usable');
         const p = fdoc.querySelector('pk-design-surface pk-card p').getBoundingClientRect();
         chip.dispatchEvent(new win.PointerEvent('pointerdown', { pointerId: 71, pointerType: 'touch', clientX: cr.left + 4, clientY: cr.top + 4, button: 0, bubbles: true, composed: true }));
@@ -1574,10 +1584,13 @@ y
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
         w.__b.select(w.__b.getModel().nodes[0].id);
         await until(() => fd.querySelector('.lb-styles [data-hook]'), 'the Styles section');
-        pdock.shadowRoot.querySelector('pk-tab[value="properties"]').click();
+        await switchDockTab(pdock, 'properties', () => fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]'), 'the Properties panel to build');
         fd.querySelector('.lb-bindings pk-accordion-item:last-child').open = true;
-        await t.settle();
-        const strip = pdock.getBoundingClientRect(), sel = fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]').getBoundingClientRect();
+        const selEl = await until(() => {
+            const el = fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]');
+            return el?.getBoundingClientRect().width > 0 ? el : null;
+        }, 'the Styles hook pick list to render');
+        const strip = pdock.getBoundingClientRect(), sel = selEl.getBoundingClientRect();
         t.ok(sel.width > 0 && sel.left >= strip.left - 1 && sel.right <= strip.right + 1, 'the hook pick list fits inside the phone dock: ' + Math.round(sel.left) + '..' + Math.round(sel.right) + ' in ' + Math.round(strip.left) + '..' + Math.round(strip.right));
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
         t.eq(JSON.stringify(w.__violations), '[]', 'no CSP violation was logged');
@@ -1595,8 +1608,7 @@ y
         await t.load(host);
         const shown = host.querySelector('pk-code-block').textContent;
         t.ok(shown === builder.exportBundle()['page.html'] && shown.includes('<pk-side-nav') && !/\sstyle\s*=|\son[a-z]+\s*=/.test(shown), 'the HTML tab shows the page and no style or on* attribute');
-        host.querySelector('.lb > pk-dock').shadowRoot.querySelector('pk-tab[value="html"]').click();
-        await until(() => host.querySelector('pk-button[data-download]')?.getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
+        await switchDockTab(host.querySelector('.lb > pk-dock'), 'html', () => host.querySelector('pk-button[data-download]')?.getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
         const btn = host.querySelector('pk-button[data-download]');
         t.ok(btn && btn.getBoundingClientRect().width > 0 && (btn.tabIndex >= 0 || btn.shadowRoot), 'Download is drawn and a native tab stop: ' + JSON.stringify(btn && [btn.getBoundingClientRect().width, btn.tabIndex, !!btn.shadowRoot]));
         const blobs = [], names = [], realBlob = URL.createObjectURL, realClick = HTMLAnchorElement.prototype.click;
@@ -1630,7 +1642,7 @@ y
         if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
         const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
-        const htmlTab = pdock.shadowRoot.querySelector('pk-tab[value="html"]'); await until(() => htmlTab.shadowRoot, 'the HTML tab to upgrade'); htmlTab.click(); await until(() => fd.querySelector('pk-button[data-download]').getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
+        await switchDockTab(pdock, 'html', () => fd.querySelector('pk-button[data-download]')?.getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
         const r = fd.querySelector('pk-button[data-download]').getBoundingClientRect();
         t.ok(r.width >= 24 && r.left >= 0 && r.right <= 376, 'Download is on screen at 375: ' + Math.round(r.left) + '..' + Math.round(r.right));
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
@@ -1764,12 +1776,9 @@ y
         await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
         if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
         const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
-        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab[value="commands"]'), 'the phone strip');
-        const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="commands"]');
-        await until(() => tabEl.shadowRoot && fd.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the tab to upgrade and the dock to report tab changes (the first bottom tab is built)'); tabEl.click();
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab[value="commands"]') && fd.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the phone strip and first bottom tab');
         const panel = fd.querySelector('.lb-panel[slot="commands"]');
-        await until(() => panel.hasAttribute('data-ready'), 'the Commands tab to be built (module imported and mounted)');
-        await until(() => panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the command input to upgrade');
+        await switchDockTab(pdock, 'commands', () => panel.hasAttribute('data-ready') && panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the Commands tab to be built and input upgraded');
         const input = panel.querySelector('pk-input'), inner = input.shadowRoot.querySelector('input');
         input.value = 'help'; inner.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true })); await t.settle();
         const strip = pdock.getBoundingClientRect(), ir = input.getBoundingClientRect(), tr = panel.querySelector('pk-table').getBoundingClientRect();
@@ -1836,11 +1845,9 @@ y
         await until(() => f.contentWindow?.__ready || f.contentWindow?.__error, 'the layout builder to mount in the phone frame');
         if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
         const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
-        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab[value="commands"]'), 'the phone strip');
-        const tabEl = pdock.shadowRoot.querySelector('pk-tab[value="commands"]');
-        await until(() => tabEl.shadowRoot && fd.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the dock to report tab changes'); tabEl.click();
+        await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab[value="commands"]') && fd.querySelector('.lb-panel[slot="problems"]').hasAttribute('data-ready'), 'the dock to report tab changes');
         const panel = fd.querySelector('.lb-panel[slot="commands"]');
-        await until(() => panel.hasAttribute('data-ready') && panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the command input to upgrade');
+        await switchDockTab(pdock, 'commands', () => panel.hasAttribute('data-ready') && panel.querySelector('pk-input')?.shadowRoot?.querySelector('input'), 'the Commands tab to be built and input upgraded');
         const cmd = panel.querySelector('pk-input');
         cmd.value = 'script'; cmd.shadowRoot.querySelector('input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
         await until(() => !panel.querySelector('.lb-script').hidden && panel.querySelector('pk-button[data-run-script]')?.shadowRoot?.querySelector('button'), 'the script box');

@@ -137,6 +137,14 @@
       "reflect": true,
       "commit": "pk-combo-toggle",
       "description": "Whether the list is open."
+    },
+    {
+      "name": "noCommitOnTab",
+      "attr": "no-commit-on-tab",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Leave Tab to close the list without committing the highlighted option."
     }
   ],
   "slots": [

@@ -100,7 +100,10 @@ export default Base => class extends Base {
         } else if (k === 'Enter' || select && k === ' ') {
             if (this.open && at >= 0) { e.preventDefault(); this.pick(items[at]); } else if (select) { e.preventDefault(); if (this.open) this.hide(); else this.show(); }
         } else if (k === 'Escape' && this.open) { e.preventDefault(); e.stopPropagation(); this.hide(); }
-        else if (k === 'Tab') this.hide();
+        else if (k === 'Tab') {
+            if (!this.noCommitOnTab && this.open && at >= 0) this.pick(items[at]);
+            else this.hide();
+        }
         else if (select && k.length === 1 && k !== ' ') {
             const t = this.$type, now = Date.now(), buffer =now - t.at < 700 ? t.text + k : k;
             this.$type = { text: buffer, at: now };

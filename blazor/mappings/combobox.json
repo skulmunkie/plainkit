@@ -61,6 +61,11 @@
       }
     },
     {
+      "name": "NoCommitOnTab",
+      "prop": "noCommitOnTab",
+      "type": "bool"
+    },
+    {
       "name": "AriaLabel",
       "prop": "label",
       "type": "string"

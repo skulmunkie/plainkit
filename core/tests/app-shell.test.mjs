@@ -141,6 +141,9 @@ test('a nav that is not structure is logged once: more than 12 top-level or 40 e
     navOf({ id: 'deep', nav: [{ id: 'g', title: 'G', children: many(MAX_ALL) }] });
     assert.equal(logs.filter(e => e.level === 'warn').length, 1, 'forty-one entries in total warn as well');
     logs.length = 0;
+    navOf({ id: 'exempt', navLimit: false, nav: many(MAX_TOP + 5) });
+    assert.equal(logs.length, 0, 'navLimit: false opts an intentional directory nav out of the warning');
+    logs.length = 0;
     assert.deepEqual(navOf({ id: 'boom', nav: () => { throw new Error('nope'); } }), []);
     assert.equal(logs.filter(e => e.level === 'error').length, 1, 'a throwing nav is logged, not thrown');
 });
