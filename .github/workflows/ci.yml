@@ -109,7 +109,6 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache: 'npm'
 
       # The targeted plan compares with the base branch (or origin/main on non-main pushes): fetch just its tip.
       - name: Fetch the base branch
