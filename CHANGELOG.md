@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-18
+
+### Changed
+
+- Streamline the CI and release workflow around a singular feature/version branch (`dev`, `next`, `feat/*`, `release/*`) with `scripts/branch-policy.mjs` enforcement, `npm` caching in CI, and one-command `scripts/release-prep.mjs`.
+- `pk-table`: skip off-screen row layout and paint via `content-visibility: auto; contain-intrinsic-size: auto 2.75rem;` (restored to `visible` for `@media print`), and trim non-shell `modulepreload`s from `core/app.html`. (#2194)
+
+### Fixed
+
+- `mountApp` / Gallery (`app.html`): added `navLimit: false` to exempt intentional directory navs from the `records belong in a list page` warning, and enabled it on the Gallery module so visitors never see the warning banner or toast. (#1995)
+- Unblock `PlainKit.AppSample.Wasm` (`NU1903` on `Microsoft.Extensions.Validation` 10.0.15) by pinning 10.0.16 in `Directory.Packages.props`, align `pk-print-page` toolbar and outer padding, strip redundant nested borders/labels from `pk-dashboard-page` stat widgets, align `pk-breadcrumb`'s overflow button on the inline baseline, and drop `scrollbar-gutter: stable` on phone viewports in `pk-app-shell`.
+- `pk-combobox` / `PkCombobox`: pressing `Tab` while an option is highlighted now commits that option (like `Enter`) before moving focus; add `no-commit-on-tab` (`NoCommitOnTab` in Blazor) to opt out. (#2183)
+
 ## [0.40.0] - 2026-12-06
 
 ### Breaking
