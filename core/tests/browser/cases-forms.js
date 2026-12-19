@@ -758,8 +758,15 @@ export const formCases = [
         // The stage sits at left -10000px, and a panel is kept inside the viewport: bring the stage on screen so the panel is placed against its opener, not clamped.
         const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0';
         try {
-            rtl.part('opener').click(); await t.settle();
-            const ro = rtl.part('opener').getBoundingClientRect(), rp = rtl.part('popover').part('panel').getBoundingClientRect();
+            rtl.part('opener').click();
+            let ro, rp;
+            for (let i = 0; i < 30; i++) {
+                await t.settle();
+                ro = rtl.part('opener').getBoundingClientRect();
+                rp = rtl.part('popover').part('panel').getBoundingClientRect();
+                if (rp.width > 0 && Math.abs(rp.right - ro.right) <= 1) break;
+                await new Promise(r => setTimeout(r, 50));
+            }
             t.ok(Math.abs(rp.right - ro.right) <= 1, `right to left: the panel right edge (${Math.round(rp.right)}) matches the opener right edge (${Math.round(ro.right)})`);
         } finally { stage.style.left = was; }
     }],
