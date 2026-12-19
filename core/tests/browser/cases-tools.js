@@ -6,8 +6,9 @@ const switchDockTab = async (dock, value, ready, what) => {
         const el = dock.shadowRoot?.querySelector(`pk-tab[value="${value}"]`);
         return el?.shadowRoot ? el : null;
     }, `the ${value} tab to upgrade`);
-    tab.click();
-    return until(ready, what);
+    // A click that lands while the dock is still handing its tabs over (first layout, a 375px frame) is lost, and nothing re-sends it: click again until the panel shows (selecting the active tab is a no-op).
+    for (let i = 0; i < 150; i++) { const v = ready(); if (v) return v; if (i % 10 === 0) tab.click(); await wait(100); }
+    throw new Error(`timed out waiting for ${what}`);
 };
 const dist = name => import(new URL(`../../dist/modules/${name}/${name}.js`, import.meta.url).href);
 

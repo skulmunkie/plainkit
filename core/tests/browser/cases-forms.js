@@ -746,6 +746,11 @@ export const formCases = [
         const host = await t.mount('<div><pk-date-range-picker id="pk-drp-l" calendar start="2026-09-08" end="2026-09-17"></pk-date-range-picker><div dir="rtl" style="display:flex;justify-content:flex-start"><pk-date-range-picker id="pk-drp-r" calendar start="2026-09-08" end="2026-09-17"></pk-date-range-picker></div></div>');
         await ready(t);
         const ltr = host.querySelector('#pk-drp-l'), rtl = host.querySelector('#pk-drp-r');
+        // The fields, cluster and icon live in each picker's shadow root, which t.mount does not load: wait until every pk-* there is defined and the openers have stopped moving, so the panel is placed against their final boxes (a late upgrade moves the opener after the panel was placed).
+        const inner = p => [...p.shadowRoot.querySelectorAll('*')].map(e => e.localName).filter(n => n.startsWith('pk-'));
+        await Promise.all([...new Set([ltr, rtl].flatMap(inner))].map(n => customElements.whenDefined(n))); await document.fonts.ready;
+        for (let i = 0, same = 0, last = ''; same < 3; i++) { if (i > 100) throw new Error('the date range pickers never reached a stable layout'); await new Promise(r => requestAnimationFrame(r)); const now = [ltr, rtl].map(p => { const b = p.part('opener').getBoundingClientRect(); return [b.left, b.top, b.width, b.height].join(); }).join('|'); same = now === last ? same + 1 : 0; last = now; }
+
         ltr.part('opener').click(); await t.settle();
         const focused = ltr.part('calendar').shadowRoot.activeElement, st = focused && getComputedStyle(focused);
         t.ok(focused?.matches(':focus-visible'), 'the day focused on open matches :focus-visible');
