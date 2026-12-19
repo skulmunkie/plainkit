@@ -10,6 +10,13 @@
       "bind": [{"event":"pk-open","value":true},{"event":"pk-close","value":false}]
     },
     {
+      "name": "For",
+      "type": "string",
+      "default": "",
+      "map": "prop",
+      "prop": "for"
+    },
+    {
       "name": "Disabled",
       "type": "bool",
       "default": false,

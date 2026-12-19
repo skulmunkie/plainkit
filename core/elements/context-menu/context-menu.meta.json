@@ -1,10 +1,17 @@
 {
   "tag": "pk-context-menu",
   "title": "Context menu",
-  "summary": "A menu opened at the pointer by right click, by Shift+F10 or the Menu key, or by a touch long press, over the region it wraps.",
+  "summary": "A menu opened at the pointer by right click, by Shift+F10 or the Menu key, or by a touch long press, over the region it wraps or the elements its for selector names. Focus returns to where it was when the menu closes.",
   "group": "Overlays",
   "tier": "element",
   "props": [
+    {
+      "name": "for",
+      "type": "string",
+      "default": "",
+      "reflect": true,
+      "description": "A CSS selector (for example #row or .card): the menu attaches to every matching element anywhere in the page, without wrapping it, and takes no layout space. Matching is done when the event happens, so targets added or removed later work. Empty (default) means the wrapped region is the target."
+    },
     {
       "name": "open",
       "type": "boolean",
@@ -24,7 +31,7 @@
   "slots": [
     {
       "name": "",
-      "description": "The region the menu belongs to."
+      "description": "The region the menu belongs to; not needed when for is set."
     },
     {
       "name": "menu",
@@ -79,6 +86,14 @@
   "a11y": "The menu is role=menu and takes focus on open; the region is not made focusable, so the keyboard route is the region’s own focusable content plus Shift+F10 or the Menu key.",
   "mobile": "Long press (500ms) opens it; items are 44px tall; it shifts to stay on screen.",
   "examples": [
+    {
+      "title": "Standalone: attach with for",
+      "html": "<pk-card id=\"ctx-demo\"><p>Right-click this card; nothing wraps it.</p></pk-card><pk-context-menu for=\"#ctx-demo\"><pk-menu-item slot=\"menu\">Rename</pk-menu-item><pk-menu-item slot=\"menu\" danger>Delete</pk-menu-item></pk-context-menu>"
+    },
+    {
+      "title": "Several targets, one menu",
+      "html": "<ul><li data-pk-context=\"a\">Alpha</li><li data-pk-context=\"b\">Beta</li></ul><pk-context-menu for=\"[data-pk-context]\"><pk-menu-item slot=\"menu\">Open</pk-menu-item></pk-context-menu>"
+    },
     {
       "title": "Right-click, long-press or Shift+F10",
       "html": "<pk-context-menu><pk-card><p>Right-click here.</p></pk-card><pk-menu-item slot=\"menu\">Rename</pk-menu-item><pk-menu-item slot=\"menu\">Duplicate</pk-menu-item><pk-menu-item slot=\"menu\" danger>Delete</pk-menu-item></pk-context-menu>"

@@ -1,5 +1,7 @@
 /* pk-context-menu: the region is the host; the menu is a fixed layer at the pointer. Same look as the dropdown menu. */
 :host { display: block; }
+/* With `for` the element is only a menu: it takes no layout space. */
+:host([for]) { display: contents; }
 
 [part="menu"] {
     display: none;
