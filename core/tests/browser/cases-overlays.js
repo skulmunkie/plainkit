@@ -192,6 +192,58 @@ export const overlaysCases = [
         t.eq(document.activeElement.textContent, 'New', 'the item focused is the one the pk-open handler just swapped in, not the pre-swap "Old" one');
     }],
 
+    ['context menu: for attaches to unwrapped targets, prevents the native menu, follows added and removed targets, takes no layout space', async t => {
+        const host = t.stage('<div><p id="a" class="cx">A</p><p id="b" class="cx">B</p><p id="c">C</p><pk-context-menu for=".cx"><pk-menu-item slot="menu">Rename</pk-menu-item></pk-context-menu></div>'); await t.load(host);
+        const el = host.querySelector('pk-context-menu'); await t.settle();
+        t.eq(getComputedStyle(el).display, 'contents', 'no layout space');
+        const fire = (n, x, y) => { const ev = new MouseEvent('contextmenu', { clientX: x, clientY: y, bubbles: true, composed: true, cancelable: true }); n.dispatchEvent(ev); return ev; };
+        let seen; el.addEventListener('pk-open', e => { seen = e.detail; });
+        const ev = fire(host.querySelector('#a'), 40, 50); await t.settle();
+        t.ok(ev.defaultPrevented && el.open, 'native menu prevented, ours open'); t.eq(seen.target.id, 'a');
+        el.hide(); await t.settle(); fire(host.querySelector('#b'), 60, 70); await t.settle(); t.eq(seen.target.id, 'b', 'second target');
+        el.hide(); await t.settle(); const c = fire(host.querySelector('#c'), 5, 5); await t.settle(); t.ok(!c.defaultPrevented && !el.open, 'an unmatched element keeps the native menu');
+        const d = document.createElement('p'); d.className = 'cx'; d.id = 'd'; host.firstElementChild.append(d); fire(d, 9, 9); await t.settle(); t.eq(seen.target.id, 'd', 'a target added later');
+        el.hide(); await t.settle(); d.remove(); const gone = fire(host.firstElementChild, 9, 9); t.ok(!gone.defaultPrevented, 'a removed target is gone');
+        el.remove(); await t.settle(); const after = fire(host.querySelector('#a'), 1, 1); t.ok(!after.defaultPrevented, 'disconnect removes the listeners');
+    }],
+
+    ['context menu: Shift+F10 opens at the focused target and focuses the first item; Escape returns focus to the trigger', async t => {
+        const el = await t.mount('<pk-context-menu><button type="button">cell</button><pk-menu-item slot="menu">One</pk-menu-item><pk-menu-item slot="menu">Two</pk-menu-item></pk-context-menu>');
+        const b = el.querySelector('button'); b.focus();
+        b.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, composed: true, cancelable: true })); await t.settle();
+        t.ok(el.open); t.eq(document.activeElement, el.querySelector('pk-menu-item'), 'first item focused');
+        const r = b.getBoundingClientRect(), m = el.part('menu').getBoundingClientRect(); t.ok(near(m.top, r.bottom, 2), 'opens under the focused target');
+        t.key(document.activeElement, 'Escape'); await t.settle(); await wait(30);
+        t.ok(!el.open); t.eq(document.activeElement, b, 'focus is back on the trigger');
+    }],
+
+    ['context menu: a pointer open does not steal focus; the touch long press swallows its click; moving cancels it', async t => {
+        const host = t.stage('<div><pk-context-menu for="#tg"><pk-menu-item slot="menu">One</pk-menu-item></pk-context-menu><button id="tg" type="button">Target</button></div>'); await t.load(host);
+        const el = host.querySelector('pk-context-menu'), b = host.querySelector('#tg'); await t.settle();
+        b.dispatchEvent(new MouseEvent('contextmenu', { clientX: 10, clientY: 10, bubbles: true, composed: true, cancelable: true })); await t.settle();
+        el.hide(); await t.settle(); t.ok(document.activeElement !== b, 'nothing was focused before, nothing is after');
+        let clicks = 0; b.addEventListener('click', () => clicks++);
+        const pd = (type, x) => b.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: 10, bubbles: true, composed: true }));
+        pd('pointerdown', 10); await wait(560); t.ok(el.open, 'long press opens'); pd('pointerup', 10); b.click(); t.eq(clicks, 0, 'the follow-up click is swallowed');
+        el.hide(); await t.settle(); b.click(); t.eq(clicks, 1, 'later clicks work again');
+        pd('pointerdown', 10); pd('pointermove', 40); await wait(560); t.ok(!el.open, 'moving beyond the threshold cancels the press');
+    }],
+
+    ['context menu: stays inside the viewport at the bottom-right corner, in RTL too, and a submenu opens with the keyboard', async t => {
+        for (const dir of ['ltr', 'rtl']) {
+            const host = t.stage('<div dir="' + dir + '"><pk-context-menu for="#z"><pk-menu-item slot="menu">One</pk-menu-item><pk-menu-item slot="menu">Two</pk-menu-item><pk-menu-item slot="menu">Three</pk-menu-item></pk-context-menu><p id="z">Z</p></div>'); await t.load(host);
+            const el = host.querySelector('pk-context-menu'); await t.settle();
+            host.querySelector('#z').dispatchEvent(new MouseEvent('contextmenu', { clientX: innerWidth - 2, clientY: innerHeight - 2, bubbles: true, composed: true, cancelable: true })); await t.settle(); await wait(30);
+            const m = el.part('menu').getBoundingClientRect();
+            t.ok(m.left >= 0 && m.top >= 0 && m.right <= innerWidth + 1 && m.bottom <= innerHeight + 1, dir + ': the menu rect stays in the viewport');
+            el.hide(); await t.settle();
+        }
+        const el = await t.mount('<pk-context-menu><p>Area</p><pk-menu-item slot="menu">More<pk-menu-item slot="submenu">Inner</pk-menu-item></pk-menu-item></pk-context-menu>');
+        el.firstElementChild.dispatchEvent(new MouseEvent('contextmenu', { clientX: 30, clientY: 30, bubbles: true, composed: true, cancelable: true })); await t.settle();
+        const item = el.querySelector('pk-menu-item'); item.focus(); t.key(item, 'ArrowRight'); await t.settle(); await wait(30);
+        t.ok(el.open && item.open === true, 'ArrowRight opens the submenu inside the context menu'); t.key(item.querySelector('pk-menu-item'), 'ArrowLeft'); await t.settle(); t.ok(item.open === false && el.open, 'ArrowLeft closes only the submenu');
+    }],
+
     ['select-menu: reads its options, opens, chooses with the keyboard, reports pk-change and joins the form', async t => {
         const host = t.stage('<form><pk-select-menu name="s" value="b"><option value="a">Alpha</option><option value="b">Beta</option><option value="c">Gamma</option></pk-select-menu></form>');
         await t.load(host);
