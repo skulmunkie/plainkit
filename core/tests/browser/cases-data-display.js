@@ -274,6 +274,33 @@ export const dataDisplayCases = [
         t.ok(el.open); t.eq(opened.context, '2', 'the context field names the row id from data-pk-context, not internal cell markup');
     }],
 
+    ['table: a column header names its column to a wrapping pk-context-menu (right click and Shift+F10 on the sort button), rows still name the row, and sorting still works', async t => {
+        const el = await t.mount(`<pk-context-menu><pk-table label="P" columns='[{"key":"sku","label":"SKU","sortable":true},{"key":"stock","label":"Stock"}]' rows='${rows}'></pk-table><pk-menu-item slot="menu">Menu</pk-menu-item></pk-context-menu>`);
+        const table = el.querySelector('pk-table'); await t.settle();
+        const got = []; el.addEventListener('pk-open', e => got.push(e.detail));
+        const th = table.shadowRoot.querySelector('thead th[data-key="sku"]');
+        th.querySelector('button').dispatchEvent(new MouseEvent('contextmenu', { clientX: 20, clientY: 20, bubbles: true, composed: true, cancelable: true }));
+        await t.settle(); t.ok(el.open); t.eq(got[0].context, 'col:sku'); t.eq(got[0].target, table, 'target is retargeted to the pk-table host by shadow DOM, as for a row; the column is in context');
+        el.open = false; await t.settle();
+        const stock = table.shadowRoot.querySelector('thead th[data-key="stock"]');
+        stock.dispatchEvent(new MouseEvent('contextmenu', { clientX: 20, clientY: 20, bubbles: true, composed: true, cancelable: true }));
+        await t.settle(); t.eq(got[1].context, 'col:stock', 'a non-sortable header names its column too'); el.open = false; await t.settle();
+        const btn = th.querySelector('button'); btn.focus(); btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, composed: true, cancelable: true }));
+        await t.settle(); t.eq(got[2].context, 'col:sku', 'Shift+F10 on the focused sort button'); el.open = false; await t.settle();
+        table.shadowRoot.querySelector('tbody tr[data-pk-context="2"] td').dispatchEvent(new MouseEvent('contextmenu', { clientX: 5, clientY: 5, bubbles: true, composed: true, cancelable: true }));
+        await t.settle(); t.eq(got[3].context, '2', 'a row still names its id'); el.open = false; await t.settle();
+        btn.click(); await t.settle(); t.eq(table.sort, 'sku', 'the sort click still sorts'); t.eq(table.shadowRoot.querySelector('thead th[data-key="sku"]').getAttribute('aria-sort'), 'ascending');
+    }],
+
+    ['table: the header context menu opens at the pointer and stays inside the viewport in right-to-left', async t => {
+        const el = await t.mount(`<div dir="rtl"><pk-context-menu><pk-table label="P" columns='[{"key":"sku","label":"SKU"}]' rows='${rows}'></pk-table><pk-menu-item slot="menu">Hide column</pk-menu-item></pk-context-menu></div>`);
+        const table = el.querySelector('pk-table'), menu = el.querySelector('pk-context-menu'); await t.settle();
+        const x = innerWidth - 4;
+        table.shadowRoot.querySelector('thead th[data-key="sku"]').dispatchEvent(new MouseEvent('contextmenu', { clientX: x, clientY: 30, bubbles: true, composed: true, cancelable: true }));
+        await t.settle(); t.ok(menu.open); const r = menu.part('menu').getBoundingClientRect();
+        t.ok(r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight, 'the menu is inside the viewport'); t.ok(r.left - 2 <= x && x <= r.right + 8, `the menu sits against the pointer (kept inside the edge margin): x ${x}, menu ${r.left}-${r.right}`);
+    }],
+
     ['table: wireContextMenu (js/context-actions.js, issue #586) paints Select/Deselect per row from its own selection state, and dispatches through the same run(action) a toolbar uses', async t => {
         const { wireContextMenu } = await import('../../js/context-actions.js');
         const el = await t.mount(`<pk-context-menu><pk-table label="P" selectable columns='${cols}' rows='${rows}'></pk-table></pk-context-menu>`);
