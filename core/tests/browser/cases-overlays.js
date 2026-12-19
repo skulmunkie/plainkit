@@ -244,6 +244,32 @@ export const overlaysCases = [
         pd('pointerdown', 10); pd('pointermove', 40); await wait(560); t.ok(!el.open, 'moving beyond the threshold cancels the press');
     }],
 
+    ['context menu: a keyboard open anchors under the focused control inside a shadow root (table sort button, tree leaf) as under a light-DOM button, LTR and RTL', async t => {
+        const stage = document.getElementById('stage'), was = stage.style.left; stage.style.left = '0'; // the stage sits at left -10000px and a menu is kept inside the viewport
+        try {
+        const rows = '[{"id":1,"sku":"AC-001","stock":12}]', cols = '[{"key":"sku","label":"SKU","sortable":true},{"key":"stock","label":"Stock","sortable":true}]';
+        const probes = {
+            plain: ['<button type="button" id="p">Plain</button>', h => h.querySelector('#p')],
+            table: ['<pk-table label="P" columns=\'' + cols + '\' rows=\'' + rows + '\'></pk-table>', h => h.querySelector('pk-table').shadowRoot.querySelector('thead th[data-key="stock"] button')],
+            tree: ['<pk-tree label="Nav"><pk-tree-item label="Leaf" href="#/a"></pk-tree-item></pk-tree>', h => { const i = h.querySelector('pk-tree-item'); return i.shadowRoot.querySelector('a, button, [tabindex]') ?? i; }],
+        };
+        for (const dir of ['ltr', 'rtl']) for (const [name, [markup, find]] of Object.entries(probes)) {
+            const host = await t.mount('<div dir="' + dir + '"><pk-context-menu>' + markup + '<pk-menu-item slot="menu">One</pk-menu-item></pk-context-menu></div>');
+            const el = host.querySelector('pk-context-menu'); await t.settle(); await wait(50);
+            const ctl = find(host); ctl.focus();
+            ctl.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, composed: true, cancelable: true }));
+            ctl.dispatchEvent(new MouseEvent('contextmenu', { button: 0, clientX: 3, clientY: 3, bubbles: true, composed: true, cancelable: true })); // the browser's own contextmenu after the Menu key
+            await t.settle(); await wait(30);
+            const c = ctl.getBoundingClientRect(), m = el.part('menu').getBoundingClientRect(), tag = dir + ' ' + name + ': ';
+            t.ok(el.open, tag + 'opened');
+            t.ok(m.top >= c.bottom - 3 && m.top <= c.bottom + 6, tag + 'the menu top (' + Math.round(m.top) + ') is at the control bottom (' + Math.round(c.bottom) + ')');
+            const clamped = m.right >= innerWidth - 10 || m.left <= 10; // viewport clamping keeps an 8px margin
+            t.ok(clamped || Math.abs(dir === 'rtl' ? m.right - c.right : m.left - c.left) <= 6, tag + 'inline-start matches (menu ' + Math.round(m.left) + '-' + Math.round(m.right) + ', control ' + Math.round(c.left) + '-' + Math.round(c.right) + ')');
+            el.hide(); await t.settle();
+        }
+        } finally { stage.style.left = was; }
+    }],
+
     ['context menu: stays inside the viewport at the bottom-right corner, in RTL too, and a submenu opens with the keyboard', async t => {
         for (const dir of ['ltr', 'rtl']) {
             const host = t.stage('<div dir="' + dir + '"><pk-context-menu for="#z"><pk-menu-item slot="menu">One</pk-menu-item><pk-menu-item slot="menu">Two</pk-menu-item><pk-menu-item slot="menu">Three</pk-menu-item></pk-context-menu><p id="z">Z</p></div>'); await t.load(host);
