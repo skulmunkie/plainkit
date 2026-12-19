@@ -1585,7 +1585,7 @@ y
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
         w.__b.select(w.__b.getModel().nodes[0].id);
         await until(() => fd.querySelector('.lb-styles [data-hook]'), 'the Styles section');
-        await switchDockTab(pdock, 'properties', () => fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]'), 'the Properties panel to build');
+        await switchDockTab(pdock, 'properties', () => fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]')?.getBoundingClientRect().width > 0, 'the Properties panel to show the Styles hook pick list');
         fd.querySelector('.lb-bindings pk-accordion-item:last-child').open = true;
         const selEl = await until(() => {
             const el = fd.querySelector('.lb-styles [data-hook="--pk-card-radius"]');
