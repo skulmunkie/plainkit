@@ -14,7 +14,8 @@ pk-tab-panel { padding-block-start: var(--space-4); }
     [part="grid"] > pk-card[data-size="md"] { grid-column: span 2; }
     [part="grid"] > pk-card[data-size="lg"] { grid-column: 1 / -1; }
 }
-[part="grid"] > pk-card[data-kind="stat"] { min-block-size: calc(var(--space-12) * 4); }
+/* The reserve sits on the card box itself: on the host it left a transparent gap under a card shorter than the reserve. */
+[part="grid"] > pk-card[data-kind="stat"]::part(card) { min-block-size: calc(var(--space-12) * 4); }
 [part="grid"] > pk-card[data-kind="stat"] > pk-stat::part(tile) { padding: 0; background: transparent; border: 0; border-radius: 0; }
 [part="grid"] > pk-card[data-kind="stat"] > pk-stat::part(label) { display: none; }
 [part="grid"] > pk-card[data-kind="chart"] { min-block-size: calc(var(--space-12) * 6); }
