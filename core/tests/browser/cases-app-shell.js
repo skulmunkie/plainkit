@@ -559,6 +559,28 @@ export const appShellCases = [
             f.remove();
         }
     }],
+    // #2205: the stat card's reserved height sat on the host, so a card shorter than the reserve left a transparent gap under its box.
+    ['pk-dashboard-page stat cards (#2205): at 375 consecutive stat cards are one grid gap apart and the visible box fills its grid cell; at 1600 they share a row', async t => {
+        const host = t.stage('');
+        for (const width of [375, 1600]) {
+            const f = document.createElement('iframe');
+            f.title = 'dashboard stat cards'; f.style.cssText = `width:${width}px;height:800px;border:0;display:block`;
+            f.src = new URL('../../samples/templates/app/app.html#/overview', import.meta.url).href;
+            await new Promise(resolve => { f.addEventListener('load', resolve, { once: true }); host.append(f); });
+            const d = f.contentWindow.document;
+            const deep = (root, sel) => { const hit = root.querySelector?.(sel); if (hit) return hit; for (const el of root.querySelectorAll?.('*') ?? []) if (el.shadowRoot) { const h = deep(el.shadowRoot, sel); if (h) return h; } return null; };
+            const page = await until(() => deep(d, 'pk-dashboard-page'), 'the overview dashboard');
+            const cards = await until(() => { const c = [...page.shadowRoot.querySelectorAll('pk-card[data-kind="stat"]')]; return c.length >= 2 && c.every(x => x.dataset.state === 'ready') ? c : null; }, 'ready stat cards');
+            await wait(200);
+            const grid = cards[0].parentElement, gap = parseFloat(f.contentWindow.getComputedStyle(grid).rowGap);
+            const box = c => c.shadowRoot.querySelector('[part="card"]').getBoundingClientRect(), host_ = c => c.getBoundingClientRect();
+            for (const c of cards) t.ok(Math.abs(box(c).height - host_(c).height) <= 1, `at ${width} a stat card box is ${box(c).height}px in a ${host_(c).height}px grid cell`);
+            if (width === 375) for (let i = 1; i < cards.length; i++) t.ok(Math.abs(box(cards[i]).top - box(cards[i - 1]).bottom - gap) <= 1, `at 375 stat cards ${i - 1} and ${i} are ${box(cards[i]).top - box(cards[i - 1]).bottom}px apart, the grid gap is ${gap}px`);
+            else t.ok(Math.abs(host_(cards[0]).top - host_(cards[1]).top) <= 2, 'at 1600 the first two stat cards share a row');
+            t.ok(d.documentElement.scrollWidth <= width, `no horizontal overflow at ${width}`);
+            f.remove();
+        }
+    }],
     // #872: the record page asks before an in-app leave with unsaved edits. A link and back are asked; Stay keeps the edits, the address and the page; Leave goes; Save then navigating is not asked.
     ['routed-pair template (#872): unsaved edits ask before an in-app link or back; Stay keeps the edits and the address, Leave goes, Save does not ask', async t => {
         const host = t.stage(''), f = document.createElement('iframe');
