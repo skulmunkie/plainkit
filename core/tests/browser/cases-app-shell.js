@@ -112,7 +112,14 @@ export const appShellCases = [
         const deep = await demo(t, 1280, { hash: '#/reports' });
         t.eq(deep.d.querySelector('pk-navbar pk-dropdown [slot="trigger"]').textContent.trim(), 'Reports', 'a deep link restores the picker');
         const none = await demo(t, 1280, { hash: '#/overview' });
-        t.ok(none.d.querySelector('#pk-nav') && !none.d.querySelector('#pk-nav pk-nav-item'), 'a module with no nav keeps an empty side-nav column (no reflow) with no items');
+        t.ok(none.d.querySelector('#pk-nav') && !none.d.querySelector('#pk-nav pk-nav-item'), 'a module with no nav keeps an empty side-nav with no items');
+        t.ok(none.d.querySelector('pk-app-shell').hasAttribute('nav-hidden'), 'and gives its column to the page on a wide screen (#2195)');
+        t.ok(none.d.querySelector('pk-breadcrumb').getBoundingClientRect().left < 40, 'the page starts at the inline-start edge, not beside an empty rail');
+        await none.go('#/orders');
+        t.ok(!none.d.querySelector('pk-app-shell').hasAttribute('nav-hidden'), 'a module with a nav brings the rail back');
+        t.ok(none.nav().getBoundingClientRect().width > 100, 'at its full width');
+        await none.go('#/overview');
+        t.ok(none.d.querySelector('pk-app-shell').hasAttribute('nav-hidden'), 'and back to none');
         t.ok(!none.d.querySelector('pk-navbar pk-dropdown').hidden, 'and the picker still shows');
     }],
 
