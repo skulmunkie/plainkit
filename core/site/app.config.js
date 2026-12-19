@@ -6,7 +6,7 @@ export default {
     search: { placeholder: 'Search this section' },
     storage: { legacy: { theme: 'pk-site-theme' } },
     modules: [
-        { id: 'overview', title: 'Overview', icon: 'dashboard', load: () => import('./modules/overview.js') },
+        { id: 'overview', title: 'Overview', icon: 'dashboard', nav: false, load: () => import('./modules/overview.js') },
         { id: 'gallery', title: 'Gallery', load: () => import('./modules/gallery.js'), contributes: [{ key: 'elements', for: ['overview'], label: 'Elements in the Gallery', kind: 'stat', size: 'sm', order: 20 }] },
         { id: 'files', title: 'Files', load: () => import('./modules/files.js') },
         { id: 'scorecard', title: 'Scorecard', load: () => import('./modules/scorecard.js'), contributes: [{ key: 'budgets', for: ['overview'], label: 'Budgets enforced', kind: 'stat', size: 'sm', order: 30 }] },

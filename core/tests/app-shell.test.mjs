@@ -176,3 +176,24 @@ test('the demo apps and the shell carry no consumer CSS: no style attribute or p
     assert.deepEqual([...shell.matchAll(/class:\s*'([^']+)'/g)].map(m => m[1]), ['u-sr-only']);
     assert.ok(!/style/.test(shell));
 });
+
+test('the config: a module entry may say nav: false (#2195); any other value is ignored with ONE warning', () => {
+    logs.length = 0;
+    assert.equal(readConfig({ modules: [{ id: 'a', load, nav: false }] }).modules[0].nav, false);
+    assert.equal(logs.filter(e => e.level === 'warn').length, 0);
+    for (const bad of [true, 'none', []]) {
+        logs.length = 0;
+        assert.equal(readConfig({ modules: [{ id: 'a', load, nav: bad }] }).modules[0].nav, undefined);
+        const said = logs.filter(e => e.level === 'warn').map(e => e.message);
+        assert.equal(said.length, 1, said.join(' | ')); assert.match(said[0], /modules\[0\]\.nav/);
+    }
+});
+
+test('startModule: the module the address names before anything loads', async () => {
+    const { startModule } = await import('../js/route-tree.js');
+    const at = (cfg, loc) => startModule({ home: 'orders', routing: 'hash', base: '', ...cfg }, { location: loc });
+    assert.equal(at({}, { hash: '#/reports/x?y=1' }), 'reports');
+    assert.equal(at({}, { hash: '' }), 'orders');
+    assert.equal(at({ routing: 'path', base: '/app' }, { pathname: '/app/reports/3' }), 'reports');
+    assert.equal(at({ routing: 'path', base: '/app' }, { pathname: '/app/' }), 'orders');
+});
