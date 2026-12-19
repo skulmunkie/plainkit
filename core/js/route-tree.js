@@ -107,3 +107,10 @@ export function mapAlias(aliases, path, query = {}) {
     }
     return null;
 }
+
+// The first path segment of the address now (an app's module id), or `cfg.home` for the bare address: known before any module loads, so the first paint can use the module entry's `nav: false` hint (#2195). Pure.
+export const startModule = (cfg, win) => {
+    const hash = cfg.routing === 'hash', raw = hash ? (win?.location?.hash ?? '').replace(/^#/, '') : win?.location?.pathname ?? '';
+    const path = !hash && cfg.base && raw.startsWith(cfg.base) ? raw.slice(cfg.base.length) : raw;
+    return path.split(/[?#]/)[0].split('/').filter(Boolean)[0] ?? cfg.home;
+};

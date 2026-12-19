@@ -137,6 +137,28 @@ export const appShellCases = [
         t.eq([...s.nav().firstElementChild.childNodes].find(n => n.nodeType === 3).textContent, 'Reports', 'the picker row shows the new module');
     }],
 
+    // #2195: the config's `nav: false` hint decides the rail at the first paint; the loaded module's own nav always wins.
+    ['mountApp nav hint (#2195): a cold landing route with nav: false has no layout shift, a route without the hint keeps the rail, and the real nav wins over a wrong hint', async t => {
+        const cls = async win => new Promise(res => { const l = []; const o = new win.PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) l.push(e.value); }); o.observe({ type: 'layout-shift', buffered: true }); setTimeout(() => res(l.reduce((a, b) => a + b, 0)), 400); });
+        const s = await demo(t, 1280, { hash: '#/overview' }); await wait(600);
+        t.ok(s.d.querySelector('pk-app-shell').hasAttribute('nav-hidden'), 'hint present: the rail is hidden');
+        const a = await cls(s.win); t.ok(a < 0.01, `cold #/overview shifted ${a.toFixed(4)} (expected < 0.01)`);
+        const o = await demo(t, 1280, { hash: '#/orders' }); await wait(600);
+        t.ok(!o.d.querySelector('pk-app-shell').hasAttribute('nav-hidden') && o.nav().getBoundingClientRect().width > 100, 'hint absent: the rail stays');
+        const b = await cls(o.win); t.ok(b < 0.01, `cold #/orders shifted ${b.toFixed(4)} (expected < 0.01)`);
+        const host = t.stage(''), f = document.createElement('iframe');
+        f.style.cssText = 'width:1280px;height:600px;border:0;display:block';
+        f.srcdoc = '<!doctype html><link rel="stylesheet" href="' + new URL('../../plainkit.css', import.meta.url).href + '"><div id="app"></div>';
+        await new Promise(resolve => { f.addEventListener('load', resolve, { once: true }); host.append(f); });
+        const { mountApp, defineModule } = await src('js/app.js'), d = f.contentDocument;
+        const mod = defineModule({ id: 'orders', title: 'Orders', nav: [{ id: 'all', title: 'All orders', route: '/' }], routes: [{ path: '/', page: 'custom', config: { mount: h => { const h1 = h.ownerDocument.createElement('h1'); h1.textContent = 'Orders'; h.append(h1); return { destroy() {} }; } } }] });
+        const app = mountApp(d.getElementById('app'), { modules: [{ id: 'orders', title: 'Orders', nav: false, load: async () => mod }] });
+        t.ok(d.querySelector('pk-app-shell').hasAttribute('nav-hidden'), 'a wrong hint still hides the rail until the module loads');
+        await until(() => d.querySelector('#pk-main h1'), 'the page'); await wait(100);
+        t.ok(!d.querySelector('pk-app-shell').hasAttribute('nav-hidden') && d.querySelector('#pk-nav pk-nav-item'), 'then the real nav wins: the rail is back with its entries');
+        await app.destroy();
+    }],
+
     ['mountApp module picker (#388): one module has no picker on any width, and 100 module switches leave no node behind', async t => {
         for (const w of [375, 1280]) {
             const host = t.stage(''), f = document.createElement('iframe');

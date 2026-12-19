@@ -6,7 +6,7 @@
 //       modules: [                                           // the module picker's list, in order, and the ALLOW-LIST: the only code the app ever imports
 //           { id: 'orders', title: 'Orders', load: () => import('./modules/orders.js') },
 //           { id: 'settings', title: 'Settings', load: () => import('./modules/settings.js'), menu: 'settings' },   // in the settings menu, not the bar
-//       ],                                                   // entry: id, title, load (required), icon, menu ('settings'), can, contributes (dashboard widgets, #494: js/app/pages/dashboard-compose.js, drawn by a dashboard route with a `surface`)
+//       ],                                                   // entry: id, title, load (required), icon, menu ('settings'), can, nav (false: the module has no side nav, so the page takes the rail's column from the first paint), contributes (dashboard widgets, #494: js/app/pages/dashboard-compose.js, drawn by a dashboard route with a `surface`)
 //       home: 'orders',                                      // where '#/' goes (default: the first module in the bar)
 //       routing: 'hash', base: '',                           // 'hash' ('#/<moduleId>/...', static hosting, the default) or 'path' (server rewrites; base = the prefix)
 //       search: { placeholder: 'Search', minLength: 1 },     // the header search; false leaves it out. Results: the active module's `search(query, ctx)`, else its nav
@@ -42,13 +42,13 @@ export function readConfig(config) {
     const ids = new Set();
     const modules = c.modules.map((m, i) => {
         const at = `modules[${i}]`;
-        known(obj(m, at), ['id', 'title', 'icon', 'load', 'menu', 'can', 'contributes'], `${at}.`);
+        known(obj(m, at), ['id', 'title', 'icon', 'load', 'menu', 'can', 'contributes', 'nav'], `${at}.`);
         if (typeof m.id !== 'string' || !MODULE_ID.test(m.id)) fail(`${at}.id`, `must match ${MODULE_ID}`);
         if (ids.has(m.id)) fail(`${at}.id`, `"${m.id}" is used twice`);
         ids.add(m.id);
         if (!isFn(m.load)) fail(`${at}.load`, 'must be a function that imports the module');
         if (m.can !== undefined && !isFn(m.can)) fail(`${at}.can`, 'must be a function'); if (!Array.isArray(m.contributes ?? [])) fail(`${at}.contributes`, 'must be an array');
-        if (m.menu !== undefined && m.menu !== 'settings') fail(`${at}.menu`, "must be 'settings' or left out");
+        if (m.menu !== undefined && m.menu !== 'settings') fail(`${at}.menu`, "must be 'settings' or left out"); if (m.nav !== undefined && m.nav !== false) { log.warn(`mountApp: ${at}.nav must be false (no side nav) or left out, ignored`); m = { ...m, nav: undefined }; }
         return { ...m, title: str(m.title, `${at}.title`, m.id) };
     });
     const home = str(c.home, 'home', (modules.find(m => !m.menu) ?? modules[0]).id);

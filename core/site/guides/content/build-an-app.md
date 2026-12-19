@@ -222,7 +222,7 @@ Route params and query values come from the address, so they are untrusted text:
 
 ## The nav is structure
 
-`nav` is a function returning a few stable destinations, never one entry per record. Records are the rows of a list page and a record route under it. The side nav is the active module's own nav and nothing else (a module without a `nav` gives the column to the page on a wide screen (the rail comes back when you switch to a module that has one), and shows no drawer body on a phone). Modules are switched with the module picker: a button in the header showing the active module's title, and on a narrow screen the first row of the one drawer. With one module there is no picker.
+`nav` is a function returning a few stable destinations, never one entry per record. Records are the rows of a list page and a record route under it. The side nav is the active module's own nav and nothing else (a module without a `nav` gives the column to the page on a wide screen (the rail comes back when you switch to a module that has one), and shows no drawer body on a phone). Before a module has loaded the app cannot know that, so a module that never has a nav says so on its config entry with `nav: false`: the rail is then hidden from the first paint (no shift when the page loads). The loaded module's own `nav` always wins over the hint; a `nav` that is anything but `false` is ignored with one warning. Modules are switched with the module picker: a button in the header showing the active module's title, and on a narrow screen the first row of the one drawer. With one module there is no picker.
 
 ## State, settings and guards
 

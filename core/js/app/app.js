@@ -37,7 +37,7 @@ import { setTheme, currentTheme, toggleTheme } from '../theme-core.js';
 import { loadElements } from '../loader.js';
 import { mountRouter } from '../router.js';
 import { mediaBelow } from '../breakpoints.js';
-import { navRoutes } from '../route-tree.js';
+import { navRoutes, startModule } from '../route-tree.js';
 import { MODULE_ID, loadChunk } from './module.js';
 import { createModuleHost } from './host.js';
 import { lazyServices } from './lazy.js';
@@ -93,7 +93,7 @@ export function mountApp(container, config) {
     // The side nav is the active module's own tree. The module picker (#388) switches modules: in the bar when wide, the drawer's first row when narrow (ONE menu on a phone, the drawer).
     // `modTitle` is its value; the breadcrumb and the menu label read it too.
     const narrow = mediaBelow('tablet'), mods = cfg.modules.filter(m => !m.menu), pick = mods.length > 1;
-    let modTitle = '';
+    let modTitle = ''; const startId = startModule(cfg, win);
     function drawNav() {
         const a = host.current(), inDrawer = pick && narrow.matches;
         nav = a ? navOf(a.def, a.ctx) : [];
@@ -101,7 +101,7 @@ export function mountApp(container, config) {
         rows = null;
         modTitle = a ? entries.get(a.id).title : '';
         ui.picker.toggleAttribute('hidden', !pick || inDrawer);
-        ui.picker.firstChild.firstChild.textContent = modTitle || 'Modules'; ui.shell.toggleAttribute('nav-hidden', !!a && !nav.length); // no nav: the page takes the column (#2195)
+        ui.picker.firstChild.firstChild.textContent = modTitle || 'Modules'; ui.shell.toggleAttribute('nav-hidden', a ? !nav.length : entries.get(startId)?.nav === false); // no nav: the page takes the column; before the module loads the config's `nav: false` decides (#2195)
         if (a && !nav.length && !inDrawer && narrow.matches) { ui.sideNav.remove(); ui.toggle.remove(); ui.skipNav.remove(); return; }
         ui.sideNav.setAttribute('label', modTitle && !inDrawer ? `${modTitle} menu` : 'Menu'); ui.sideNav.toggleAttribute('filterable', !!a?.def.navFilter);
         const list = mods.map(m => ({ id: `module:${m.id}`, title: m.title, icon: m.icon, module: m.id, href: hrefOf(`/${m.id}`), active: m.id === a?.id }));
