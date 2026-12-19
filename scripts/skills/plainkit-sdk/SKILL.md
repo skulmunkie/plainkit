@@ -201,7 +201,7 @@ A consumer's theme and breakpoint widths are two independent choices, both made 
 
 ### Share a context menu across targets
 
-Several always-visible per-row or per-card icon buttons competing for space is the signal: put one `pk-context-menu` on the region, either wrapping it or standalone with `for="#id"` (a CSS selector, any number of matches, no layout space; opens on right-click, Shift+F10 or a touch long-press, and focus returns to the trigger on close) instead of a button row. Its `pk-open` detail names what was targeted (`context`, the nearest ancestor's `data-pk-context`; `pk-table` sets one per row already, and `col:<key>` on each column header `th`,; `detail.target` is the table host), so the handler rebuilds the `menu` slot before it paints: `references/elements-overlays.md`.
+Several always-visible per-row or per-card icon buttons competing for space is the signal: put one `pk-context-menu` on the region, either wrapping it or standalone with `for="#id"` (a CSS selector, any number of matches, no layout space; opens on right-click, Shift+F10 or a touch long-press, and focus returns to the trigger on close) instead of a button row. Its `pk-open` detail names what was targeted (`context`, the nearest ancestor's `data-pk-context`; `pk-table` sets one per row already, and `col:<key>` on each column header `th`,; `detail.target` is the table host; mark a `pk-list` item, a `pk-tree-item` or a `pk-card` yourself with `data-pk-context="<id>"`, it is reported the same way, and Shift+F10 on a focused tree item works), so the handler rebuilds the `menu` slot before it paints: `references/elements-overlays.md`.
 
 ### Use the npm package with a bundler, or ship a lean production page
 

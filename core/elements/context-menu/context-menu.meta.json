@@ -95,6 +95,10 @@
       "html": "<ul><li data-pk-context=\"a\">Alpha</li><li data-pk-context=\"b\">Beta</li></ul><pk-context-menu for=\"[data-pk-context]\"><pk-menu-item slot=\"menu\">Open</pk-menu-item></pk-context-menu>"
     },
     {
+      "title": "List items, tree items and cards",
+      "html": "<pk-context-menu for=\"[data-pk-context]\"><pk-menu-item slot=\"menu\">Open</pk-menu-item><pk-menu-item slot=\"menu\" danger>Delete</pk-menu-item></pk-context-menu><pk-list><li data-pk-context=\"list:1\">Mark the item with data-pk-context</li></pk-list><pk-tree label=\"Files\"><pk-tree-item label=\"Docs\" expanded data-pk-context=\"tree:docs\"><pk-tree-item label=\"Notes\" data-pk-context=\"tree:notes\"></pk-tree-item></pk-tree-item></pk-tree><pk-card data-pk-context=\"card:1\"><p>A card is marked the same way.</p></pk-card>"
+    },
+    {
       "title": "Right-click, long-press or Shift+F10",
       "html": "<pk-context-menu><pk-card><p>Right-click here.</p></pk-card><pk-menu-item slot=\"menu\">Rename</pk-menu-item><pk-menu-item slot=\"menu\">Duplicate</pk-menu-item><pk-menu-item slot=\"menu\" danger>Delete</pk-menu-item></pk-context-menu>"
     }
