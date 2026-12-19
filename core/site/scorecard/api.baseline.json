@@ -1,5 +1,5 @@
 {
- "release": "0.40.0",
+ "release": "0.41.0",
  "classes": [
   "btn-ghost",
   "btn-group",
@@ -2395,6 +2395,9 @@
   "pk-combobox:prop:mode:value=select",
   "pk-combobox:prop:name",
   "pk-combobox:prop:name:type=string",
+  "pk-combobox:prop:noCommitOnTab",
+  "pk-combobox:prop:noCommitOnTab:default=false",
+  "pk-combobox:prop:noCommitOnTab:type=boolean",
   "pk-combobox:prop:open",
   "pk-combobox:prop:open:default=false",
   "pk-combobox:prop:open:type=boolean",
