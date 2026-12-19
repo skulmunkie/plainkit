@@ -1,5 +1,5 @@
 {
- "release": "0.41.0",
+ "release": "0.42.0",
  "classes": [
   "btn-ghost",
   "btn-group",
@@ -1167,6 +1167,7 @@
   "js/route-tree.js:navRoutes",
   "js/route-tree.js:parseHash",
   "js/route-tree.js:safeRoute",
+  "js/route-tree.js:startModule",
   "js/router.js:mountRouter",
   "js/roving.js:keyStep",
   "js/roving.js:navigable",
@@ -2487,6 +2488,8 @@
   "pk-context-menu:prop:disabled",
   "pk-context-menu:prop:disabled:default=false",
   "pk-context-menu:prop:disabled:type=boolean",
+  "pk-context-menu:prop:for",
+  "pk-context-menu:prop:for:type=string",
   "pk-context-menu:prop:open",
   "pk-context-menu:prop:open:default=false",
   "pk-context-menu:prop:open:type=boolean",

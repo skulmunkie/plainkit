@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-19
+
+### Added
+
+- A module entry in the `mountApp` config can say `nav: false` (the module never has a side nav): the first paint already gives the page the rail's column, so a landing route without a nav has no layout shift. Without the hint, behaviour is unchanged. (#2195)
+- `pk-context-menu` takes a `for` CSS selector and attaches to every matching element anywhere in the page without wrapping it (right click, Shift+F10 or the Menu key, touch long press; no layout space). Focus returns to where it was when the menu closes, and the click that ends a long press no longer activates the target. (#336)
+- `pk-context-menu` names a right-clicked or Shift+F10 `pk-list` item, `pk-tree-item` (nested too) or `pk-card` in `pk-open`'s `context` when the item carries `data-pk-context="<id>"`; an example and browser cases cover all three. (#336)
+- `pk-table` column headers carry `data-pk-context="col:<key>"`, so a `pk-context-menu` around the table (or `for`) opens with that column as `pk-open` `context` on a right click, long press or Shift+F10 on a header,; row menus and sorting are unchanged. Tracked with the components issue; no default items. (#336)
+
+### Changed
+
+- The agent skills document the local dev host and the layout builder Terminal tab in `references/tools.md`, with its loopback, token and Content-Security-Policy requirements. (#1997)
+
+### Fixed
+
+- An app module with no side nav (the site Overview) no longer leaves an empty rail column on a wide screen: the page takes the width, and the four overview cards share one row. The rail returns when you switch to a module that has a nav. (#2195)
+- Stacked stat cards on the dashboard page are one grid gap apart on a phone. Their reserved height sat on the card host and left a transparent gap under a shorter card; it now sits on the visible card box, so the card fills its grid cell. (#2205)
+- A context menu opened with Shift+F10 or the Menu key from a control inside another element (a table header sort button, a tree row) appears under that control, at its inline start in left-to-right and right-to-left, instead of at the wrapping element's box. (#2208)
+
 ## [0.41.0] - 2026-12-18
 
 ### Changed
