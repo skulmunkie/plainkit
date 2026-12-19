@@ -28,11 +28,13 @@ export default Base => class extends Base {
         this.$g = root; this.$s = { buffer: '', at: 0 };
         if (this.for) { try { document.querySelector(this.for); } catch { this.warnOnce('for-invalid', `for="${this.for}" is not a valid selector`); }
             if (!document.querySelector(this.for)) this.warnOnce('for-empty', `for="${this.for}" matches nothing yet; the menu attaches to matching elements as they appear`); }
-        on('contextmenu', e => { const t = this.hit(e); if (!t) return; e.preventDefault(); this.showAt(e.clientX, e.clientY, false, t, contextFor(e)); });
+        // The Menu key fires a keyboard contextmenu (button 0, at a point the browser picks) after the keydown that already opened the menu under the focused control: keep that placement.
+        on('contextmenu', e => { const t = this.hit(e); if (!t) return; e.preventDefault(); if (this.open && e.button !== 2) return; this.showAt(e.clientX, e.clientY, false, t, contextFor(e)); });
         on('keydown', e => {
             if (this.open) { if (!this.contains(e.target) && this.for) return; if (e.key === 'Tab') this.request('tab'); else moveFocus(e, rows(this), this.$s); return; }
             const t = isShortcut('context-menu', e) && this.hit(e);
-            if (t) { e.preventDefault(); const r = t.getBoundingClientRect(); this.showAt(r.left, r.bottom, true, t, contextFor(e)); }
+            // Anchor at the real focused control (composedPath()[0]): e.target is retargeted to the shadow host, whose rect is not the control's. In right-to-left the menu hangs from its inline-start, so from the right edge. pk-open still reports the retargeted target.
+            if (t) { e.preventDefault(); const c = e.composedPath?.()[0] ?? t, r = c.getBoundingClientRect(); this.showAt(getComputedStyle(c).direction === 'rtl' ? r.right : r.left, r.bottom, true, t, contextFor(e)); }
         });
         on('pointerdown', e => {
             if (e.pointerType !== 'touch' || !this.hit(e)) return;
