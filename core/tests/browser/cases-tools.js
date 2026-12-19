@@ -1643,7 +1643,7 @@ y
         if (f.contentWindow.__error) throw new Error(f.contentWindow.__error);
         const fd = f.contentDocument, pdock = fd.querySelector('.lb > pk-dock');
         await until(() => pdock.shadowRoot?.querySelector('[data-node="phone"] pk-tab'), 'the phone strip');
-        await switchDockTab(pdock, 'html', () => fd.querySelector('pk-button[data-download]')?.getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
+        await switchDockTab(pdock, 'html', () => fd.querySelector('pk-button[data-download]')?.shadowRoot && fd.querySelector('pk-button[data-download]').getBoundingClientRect().width > 0, 'the HTML tab to show Download'); await t.settle();
         const r = fd.querySelector('pk-button[data-download]').getBoundingClientRect();
         t.ok(r.width >= 24 && r.left >= 0 && r.right <= 376, 'Download is on screen at 375: ' + Math.round(r.left) + '..' + Math.round(r.right));
         t.ok(fd.documentElement.scrollWidth <= 376, 'the page does not scroll sideways');
