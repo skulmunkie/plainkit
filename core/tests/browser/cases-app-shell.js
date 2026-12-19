@@ -257,19 +257,32 @@ export const appShellCases = [
         po.observe({ type: 'layout-shift', buffered: true });
         await wait(600);
         const jsCount = () => s.win.performance.getEntriesByType('resource').filter(e => e.initiatorType !== 'fetch' && /\.js(\?|$)/.test(e.name)).length;
-        for (const to of ['#/reports', '#/overview', '#/orders/7', '#/reports/exports', '#/orders']) await s.go(to);
+        // Each route change is recorded with the time it began and whether the shell's nav-hidden flipped, so a shift is attributed to its step by its own timestamp (the observer delivers late).
+        const shell = s.d.querySelector('pk-app-shell'), navShown = () => !shell.hasAttribute('nav-hidden'), steps = [];
+        for (const to of ['#/reports', '#/overview', '#/orders/7', '#/reports/exports', '#/orders']) {
+            const before = navShown(), left0 = s.main().getBoundingClientRect().left, t0 = s.win.performance.now();
+            await s.go(to);
+            steps.push({ to, t0, toggled: navShown() !== before, navW: Math.abs(s.main().getBoundingClientRect().left - left0) });
+        }
         const loaded = jsCount();
-       
-        const cls = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0);
+        // Exemption, deliberate and narrow (the nav-toggle follow-up, see #2215): a module switch between a module with a side nav and one without flips nav-hidden, and the page takes or gives back the nav column, so the page content moves sideways by the nav width. Real users' CLS excludes shifts within 500 ms of an input, and this case drives routes by hash, so it would count them. Everything else stays at CLS 0: first load and every switch that keeps the nav state; a toggle step may shift only content that moves horizontally by the nav width (checked below, so any other shift on it still fails).
+        const stepOf = e => [...steps].reverse().find(x => e.startTime >= x.t0);
+        const counted = shifts.filter(e => !e.hadRecentInput), toggleShifts = counted.filter(e => stepOf(e)?.toggled), plain = counted.filter(e => !stepOf(e)?.toggled);
+        const cls = plain.reduce((n, e) => n + e.value, 0);
+        const navToggles = steps.filter(x => x.toggled);
+        t.ok(navToggles.length >= 2, `the route sequence toggles the nav in both directions (${navToggles.map(x => x.to).join(', ')})`);
+        const stray = toggleShifts.flatMap(e => (e.sources || []).filter(x => { const p = x.previousRect, c = x.currentRect, w = stepOf(e).navW; return !(w > 100 && Math.abs(Math.abs(c.left - p.left) - w) <= 1 && Math.abs(c.top - p.top) <= 1 && Math.abs(c.height - p.height) <= 1); }));
+        t.ok(toggleShifts.length > 0 && stray.length === 0, `a nav toggle shifts only the content column, sideways by the nav width (${toggleShifts.length} shifts; stray: ${stray.map(x => `${Math.round(x.previousRect.left)},${Math.round(x.previousRect.top)} ${Math.round(x.previousRect.width)}x${Math.round(x.previousRect.height)} -> ${Math.round(x.currentRect.left)},${Math.round(x.currentRect.top)} ${Math.round(x.currentRect.width)}x${Math.round(x.currentRect.height)}`).join('; ') || 'none'})`);
         // The observer is proved live: a deliberate shift is counted.
         const probe = s.d.createElement('div'); probe.textContent = 'x'; s.main().prepend(probe); probe.style.height = '120px';
         // The entry arrives after the next frame: wait for it (a busy machine is late), not a fixed 300 ms.
-        await until(() => shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0) > cls, 'the layout-shift observer to report the deliberate shift', 200);
-        const after = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0);
+        const total = () => shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0), base = total();
+        await until(() => total() > base, 'the layout-shift observer to report the deliberate shift', 200);
+        const after = total();
         po.disconnect();
-        t.ok(after > cls, 'the layout-shift observer sees a deliberate shift (the measurement works)');
+        t.ok(after > base, 'the layout-shift observer sees a deliberate shift (the measurement works)');
         // Which rects moved (shadow-tree nodes are not exposed, so rects and heights name them), so a failure says where to reserve space.
-        const who = shifts.filter(e => !e.hadRecentInput && e.value > 0).map(e => `${e.value.toFixed(4)} ${(e.sources || []).map(x => `@${Math.round(x.previousRect.left)},${Math.round(x.previousRect.top)}->${Math.round(x.currentRect.top)} h${Math.round(x.previousRect.height)}->${Math.round(x.currentRect.height)}`).join(',')}`).join('; ');
+        const who = plain.filter(e => e.value > 0).map(e => `${e.value.toFixed(4)} ${(e.sources || []).map(x => `@${Math.round(x.previousRect.left)},${Math.round(x.previousRect.top)}->${Math.round(x.currentRect.top)} h${Math.round(x.previousRect.height)}->${Math.round(x.currentRect.height)}`).join(',')}`).join('; ');
         t.ok(cls < 0.001, `layout shift across first load and five route changes is ${cls.toFixed(4)}, expected 0 (${who})`);
         // After the CLS reading, so these extra route changes cannot add to it: a module that is already loaded must not be requested again.
         for (const to of ['#/reports', '#/overview', '#/orders']) await s.go(to);
@@ -281,6 +294,16 @@ export const appShellCases = [
         t.ok(ms('reports')[0] <= first, `the first load of the reports chunk took ${ms('reports')[0]?.toFixed(0)} ms, budget ${first.toFixed(0)}`);
         const warm = [...ms('orders').slice(1), ...ms('reports').slice(1), ...ms('overview').slice(1)];
         t.ok(warm.length >= 3 && Math.max(...warm) <= warmMs, `route changes to a loaded module took at most ${Math.max(...warm).toFixed(0)} ms (${warm.map(x => x.toFixed(0)).join(', ')}), budget ${warmMs.toFixed(0)}`);
+    })],
+
+    ['mountApp: a cold load of a module that declares nav: false draws without the nav column and shifts nothing (CLS 0)', async t => retryCase(async () => {
+        const s = await demo(t, 1280, { hash: '#/overview' });
+        const shifts = [], po = new s.win.PerformanceObserver(list => shifts.push(...list.getEntries()));
+        po.observe({ type: 'layout-shift', buffered: true });
+        await wait(800); po.disconnect();
+        t.ok(s.d.querySelector('pk-app-shell').hasAttribute('nav-hidden'), 'the shell has no nav column from the first draw');
+        const cls = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0);
+        t.ok(cls < 0.001, `layout shift on a cold load of #/overview is ${cls.toFixed(4)}, expected 0`);
     })],
 
     ['mountApp: mount and destroy 100 times leave no listener, observer, timer, fullscreen overlay or node behind, and nothing polls', async t => {
