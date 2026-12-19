@@ -295,7 +295,7 @@ export const dataDisplayCases = [
     ['table: the header context menu opens at the pointer and stays inside the viewport in right-to-left', async t => {
         const el = await t.mount(`<div dir="rtl"><pk-context-menu><pk-table label="P" columns='[{"key":"sku","label":"SKU"}]' rows='${rows}'></pk-table><pk-menu-item slot="menu">Hide column</pk-menu-item></pk-context-menu></div>`);
         const table = el.querySelector('pk-table'), menu = el.querySelector('pk-context-menu'); await t.settle();
-        const x = innerWidth - 4;
+        const x = document.documentElement.clientWidth - 4; // the width place() clamps to: innerWidth also counts a scrollbar a case earlier in the run may have left on the page
         table.shadowRoot.querySelector('thead th[data-key="sku"]').dispatchEvent(new MouseEvent('contextmenu', { clientX: x, clientY: 30, bubbles: true, composed: true, cancelable: true }));
         await t.settle(); t.ok(menu.open); const r = menu.part('menu').getBoundingClientRect();
         t.ok(r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight, 'the menu is inside the viewport'); t.ok(r.left - 2 <= x && x <= r.right + 8, `the menu sits against the pointer (kept inside the edge margin): x ${x}, menu ${r.left}-${r.right}`);
