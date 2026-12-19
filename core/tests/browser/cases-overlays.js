@@ -192,6 +192,21 @@ export const overlaysCases = [
         t.eq(document.activeElement.textContent, 'New', 'the item focused is the one the pk-open handler just swapped in, not the pre-swap "Old" one');
     }],
 
+    ['context menu: pk-list items, nested pk-tree items and a pk-card report their data-pk-context; elsewhere reports none; Shift+F10 on a focused tree item names it', async t => {
+        const host = t.stage('<div><pk-context-menu id="cm"><pk-list label="L"><li data-pk-context="li-1">One</li><li data-pk-context="li-2">Two</li></pk-list><pk-tree label="T"><pk-tree-item label="Root" expanded data-pk-context="root"><pk-tree-item label="Leaf" data-pk-context="leaf"></pk-tree-item></pk-tree-item></pk-tree><pk-card data-pk-context="card-1"><p id="cbody">Card</p></pk-card><p id="plain">Plain</p><pk-menu-item slot="menu">Open</pk-menu-item></pk-context-menu></div>'); await t.load(host);
+        const el = host.querySelector('#cm'); await t.settle();
+        let got; el.addEventListener('pk-open', e => { got = e.detail; });
+        const fire = n => { got = undefined; n.dispatchEvent(new MouseEvent('contextmenu', { clientX: 20, clientY: 20, bubbles: true, composed: true, cancelable: true })); };
+        const [i1, i2] = host.querySelectorAll('li'), leaf = host.querySelector('[data-pk-context="leaf"]');
+        fire(i2); t.eq(got?.context, 'li-2', 'a list item names itself');
+        fire(leaf.shadowRoot.querySelector('[part="row"]')); t.eq(got?.context, 'leaf', 'a nested tree item, right-clicked inside its own shadow row, names itself, not its parent');
+        fire(host.querySelector('#cbody')); t.eq(got?.context, 'card-1', 'content inside a card names the card');
+        fire(host.querySelector('#plain')); t.eq(got?.context, undefined, 'a click outside any marked node names none');
+        el.open = false; await t.settle(); const a = leaf.shadowRoot.querySelector('a'); a.focus(); got = undefined;
+        a.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, composed: true, cancelable: true })); await t.settle();
+        t.eq(got?.context, 'leaf', 'Shift+F10 on the focused tree item names it'); t.ok(el.open);
+    }],
+
     ['context menu: for attaches to unwrapped targets, prevents the native menu, follows added and removed targets, takes no layout space', async t => {
         const host = t.stage('<div><p id="a" class="cx">A</p><p id="b" class="cx">B</p><p id="c">C</p><pk-context-menu for=".cx"><pk-menu-item slot="menu">Rename</pk-menu-item></pk-context-menu></div>'); await t.load(host);
         const el = host.querySelector('pk-context-menu'); await t.settle();
