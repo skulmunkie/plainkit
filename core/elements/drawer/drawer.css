@@ -52,6 +52,14 @@
 
 :host([side="bottom"]) [part="handle"] { display: block; }
 
+[part="resize"] { position: absolute; inset-block: 0; width: 6px; cursor: ew-resize; touch-action: none; z-index: 2; }
+[part="resize"][hidden], :host([side="bottom"]) [part="resize"] { display: none; }
+:host(:not([side])) [part="resize"], :host([side="right"]) [part="resize"] { inset-inline-start: 0; }
+:host([side="left"]) [part="resize"] { inset-inline-end: 0; }
+[part="resize"]:hover { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+[part="resize"]:focus-visible { outline: var(--focus-ring); outline-offset: -2px; background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+@media (--phone) { [part="resize"] { display: none; } }
+
 [part="header"] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex: none; padding: var(--pad-drawer); border-bottom: 1px solid var(--color-border); }
 
 [part="title"] { margin: 0; font-family: var(--font-heading); font-size: var(--text-lg); }
