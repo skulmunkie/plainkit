@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-23
+
+### Added
+
+- `pk-switch` / `PkSwitch`: added `label` (`AriaLabel` in Blazor) to set `aria-label` on the inner switch control when no adjacent label text is present. (#2222)
+- `pk-context-menu` / `wireContextMenu` (`js/context-actions.js`): added support for nested submenus (`children` -> `pk-menu-item[slot="submenu"]`), leading item icons (`icon` -> `pk-icon[slot="prefix"]`), and section dividers/headers (`divider` / `header`). (#2225)
+
+### Fixed
+
+- `pk-dashboard-page`: reserve `min-block-size` on chart and table cards only while `[data-state="loading"]`, avoiding a transparent strip once content is ready. (#2210)
+- `pk-table`: added `min-inline-size: 0` on `:host` and `[part="scroll"]` so wide tables scroll horizontally inside narrow flex/grid containers (such as `pk-drawer`) instead of clipping. (#2221)
+
 ## [0.42.0] - 2026-12-19
 
 ### Added

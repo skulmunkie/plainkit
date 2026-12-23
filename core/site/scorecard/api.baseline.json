@@ -1,5 +1,5 @@
 {
- "release": "0.42.0",
+ "release": "0.43.0",
  "classes": [
   "btn-ghost",
   "btn-group",
@@ -5560,6 +5560,8 @@
   "pk-switch:prop:invalid",
   "pk-switch:prop:invalid:default=false",
   "pk-switch:prop:invalid:type=boolean",
+  "pk-switch:prop:label",
+  "pk-switch:prop:label:type=string",
   "pk-switch:prop:labelPosition",
   "pk-switch:prop:labelPosition:default=\"end\"",
   "pk-switch:prop:labelPosition:type=enum",
