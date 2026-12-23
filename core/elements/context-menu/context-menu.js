@@ -45,7 +45,7 @@ export default Base => class extends Base {
         on('pointermove', e => { if (this.$pt && Math.hypot(e.clientX - this.$pt[0], e.clientY - this.$pt[1]) > 10) clearTimeout(this.$t); });
         // The click that follows the long press lifts on the target: swallow it once, so the press only opens the menu.
         on('click', e => { if (!this.$swallow) return; this.$swallow = false; if (!this.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
-        on('pk-select', () => this.open && this.request('select'));
+        on('pk-select', e => { if (this.open && !e.target?.querySelector?.('[slot="submenu"]')) this.request('select'); });
     }
     unbind() { for (const [t, f, o] of this.$ls ?? []) this.$g.removeEventListener(t, f, o); this.$ls = []; clearTimeout(this.$t); }
     disconnected() { this.stop(); this.unbind(); }
