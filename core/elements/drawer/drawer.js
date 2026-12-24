@@ -70,7 +70,7 @@ export default Base => class extends Base {
     changed(name) {
         if (name === 'open') {
             if (this.open && this.resizable && this.resizeKey && !(this.width > 0)) {
-                try { const saved = Number(localStorage.getItem(`pk-drawer-w:${this.resizeKey}`)); if (saved > 0) this.width = saved; } catch {}
+                try { const saved = Number(localStorage.getItem(`pk-drawer-w:${this.resizeKey}`)); if (saved > 0) this.width = saved; } catch (e) { this.log.debug('resizeKey read failed', e); }
             }
             syncDialog(this, this.part('panel')); this.empty();
         }
@@ -95,7 +95,7 @@ export default Base => class extends Base {
     commitWidth(w) {
         const clamped = clampDrawerWidth(w, this.minWidth, this.maxWidth, globalThis.innerWidth || 0);
         this.width = clamped;
-        if (this.resizeKey) try { localStorage.setItem(`pk-drawer-w:${this.resizeKey}`, String(clamped)); } catch {}
+        if (this.resizeKey) try { localStorage.setItem(`pk-drawer-w:${this.resizeKey}`, String(clamped)); } catch (e) { this.log.debug('resizeKey write failed', e); }
         this.emit('pk-width-change', { width: clamped });
     }
     rDown(e) {
