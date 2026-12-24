@@ -31,7 +31,15 @@ export default Base => class extends Base {
     get nav() { const a = this.slotted('nav'); return a.find(e => e.localName === 'pk-side-nav') ?? a[0]?.querySelector('pk-side-nav') ?? null; }
     changed(name) {
         if (name === 'navOpen' && this.nav) this.nav.open = this.navOpen;
-        else if (name === 'navHidden') this.saveNav();
+        else if (name === 'navHidden') { this.slideMain(); this.saveNav(); }
+    }
+    // The nav column appearing or going changes the main column's x at once (a layout shift, #2215). Play the move back as a transform instead: measure the inline-start edge with the old and the new state (the attribute is flipped back for one forced layout, the host ignores its own echo), then slide from the old to the new place. No slide before the first draw, on a drawer (no delta), under reduced motion, or when the host is not laid out.
+    slideMain() {
+        const main = this.part('main'), v = this.navHidden;
+        if (!this.isConnected || !this.$w || !main?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.$r = 'navHidden'; this.toggleAttribute('nav-hidden', !v); const rtl = getComputedStyle(this).direction === 'rtl', edge = () => { const r = main.getBoundingClientRect(); return rtl ? r.right : r.left; }, from = edge(); this.toggleAttribute('nav-hidden', v); this.$r = null; this.$slide?.cancel(); // the old place is where the column looks to be (a slide still running counts), the new one is where it is
+        const dx = from - edge(), cs = getComputedStyle(this);
+        this.$slide = dx ? main.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: parseFloat(cs.getPropertyValue('--duration-fast')) * 1000 || 0, easing: cs.getPropertyValue('--ease') || 'ease' }) : null;
     }
     get navKey() { const k = this.nav?.getAttribute('persist'); return k ? `${k}:nav-hidden` : ''; }
     saveNav() {
