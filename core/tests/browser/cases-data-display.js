@@ -304,6 +304,7 @@ export const dataDisplayCases = [
     ['table: wireContextMenu (js/context-actions.js, issue #586) paints Select/Deselect per row from its own selection state, and dispatches through the same run(action) a toolbar uses', async t => {
         const { wireContextMenu } = await import('../../js/context-actions.js');
         const el = await t.mount(`<pk-context-menu><pk-table label="P" selectable columns='${cols}' rows='${rows}'></pk-table></pk-context-menu>`);
+        await t.load(el);
         const table = el.querySelector('pk-table'); await t.settle();
         const calls = [];
         const select = id => { table.selected = table.selected.includes(id) ? table.selected.filter(x => x !== id) : [...table.selected, id]; };
@@ -312,6 +313,7 @@ export const dataDisplayCases = [
 
         const rowAt = id => table.shadowRoot.querySelector(`tbody tr[data-pk-context="${id}"]`);
         rowAt('2').querySelector('td').dispatchEvent(new MouseEvent('contextmenu', { clientX: 5, clientY: 5, bubbles: true, composed: true, cancelable: true }));
+        await t.load(el);
         await t.settle();
         const items = [...el.querySelectorAll('pk-menu-item[slot="menu"]')];
         t.eq(items.length, 2); t.ok(!items[0].disabled, 'row 2 is not selected: Select is enabled'); t.ok(items[1].disabled, 'Deselect is disabled while unselected');
@@ -322,6 +324,7 @@ export const dataDisplayCases = [
 
         // A disabled row never dispatches: opening again after selecting flips which item is disabled, and clicking the now-disabled Select does nothing.
         rowAt('2').querySelector('td').dispatchEvent(new MouseEvent('contextmenu', { clientX: 5, clientY: 5, bubbles: true, composed: true, cancelable: true }));
+        await t.load(el);
         await t.settle();
         const items2 = [...el.querySelectorAll('pk-menu-item[slot="menu"]')];
         t.ok(items2[0].disabled, 'Select is now disabled (row 2 is selected)'); t.ok(!items2[1].disabled);

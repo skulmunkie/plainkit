@@ -31,6 +31,13 @@
       "description": "The form field name."
     },
     {
+      "name": "label",
+      "type": "string",
+      "default": "",
+      "reflect": true,
+      "description": "Accessible name (aria-label) when the switch has no visible label text."
+    },
+    {
       "name": "value",
       "type": "string",
       "default": "on",

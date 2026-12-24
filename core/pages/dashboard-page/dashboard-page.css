@@ -19,8 +19,9 @@ pk-tab-panel { padding-block-start: var(--space-4); }
 [part="grid"] > pk-card[data-kind="stat"]::part(card) { flex: 1; }
 [part="grid"] > pk-card[data-kind="stat"] > pk-stat::part(tile) { padding: 0; background: transparent; border: 0; border-radius: 0; }
 [part="grid"] > pk-card[data-kind="stat"] > pk-stat::part(label) { display: none; }
-[part="grid"] > pk-card[data-kind="chart"] { min-block-size: calc(var(--space-12) * 6); }
-/* A table spans the whole row (it needs the width for its columns; a phone-width grid has one column anyway) and keeps a reserve like a chart. */
-[part="grid"] > pk-card[data-kind="table"] { grid-column: 1 / -1; min-block-size: calc(var(--space-12) * 4); }
+[part="grid"] > pk-card[data-kind="chart"][data-state="loading"] { min-block-size: calc(var(--space-12) * 6); }
+/* A table spans the whole row (it needs the width for its columns; a phone-width grid has one column anyway) and keeps a reserve while loading. */
+[part="grid"] > pk-card[data-kind="table"] { grid-column: 1 / -1; }
+[part="grid"] > pk-card[data-kind="table"][data-state="loading"] { min-block-size: calc(var(--space-12) * 4); }
 /* The loading skeleton (10rem) plus the card chrome is taller than a stat card's reserved height: the card grew while loading and shrank when the stat arrived, shifting the cards below (CLS under load). A skeleton that fits the reserve keeps the card one size. */
 [part="grid"] > pk-card[data-kind="stat"] > pk-skeleton { block-size: calc(var(--space-12) * 2); }

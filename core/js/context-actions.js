@@ -30,14 +30,19 @@ const h = (doc, tag, attrs = {}, text) => {
 export function wireContextMenu(menuEl, { items, run, resolve = detail => detail?.context } = {}) {
     const doc = menuEl.ownerDocument;
     let target = null;
+    const buildItem = (it, slot) => {
+        if (it.divider || it.type === 'divider') return h(doc, 'pk-menu-item', { slot, type: 'divider' });
+        if (it.header || it.type === 'header') return h(doc, 'pk-menu-item', { slot, type: 'header' }, it.header ?? it.label ?? '');
+        const row = h(doc, 'pk-menu-item', { slot, value: it.action, 'data-action': it.action, disabled: !!it.disabled, danger: !!it.danger }, it.label);
+        if (it.icon) row.append(h(doc, 'pk-icon', { slot: 'prefix', name: it.icon }));
+        if (it.shortcut) row.append(h(doc, 'span', { slot: 'suffix' }, it.shortcut));
+        if (Array.isArray(it.children)) for (const child of it.children) row.append(buildItem(child, 'submenu'));
+        return row;
+    };
     const paint = () => {
         for (const row of menuEl.querySelectorAll(':scope > [slot="menu"]')) row.remove();
         const list = items ? items(target) ?? [] : [];
-        for (const it of list) {
-            const row = h(doc, 'pk-menu-item', { slot: 'menu', value: it.action, 'data-action': it.action, disabled: !!it.disabled, danger: !!it.danger }, it.label);
-            if (it.shortcut) row.append(h(doc, 'span', { slot: 'suffix' }, it.shortcut));
-            menuEl.append(row);
-        }
+        for (const it of list) menuEl.append(buildItem(it, 'menu'));
     };
     const onOpen = e => { target = resolve(e.detail); paint(); };
     const onSelect = e => {
