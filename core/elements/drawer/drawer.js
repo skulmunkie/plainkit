@@ -37,6 +37,12 @@ export function swipeOutcome(side, dx, dy, elapsedMs, size) {
     return shouldClose(dragOffset(side, dx, dy), size, elapsedMs) ? 'close' : 'cancel';
 }
 
+export function clampDrawerWidth(w, min = 240, max = 0, viewportW = Infinity) {
+    const lo = Math.max(120, Number(min) || 240);
+    const hi = Math.min(viewportW > 0 ? viewportW : Infinity, Number(max) > 0 ? Number(max) : Infinity);
+    return Math.round(Math.max(lo, Math.min(Math.max(lo, hi), Number(w) || lo)));
+}
+
 // pk-drawer: a panel on a native modal <dialog>, pinned to an edge, closed by Escape, the backdrop (unless persistent), the close button or a swipe.
 export default Base => class extends Base {
     connected() {
@@ -50,12 +56,81 @@ export default Base => class extends Base {
             dlg.addEventListener('pointermove', e => this.move(e));
             dlg.addEventListener('pointerup', e => this.up(e));
             dlg.addEventListener('pointercancel', () => this.reset());
+            const res = this.part('resize');
+            res.addEventListener('pointerdown', e => this.rDown(e));
+            res.addEventListener('pointermove', e => this.rMove(e));
+            res.addEventListener('pointerup', e => this.rUp(e));
+            res.addEventListener('pointercancel', () => { this.$r = null; });
+            res.addEventListener('keydown', e => this.rKey(e));
         }
         syncDialog(this, dlg);
         this.empty();
     }
     disconnected() { const d = this.part('panel'); if (d.open) d.close(); }
-    changed(name) { if (name === 'open') { syncDialog(this, this.part('panel')); this.empty(); } }
+    changed(name) {
+        if (name === 'open') {
+            if (this.open && this.resizable && this.resizeKey && !(this.width > 0)) {
+                try { const saved = Number(localStorage.getItem(`pk-drawer-w:${this.resizeKey}`)); if (saved > 0) this.width = saved; } catch (e) { this.log.debug('resizeKey read failed', e); }
+            }
+            syncDialog(this, this.part('panel')); this.empty();
+        }
+    }
+    updated() {
+        const dlg = this.part('panel'), res = this.part('resize'), side = normalizeSide(this.side);
+        res.hidden = !this.resizable || side === 'bottom';
+        const vw = globalThis.innerWidth || 0;
+        const lo = Math.max(120, Number(this.minWidth) || 240);
+        const hi = Math.min(vw > 0 ? vw : Infinity, Number(this.maxWidth) > 0 ? Number(this.maxWidth) : Infinity);
+        if (this.width > 0 && side !== 'bottom') {
+            const w = clampDrawerWidth(this.width, this.minWidth, this.maxWidth, vw);
+            dlg.style.width = `${w}px`;
+            res.setAttribute('aria-valuenow', String(w));
+        } else {
+            dlg.style.width = '';
+            res.setAttribute('aria-valuenow', String(Math.round(dlg.offsetWidth || lo)));
+        }
+        res.setAttribute('aria-valuemin', String(lo));
+        res.setAttribute('aria-valuemax', String(Number.isFinite(hi) ? Math.round(hi) : Math.max(lo, vw || 1200)));
+    }
+    commitWidth(w) {
+        const clamped = clampDrawerWidth(w, this.minWidth, this.maxWidth, globalThis.innerWidth || 0);
+        this.width = clamped;
+        if (this.resizeKey) try { localStorage.setItem(`pk-drawer-w:${this.resizeKey}`, String(clamped)); } catch (e) { this.log.debug('resizeKey write failed', e); }
+        this.emit('pk-width-change', { width: clamped });
+    }
+    rDown(e) {
+        if (!this.resizable || normalizeSide(this.side) === 'bottom' || e.button > 0) return;
+        e.stopPropagation(); e.preventDefault();
+        const res = this.part('resize'), dlg = this.part('panel');
+        res.setPointerCapture?.(e.pointerId);
+        this.$r = { id: e.pointerId, x: e.clientX, w: dlg.offsetWidth || clampDrawerWidth(this.width, this.minWidth, this.maxWidth, globalThis.innerWidth || 0) };
+    }
+    rMove(e) {
+        const r = this.$r; if (!r) return;
+        const side = normalizeSide(this.side);
+        const next = side === 'left' ? r.w + (e.clientX - r.x) : r.w - (e.clientX - r.x);
+        this.width = clampDrawerWidth(next, this.minWidth, this.maxWidth, globalThis.innerWidth || 0);
+    }
+    rUp(e) {
+        const r = this.$r; if (!r) return;
+        this.$r = null;
+        this.part('resize').releasePointerCapture?.(e.pointerId);
+        this.commitWidth(this.width);
+    }
+    rKey(e) {
+        if (!this.resizable || normalizeSide(this.side) === 'bottom') return;
+        const side = normalizeSide(this.side), step = e.shiftKey ? 48 : 16, cur = this.width > 0 ? this.width : (this.part('panel').offsetWidth || 384);
+        const lo = Math.max(120, Number(this.minWidth) || 240), vw = globalThis.innerWidth || 1200;
+        const hi = Math.min(vw, Number(this.maxWidth) > 0 ? Number(this.maxWidth) : vw);
+        let next = null;
+        if (e.key === 'ArrowLeft') next = cur + (side === 'left' ? -step : step);
+        else if (e.key === 'ArrowRight') next = cur + (side === 'left' ? step : -step);
+        else if (e.key === 'Home') next = lo;
+        else if (e.key === 'End') next = hi;
+        if (next === null) return;
+        e.preventDefault();
+        this.commitWidth(next);
+    }
     // Checked a microtask later (#1807): a framework may set open before heading and the children in the same batch.
     empty() { queueMicrotask(() => { if (this.open && !this.heading && !this.childElementCount && !this.textContent.trim()) this.warnOnce('empty', 'was opened with no heading and no content: it will show an empty panel'); }); }
     show() { this.open = true; }

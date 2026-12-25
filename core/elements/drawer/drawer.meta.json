@@ -68,6 +68,45 @@
       "default": false,
       "reflect": true,
       "description": "A non-modal inspector: it sits inside the nearest positioned ancestor instead of the viewport, has no backdrop and no focus trap, and the page behind stays usable. Escape still asks to close."
+    },
+    {
+      "name": "resizable",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Shows a drag/keyboard resize handle on the inner edge of left and right drawers."
+    },
+    {
+      "name": "width",
+      "type": "number",
+      "default": 0,
+      "reflect": false,
+      "commit": "pk-width-change",
+      "description": "Controlled drawer width in pixels (0 uses --pk-drawer-w)."
+    },
+    {
+      "name": "minWidth",
+      "attr": "min-width",
+      "type": "number",
+      "default": 240,
+      "reflect": false,
+      "description": "Minimum width in pixels when resizing."
+    },
+    {
+      "name": "maxWidth",
+      "attr": "max-width",
+      "type": "number",
+      "default": 0,
+      "reflect": false,
+      "description": "Maximum width in pixels when resizing (0 uses the viewport width)."
+    },
+    {
+      "name": "resizeKey",
+      "attr": "resize-key",
+      "type": "string",
+      "default": "",
+      "reflect": false,
+      "description": "Optional localStorage key suffix to persist and restore the drawer width."
     }
   ],
   "slots": [
@@ -100,12 +139,24 @@
         "reason": "string"
       },
       "description": "escape, backdrop, close button, swipe or method."
+    },
+    {
+      "name": "pk-width-change",
+      "detail": "{ width: number }",
+      "detailProps": {
+        "width": "number"
+      },
+      "description": "The user resized the drawer width."
     }
   ],
   "parts": [
     {
       "name": "panel",
       "description": "The floating panel"
+    },
+    {
+      "name": "resize",
+      "description": "Resize handle on the inner edge of left/right drawers"
     },
     {
       "name": "handle",
