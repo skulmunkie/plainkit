@@ -11,6 +11,10 @@ label { display: none; }
 :host([disabled]) .box { opacity: 0.55; cursor: not-allowed; }
 select { flex: 1; align-self: stretch; min-width: 0; padding: var(--space-2) 0; border: 0; outline: 0; background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-read); line-height: 1.3; }
 @media (--phone) { .box { min-height: var(--touch-target); } select { font-size: 16px; min-height: var(--touch-target); } }
+@media (--touch-short) {
+    .box { min-height: var(--touch-target); }
+    select { min-height: var(--touch-target); }
+}
 select { cursor: pointer; appearance: none; padding-inline-end: var(--space-6); }
 select option, select optgroup { background: var(--color-flyout); color: var(--color-text); }
 .chev { position: absolute; inset-inline-end: var(--space-3); top: calc(50% - 0.35em); width: 0.4em; height: 0.4em; border: solid var(--color-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }

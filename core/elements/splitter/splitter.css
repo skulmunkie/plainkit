@@ -48,3 +48,6 @@
     :host([collapsible]:not([orientation="vertical"])) [part="end"] { grid-area: 3 / 1; }
     :host([collapsible]:not([orientation="vertical"])) .toggle { grid-area: 2 / 1; align-self: center; justify-self: start; margin-block-start: 0; margin-inline-start: var(--space-2); }
 }
+@media (--touch-short) {
+    :host { --_t: var(--touch-target); --_h: max(var(--pk-splitter-handle, var(--space-2)), var(--touch-target)); }
+}

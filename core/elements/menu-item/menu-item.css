@@ -65,6 +65,9 @@
     :host([type="divider"]) { min-height: 0; }
     :host([has-submenu]) [part="chevron"]::before { content: "\2304"; }
 }
+@media (--touch-short) {
+    :host { min-height: var(--touch-target); }
+}
 
 [part="submenu"] { display: none; position: fixed; top: 0; left: 0; z-index: var(--z-pop); box-sizing: border-box; min-width: 12rem; padding: var(--space-1); background: var(--color-panel); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-pop); }
 

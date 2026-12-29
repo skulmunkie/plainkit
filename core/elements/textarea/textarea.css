@@ -20,3 +20,8 @@ input, textarea, select { flex: 1; align-self: stretch; min-width: 0; padding: v
 textarea { min-height: calc(var(--ctl-h) * 1.6); resize: vertical; }
 :host([autogrow]) textarea { min-height: var(--ctl-h); resize: none; field-sizing: content; max-height: var(--pk-textarea-max-height, none); }
 @media (--phone) { .box { min-height: var(--touch-target); } input, select { min-height: var(--touch-target); } input, textarea, select { font-size: 16px; } :host([autogrow]) textarea { min-height: var(--touch-target); } }
+@media (--touch-short) {
+    .box { min-height: var(--touch-target); }
+    input, select { min-height: var(--touch-target); }
+    :host([autogrow]) textarea { min-height: var(--touch-target); }
+}

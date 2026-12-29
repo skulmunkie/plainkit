@@ -12,3 +12,7 @@ label { display: none; margin-block-end: var(--space-1); }
 .sw:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 :host([disabled]) .wrap { opacity: 0.55; }
 @media (--phone) { .sw { width: var(--touch-target); height: var(--touch-target); } .hex { min-height: var(--touch-target); font-size: 16px; } }
+@media (--touch-short) {
+    .sw { width: var(--touch-target); height: var(--touch-target); }
+    .hex { min-height: var(--touch-target); }
+}

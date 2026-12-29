@@ -36,3 +36,8 @@ input { flex: 1; align-self: stretch; min-width: 0; text-overflow: ellipsis; pad
 :host([floating]) input { padding: 1.15rem 0 0.2rem; }
 :host([floating]) .box:focus-within .fl, :host([floating][has-value]) .fl { bottom: auto; top: var(--space-1); align-items: flex-start; font-size: var(--text-meta); }
 @media (--phone) { :host { min-width: calc(var(--touch-target) * 1.6); } .box, input { min-height: var(--touch-target); } input { font-size: 16px; } .ib { width: var(--touch-target); height: var(--touch-target); } }
+@media (--touch-short) {
+    :host { min-width: calc(var(--touch-target) * 1.6); }
+    .box, input { min-height: var(--touch-target); }
+    .ib { width: var(--touch-target); height: var(--touch-target); }
+}

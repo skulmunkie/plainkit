@@ -7,7 +7,7 @@
 [part="copy"] { font: inherit; color: inherit; background: none; border: 1px solid var(--cv-border); border-radius: var(--radius-sm); padding: 0 var(--space-2); cursor: pointer; }
 [part="copy"]:focus-visible { outline: var(--focus-ring); }
 [part="copy"]:hover { background: var(--cv-hover); }
-@media (--phone) { [part="copy"] { min-block-size: var(--touch-target); min-inline-size: var(--touch-target); } }
+@media (--phone), (--touch-short) { [part="copy"] { min-block-size: var(--touch-target); min-inline-size: var(--touch-target); } }
 [part="status"] { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 [part="body"] { position: relative; flex: 1; min-block-size: 0; max-block-size: var(--pk-code-view-max-height, none); overflow: auto; font-family: var(--font-mono); font-size: var(--text-read); line-height: 1.5; tab-size: 4; }

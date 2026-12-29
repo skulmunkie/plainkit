@@ -98,3 +98,6 @@
     .te-row > pk-button { grid-column: 3; }
     .te-row > pk-button { min-height: var(--touch-target); }
 }
+@media (--touch-short) {
+    .te-row > pk-button { min-height: var(--touch-target); }
+}

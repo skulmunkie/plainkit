@@ -84,6 +84,14 @@ tr[data-skeleton] td::before { content: ""; display: block; block-size: 4.5em; b
     :host([cards]) ::slotted(pk-button) { --pk-button-white-space: normal; }
     :host([cards]) ::slotted(*) { min-inline-size: 0; max-inline-size: 100%; overflow-x: clip; }
 }
+@media (--touch-short) {
+    th button { min-block-size: var(--touch-target); min-inline-size: var(--touch-target); }
+    [data-check] input { inline-size: var(--touch-target); block-size: var(--touch-target); }
+    tr[data-clickable], td[data-key][tabindex] { block-size: var(--touch-target); }
+    a[data-row-link], :host([cards]) ::slotted(a) { min-block-size: var(--touch-target); }
+    tr[data-filters] input[type="search"] { min-block-size: var(--touch-target); }
+    :host([cards]) tr[data-clickable] { min-block-size: var(--touch-target); }
+}
 /* Issue 1218: shed 1, 2, 3 drops a column below 24, 36, 48rem of table width (phone cards keep all: their td rule is more specific). */
 @container (max-width: 48rem) { [data-shed="3"] { display: none; } }
 @container (max-width: 36rem) { [data-shed="2"] { display: none; } }

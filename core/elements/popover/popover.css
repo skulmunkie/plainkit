@@ -60,7 +60,7 @@
 @media (prefers-contrast: more) { [part="panel"] { backdrop-filter: none; background: var(--color-panel); } }
 @supports not (backdrop-filter: blur(1px)) { [part="panel"] { background: var(--color-panel); } }
 
-@media (--phone) { [part="cancel"], [part="confirm"] { min-height: var(--touch-target); } }
+@media (--phone), (--touch-short) { [part="cancel"], [part="confirm"] { min-height: var(--touch-target); } }
 
 
 :host(:not([variant="confirm"])) [part="actions"] { display: none; }

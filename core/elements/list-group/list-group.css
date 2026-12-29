@@ -14,3 +14,6 @@
 :host([dense]) ::slotted([data-depth="2"]) { padding-inline-start: calc(var(--space-2) + 2 * var(--space-4)); }
 :host([dense]) ::slotted([data-depth="3"]) { padding-inline-start: calc(var(--space-2) + 3 * var(--space-4)); }
 @media (--phone) { :host([dense][variant="action"]) ::slotted(a), :host([dense][variant="action"]) ::slotted(button) { min-block-size: var(--touch-target); align-items: center; } }
+@media (--touch-short) {
+    :host([dense][variant="action"]) ::slotted(a), :host([dense][variant="action"]) ::slotted(button) { min-block-size: var(--touch-target); }
+}

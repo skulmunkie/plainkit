@@ -22,3 +22,6 @@ button:focus-visible, select:focus-visible { outline: var(--focus-ring); outline
     [part="status"] { display: block; }
     nav { justify-content: center; }
 }
+@media (--touch-short) {
+    :host { --_s: var(--pk-pagination-size, var(--touch-target)); }
+}
