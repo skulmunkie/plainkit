@@ -53,6 +53,20 @@ export function resizeRect(r, name, dx, dy, { min = 1, ratio = false, centre = f
     };
 }
 
+// A point turned clockwise by `deg` degrees about the origin (y points down), and the rotation an element declares in data-r (degrees; anything not a number reads as 0).
+export const turn = (x, y, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+export const angleOf = el => { const n = Number(el.dataset?.r); return Number.isFinite(n) ? n : 0; };
+
+// resizeRect for a rect turned by `deg` about its centre (#2241): the world drag (dx, dy) is read in the rect's own axes, and the side or point that stays
+// (the opposite side, or the centre with `centre`) stays where it is on screen, so the new centre moves along the turned axes. The angle itself never changes.
+export function resizeTurned(r, deg, name, dx, dy, o = {}) {
+    if (!deg) return resizeRect(r, name, dx, dy, o);
+    const n = resizeRect(r, name, ...turn(dx, dy, -deg), o), fx = name.includes('w') ? -1 : name.includes('e') ? 1 : 0, fy = name.includes('n') ? -1 : name.includes('s') ? 1 : 0;
+    const mid = q => [q.x + q.w / 2, q.y + q.h / 2], fixed = q => (o.centre ? mid(q) : [fx < 0 ? q.x + q.w : fx > 0 ? q.x : q.x + q.w / 2, fy < 0 ? q.y + q.h : fy > 0 ? q.y : q.y + q.h / 2]);
+    const [cx, cy] = mid(r), [nx, ny] = mid(n), [a, b] = fixed(r), [c, d] = fixed(n), [ox, oy] = turn(a - cx, b - cy, deg), [px, py] = turn(c - nx, d - ny, deg);
+    return { x: cx + ox - px - n.w / 2, y: cy + oy - py - n.h / 2, w: n.w, h: n.h };
+}
+
 // A world rect as frame pixels for a view { x, y, zoom } (x and y are where the world origin sits), and a frame rect back as a world rect.
 export const toFrame = (v, r) => ({ x: v.x + r.x * v.zoom, y: v.y + r.y * v.zoom, w: r.w * v.zoom, h: r.h * v.zoom });
 export const fromFrame = (v, r) => ({ x: (r.x - v.x) / v.zoom, y: (r.y - v.y) / v.zoom, w: r.w / v.zoom, h: r.h / v.zoom });
