@@ -2,14 +2,14 @@
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, what) => { for (let i = 0; i < 100; i++) { const v = fn(); if (v) return v; await wait(50); } throw new Error(`timed out waiting for ${what}`); };
 
-async function frame(t, html, width, dir = '') {
+async function frame(t, html, width, dir = '', height = 500) {
     const { sampleDoc } = await import('../../site/gallery/frame.js');
     const f = document.createElement('iframe');
-    f.title = 'sample'; f.style.width = `${width}px`; f.style.height = '500px'; f.style.border = '0';
+    f.title = 'sample'; f.style.width = `${width}px`; f.style.height = `${height}px`; f.style.border = '0';
     const loaded = new Promise(r => f.addEventListener('load', r, { once: true }));
     t.stage('').append(f); f.srcdoc = sampleDoc(dir ? `<div dir="${dir}">${html}</div>` : html); await loaded;
     const win = f.contentWindow;
-    await until(() => win.customElements.get('pk-menu-bar') && win.customElements.get('pk-dropdown') && win.customElements.get('pk-menu-item'), 'the menu bar elements to be defined in the frame');
+    await until(() => (!html.includes('pk-menu-bar') || win.customElements.get('pk-menu-bar')) && win.customElements.get('pk-dropdown') && win.customElements.get('pk-menu-item'), 'the menu bar elements to be defined in the frame');
     await t.settle(); await wait(60);
     const doc = f.contentDocument;
     const bar = doc.querySelector('pk-menu-bar');
@@ -94,3 +94,41 @@ export const menuBarCases = [
         t.eq(bar.part('toggle').getBoundingClientRect().width, 0);
     }],
 ];
+
+// Issue 2254: a long menu on a phone uses the room below its trigger and shows that it scrolls.
+const LONG = '<pk-dropdown><button slot="trigger">Tools</button>' + Array.from({ length: 20 }, (_, i) => `<pk-menu-item>Tool ${i + 1}</pk-menu-item>`).join('') + '</pk-dropdown>';
+const openLong = async (t, width) => {
+    const { doc, win, drops, btn } = await frame(t, LONG, width, '', 844);
+    btn(0).click(); await t.settle(); await wait(250);
+    const menu = drops[0].part('menu');
+    return { doc, win, menu, drop: drops[0], rect: menu.getBoundingClientRect(), vh: win.innerHeight, cap: 24 * parseFloat(win.getComputedStyle(doc.documentElement).fontSize) };
+};
+menuBarCases.push(
+    ['dropdown: on a 375x844 phone a 20 item menu is taller than the desktop cap and stays inside the viewport (#2254)', async t => {
+        const { rect, vh, menu, cap } = await openLong(t, 375);
+        t.ok(rect.height > cap + 40, `the menu is ${Math.round(rect.height)}px tall, expected more than the old ${cap}px cap`);
+        t.ok(rect.top >= 0 && rect.bottom <= vh, `the menu (${Math.round(rect.top)} to ${Math.round(rect.bottom)}) leaves the ${vh}px viewport`);
+        t.ok(menu.scrollHeight > menu.clientHeight, 'twenty items still scroll');
+    }],
+    ['dropdown: an overflowing menu has a scroll cue (scroll shadows), on a phone and on desktop (#2254)', async t => {
+        for (const w of [375, 800]) {
+            const { menu } = await openLong(t, w);
+            t.ok(menu.scrollHeight > menu.clientHeight, 'it overflows');
+            const cs = getComputedStyle(menu);
+            t.ok(cs.backgroundAttachment.includes('local') && cs.backgroundImage.includes('gradient'), `width ${w}: no scroll shadow (attachment "${cs.backgroundAttachment}")`);
+        }
+    }],
+    ['dropdown: on desktop a long menu keeps the 24rem cap (#2254)', async t => {
+        const { rect, cap } = await openLong(t, 800);
+        t.ok(rect.height <= cap + 2, `the menu is ${Math.round(rect.height)}px tall, expected at most ${cap}px`);
+    }],
+    ['dropdown: arrow keys still scroll a long menu to its last item (#2254)', async t => {
+        const { win, menu, drop } = await openLong(t, 375);
+        const items = [...drop.querySelectorAll('pk-menu-item')]; key(win, drop.querySelector('[slot=trigger]'), 'ArrowDown'); await t.settle(); t.ok(items.includes(win.document.activeElement), 'ArrowDown on the trigger focuses the first item');
+        for (let i = 0; i < 19; i++) { key(win, win.document.activeElement, 'ArrowDown'); await wait(15); }
+        await t.settle(); await wait(60);
+        const m = menu.getBoundingClientRect(), r = items.at(-1).getBoundingClientRect();
+        t.ok(r.bottom <= m.bottom + 1 && r.top >= m.top - 1, `the last item (${Math.round(r.top)} to ${Math.round(r.bottom)}) is not inside the menu (${Math.round(m.top)} to ${Math.round(m.bottom)})`);
+        t.ok(menu.scrollTop > 0, 'the menu scrolled');
+    }],
+);

@@ -15,7 +15,14 @@ slot[name="trigger"][hidden] { display: none; }
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--space-1);
-    background: var(--surface-tint, var(--color-panel));
+    --_fill: var(--surface-tint, var(--color-panel));
+    --_edge: color-mix(in srgb, var(--color-text) 22%, transparent);
+    background:
+        linear-gradient(var(--_fill) 30%, transparent) top / 100% var(--space-6) no-repeat local,
+        linear-gradient(transparent, var(--_fill) 70%) bottom / 100% var(--space-6) no-repeat local,
+        linear-gradient(var(--_edge), transparent) top / 100% var(--space-3) no-repeat scroll,
+        linear-gradient(transparent, var(--_edge)) bottom / 100% var(--space-3) no-repeat scroll,
+        var(--_fill);
     color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
@@ -25,6 +32,9 @@ slot[name="trigger"][hidden] { display: none; }
 }
 
 :host([open]) [part="menu"] { display: block; }
+
+/* A phone: the menu takes the room the positioner finds on its side of the trigger (it cuts the menu to it), not the 24rem desktop cap. */
+@media (--phone) { [part="menu"] { max-height: calc(100dvh - 2 * var(--space-4)); } }
 
 /* A mega menu: a wide panel whose items flow into columns; a single column when the screen is narrow. */
 :host([mega]) [part="menu"] { width: min(48rem, calc(100vw - 2 * var(--space-4))); max-width: none; }
