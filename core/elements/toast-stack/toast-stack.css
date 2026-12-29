@@ -1,4 +1,4 @@
-/* pk-toast-stack: a fixed column at one screen position; --pk-toast-stack-offset-block-end lifts a bottom stack above a persistent bar. It lets clicks through except on the toasts themselves. */
+/* pk-toast-stack: a fixed column at one screen position; --pk-toast-stack-offset-block-end lifts a bottom stack above a persistent bar and --pk-toast-stack-offset-block-start drops a top stack below a header. It lets clicks through except on the toasts themselves. */
 :host {
     position: fixed;
     z-index: var(--z-toast);
@@ -18,7 +18,7 @@
 
 ::slotted(*) { pointer-events: auto; }
 
-:host([position^="top"]) { inset-block: 0 auto; flex-direction: column-reverse; padding-top: max(var(--space-4), env(safe-area-inset-top)); padding-bottom: var(--space-4); }
+:host([position^="top"]) { inset-block: var(--pk-toast-stack-offset-block-start, 0) auto; flex-direction: column-reverse; padding-top: max(var(--space-4), env(safe-area-inset-top)); padding-bottom: var(--space-4); }
 
 :host([position$="start"]) { inset-inline: 0 auto; padding-inline: max(var(--space-4), env(safe-area-inset-left)) var(--space-4); }
 
