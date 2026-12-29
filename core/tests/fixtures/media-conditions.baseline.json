@@ -81,6 +81,7 @@
   "(max-width: 640px)"
  ],
  "dropdown": [
+  "(max-width: 640px)",
   "(prefers-reduced-motion: reduce)",
   "(prefers-reduced-transparency: reduce)",
   "(prefers-contrast: more)"
