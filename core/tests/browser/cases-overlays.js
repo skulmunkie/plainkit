@@ -476,6 +476,20 @@ export const overlaysCases = [
         t.eq(topStack.getBoundingClientRect().top, y, 'a top stack ignores the bottom offset'); topStack.remove();
     }],
 
+    ['toast stack: --pk-toast-stack-offset-block-start drops a top stack below a header, and the end hook does not move it (#2255)', async t => {
+        const host = await t.mount('<div><div data-bar>Header <button>Save</button></div><pk-toast-stack position="top"><pk-toast duration="0">Saved</pk-toast></pk-toast-stack></div>');
+        const bar = host.querySelector('[data-bar]'), st = host.querySelector('pk-toast-stack');
+        for (const [k, v] of [['position', 'fixed'], ['inset-inline', '0'], ['inset-block-start', '0'], ['height', '56px']]) bar.style.setProperty(k, v);
+        await t.load(st); await t.settle();
+        const toast = st.querySelector('pk-toast'), y = () => st.getBoundingClientRect().top;
+        const plain = y(); t.eq(plain, 0, 'without the hook a top stack starts at the viewport top');
+        st.style.setProperty('--pk-toast-stack-offset-block-start', '56px'); await t.settle();
+        t.ok(Math.abs((y() - plain) - 56) <= 1, `the stack moved by the offset: ${y() - plain}px`);
+        t.ok(toast.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom, 'the toast starts below the header, clear of its buttons');
+        st.style.removeProperty('--pk-toast-stack-offset-block-start'); st.style.setProperty('--pk-toast-stack-offset-block-end', '40px'); await t.settle();
+        t.eq(y(), plain, 'the end hook does not move a top stack');
+    }],
+
     ['alert: role follows the kind and dismiss hides it unless vetoed', async t => {
         const el = await t.mount('<pk-alert kind="warning" heading="Low" dismissible>Three left.</pk-alert>');
         t.eq(el.internals.role, 'alert');

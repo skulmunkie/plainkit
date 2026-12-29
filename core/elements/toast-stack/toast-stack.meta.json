@@ -42,6 +42,11 @@
       "name": "--pk-toast-stack-offset-block-end",
       "description": "Lifts a bottom stack by this much so it sits above a persistent bottom bar; for a pk-app-shell footer set it to var(--app-footer-h). Default 0.",
       "default": "0"
+    },
+    {
+      "name": "--pk-toast-stack-offset-block-start",
+      "description": "Drops a top stack by this much so it sits below a persistent header and leaves its buttons tappable; for a pk-app-shell header set it to var(--app-header-h). Default 0.",
+      "default": "0"
     }
   ],
   "methods": [
