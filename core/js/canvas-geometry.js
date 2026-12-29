@@ -22,8 +22,37 @@ export const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.
 // Does rect a contain rect b entirely?
 export const contains = (a, b) => b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
 
-// The ids of the items { id, x, y, w, h } a marquee rect touches (or, with `inside`, holds entirely), in item order.
-export const marquee = (items, rect, inside = false) => items.filter(i => (inside ? contains(rect, i) : overlaps(rect, i))).map(i => i.id);
+// The four corners of an item { x, y, w, h, rot } as [x, y] pairs, turned clockwise by its `rot` degrees about its centre (#2247), and the axis-aligned
+// rect around them (an item with no rotation is returned as it is, so every number stays what it was).
+export const corners = i => {
+    const cx = i.x + i.w / 2, cy = i.y + i.h / 2;
+    return [[-i.w / 2, -i.h / 2], [i.w / 2, -i.h / 2], [i.w / 2, i.h / 2], [-i.w / 2, i.h / 2]].map(([x, y]) => { const [tx, ty] = turn(x, y, i.rot || 0); return [cx + tx, cy + ty]; });
+};
+export const bounds = i => {
+    if (!i.rot) return i;
+    const c = corners(i), xs = c.map(p => p[0]), ys = c.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+    return { ...i, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+};
+
+// Is the point inside the item's turned rect (its edges count)? The point is turned back into the item's own axes.
+export const hits = (i, px, py) => {
+    const [x, y] = turn(px - i.x - i.w / 2, py - i.y - i.h / 2, -(i.rot || 0));
+    return Math.abs(x) <= i.w / 2 && Math.abs(y) <= i.h / 2;
+};
+
+// Does the rect overlap the item's turned rect (touching edges do not count)? Separating axes: the rect's two and the item's two.
+export function overlapsTurned(r, i) {
+    if (!i.rot) return overlaps(r, i);
+    const a = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]], b = corners(i);
+    for (const [ux, uy] of [[1, 0], [0, 1], ...[turn(1, 0, i.rot), turn(0, 1, i.rot)]]) {
+        const pa = a.map(p => p[0] * ux + p[1] * uy), pb = b.map(p => p[0] * ux + p[1] * uy);
+        if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false;
+    }
+    return true;
+}
+
+// The ids of the items { id, x, y, w, h, rot } a marquee rect touches (or, with `inside`, holds entirely), in item order; a turned item counts by its turned shape.
+export const marquee = (items, rect, inside = false) => items.filter(i => (inside ? contains(rect, bounds(i)) : overlapsTurned(rect, i))).map(i => i.id);
 
 // The selection after a gesture: `ids` replace it, or with `additive` toggle in it (an id already selected leaves, the others join), keeping the order of `current` then `ids`.
 export function combine(current, ids, additive) {
