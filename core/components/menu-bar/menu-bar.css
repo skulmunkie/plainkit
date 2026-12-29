@@ -1,0 +1,10 @@
+/* pk-menu-bar: a row of pk-dropdown menus (File, Edit, View) whose triggers are plain buttons. Below the phone breakpoint the row folds behind one Menu button. */
+:host { display: block; }
+[part="bar"] { display: flex; align-items: center; gap: var(--space-1); }
+[part="toggle"] { display: none; }
+::slotted(pk-dropdown) { flex: none; }
+/* data-phone is set by menu-bar.js from the phone breakpoint (a media query list), on both parts. */
+[part="toggle"][data-phone] { display: inline-block; }
+[part="bar"][data-phone] { display: none; flex-direction: column; align-items: stretch; margin-block-start: var(--space-1); }
+[part="bar"][data-phone][data-open] { display: flex; }
+[part="bar"][data-phone] ::slotted(pk-dropdown) { display: block; }

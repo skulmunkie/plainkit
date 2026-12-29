@@ -150,3 +150,6 @@ pk-cta-band { padding: var(--space-4); }
 pk-quote > blockquote { display: flow-root; margin: 0 0 var(--space-3); padding-inline-start: var(--space-4); border-inline-start: 3px solid var(--color-accent); font-size: var(--text-lg); }
 pk-quote[size=large] > blockquote { font-size: var(--text-h2); }
 pk-quote:not(:defined) > [slot] { display: block; padding-inline-start: var(--space-4); }
+/* A menu bar title is the author's own button, so it is drawn from here (an outer rule beats ::slotted), the same before and after the element upgrades. */
+pk-menu-bar > pk-dropdown > [slot="trigger"] { font: inherit; color: var(--color-text); background: none; border: 0; border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); min-block-size: var(--nav-item-min-h, 0); min-inline-size: var(--nav-item-min-h, 0); cursor: pointer; }
+pk-menu-bar > pk-dropdown > [slot="trigger"]:hover, pk-menu-bar > pk-dropdown[open] > [slot="trigger"] { background: var(--color-surface-alt); }
