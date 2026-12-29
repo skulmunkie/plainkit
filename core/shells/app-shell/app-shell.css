@@ -1,5 +1,5 @@
 /* pk-app-shell: nav column + a main column; the body is the only scroller and a flex column of definite height (1551), so a filling page type (flex: 1 1 auto, min-height: 0) pins its header and only its rows scroll. Header and footer are sticky; the safe area pads them. */
-:host { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100vh; height: 100dvh; background: var(--color-bg); color: var(--color-text); }
+:host { display: grid; grid-template-columns: auto minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: clip; background: var(--color-bg); color: var(--color-text); }
 
 /* The main column is always the last one: with no nav in the nav slot it must not fall into the nav's (auto) column and take only its content width. */
 [part="main"] { display: flex; flex-direction: column; grid-column: -2 / -1; min-width: 0; min-height: 0; }

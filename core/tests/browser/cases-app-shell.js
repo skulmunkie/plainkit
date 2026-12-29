@@ -245,7 +245,7 @@ export const appShellCases = [
         }
     }],
 
-    ['mountApp: the first page needs at most 3 sequential module requests, a loaded module none, chunks stay inside the CPU-scaled 300 ms / 100 ms ceilings, and nothing shifts on first load or across a module switch (CLS 0)', async t => retryCase(async () => {
+    ['mountApp: the first page needs at most 3 sequential module requests, a loaded module none, chunks stay inside the CPU-scaled 300 ms / 100 ms ceilings, and nothing shifts on first load or across a module switch, nav toggles included (CLS 0)', async t => retryCase(async () => {
         // The request depth above is the deterministic protection; the 300 ms and 100 ms budgets are a sanity ceiling that an idle machine must meet and a loaded one gets them stretched by how much slower a fixed workload runs right now (cpu-scale.js, #1247).
         const scale0 = cpuScale();
         const s = await demo(t, 1280, { hash: '#/orders' });
@@ -257,22 +257,17 @@ export const appShellCases = [
         po.observe({ type: 'layout-shift', buffered: true });
         await wait(600);
         const jsCount = () => s.win.performance.getEntriesByType('resource').filter(e => e.initiatorType !== 'fetch' && /\.js(\?|$)/.test(e.name)).length;
-        // Each route change is recorded with the time it began and whether the shell's nav-hidden flipped, so a shift is attributed to its step by its own timestamp (the observer delivers late).
+        // Each route change is recorded with whether the shell's nav-hidden flipped.
         const shell = s.d.querySelector('pk-app-shell'), navShown = () => !shell.hasAttribute('nav-hidden'), steps = [];
         for (const to of ['#/reports', '#/overview', '#/orders/7', '#/reports/exports', '#/orders']) {
-            const before = navShown(), left0 = s.main().getBoundingClientRect().left, t0 = s.win.performance.now();
+            const before = navShown();
             await s.go(to);
-            steps.push({ to, t0, toggled: navShown() !== before, navW: Math.abs(s.main().getBoundingClientRect().left - left0) });
+            steps.push({ to, toggled: navShown() !== before });
         }
         const loaded = jsCount();
-        // Exemption, deliberate and narrow (the nav-toggle follow-up, see #2215): a module switch between a module with a side nav and one without flips nav-hidden, and the page takes or gives back the nav column, so the page content moves sideways by the nav width. Real users' CLS excludes shifts within 500 ms of an input, and this case drives routes by hash, so it would count them. Everything else stays at CLS 0: first load and every switch that keeps the nav state; a toggle step may shift only content that moves horizontally by the nav width (checked below, so any other shift on it still fails).
-        const stepOf = e => [...steps].reverse().find(x => e.startTime >= x.t0);
-        const counted = shifts.filter(e => !e.hadRecentInput), toggleShifts = counted.filter(e => stepOf(e)?.toggled), plain = counted.filter(e => !stepOf(e)?.toggled);
-        const cls = plain.reduce((n, e) => n + e.value, 0);
-        const navToggles = steps.filter(x => x.toggled);
-        t.ok(navToggles.length >= 2, `the route sequence toggles the nav in both directions (${navToggles.map(x => x.to).join(', ')})`);
-        const stray = toggleShifts.flatMap(e => (e.sources || []).filter(x => { const p = x.previousRect, c = x.currentRect, w = stepOf(e).navW; return !(w > 100 && Math.abs(Math.abs(c.left - p.left) - w) <= 1 && Math.abs(c.top - p.top) <= 1 && Math.abs(c.height - p.height) <= 1); }));
-        t.ok(toggleShifts.length > 0 && stray.length === 0, `a nav toggle shifts only the content column, sideways by the nav width (${toggleShifts.length} shifts; stray: ${stray.map(x => `${Math.round(x.previousRect.left)},${Math.round(x.previousRect.top)} ${Math.round(x.previousRect.width)}x${Math.round(x.previousRect.height)} -> ${Math.round(x.currentRect.left)},${Math.round(x.currentRect.top)} ${Math.round(x.currentRect.width)}x${Math.round(x.currentRect.height)}`).join('; ') || 'none'})`);
+        // A nav toggle slides the column (transform, #2215), so every step, a toggle included, shifts nothing.
+        const navToggles = steps.filter(x => x.toggled), cls = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0), plain = shifts.filter(e => !e.hadRecentInput);
+        t.ok(navToggles.length >= 2, `the route sequence toggles the nav in both directions (${navToggles.map(x => x.to).join(", ")})`);
         // The observer is proved live: a deliberate shift is counted.
         const probe = s.d.createElement('div'); probe.textContent = 'x'; s.main().prepend(probe); probe.style.height = '120px';
         // The entry arrives after the next frame: wait for it (a busy machine is late), not a fixed 300 ms.
@@ -294,6 +289,46 @@ export const appShellCases = [
         t.ok(ms('reports')[0] <= first, `the first load of the reports chunk took ${ms('reports')[0]?.toFixed(0)} ms, budget ${first.toFixed(0)}`);
         const warm = [...ms('orders').slice(1), ...ms('reports').slice(1), ...ms('overview').slice(1)];
         t.ok(warm.length >= 3 && Math.max(...warm) <= warmMs, `route changes to a loaded module took at most ${Math.max(...warm).toFixed(0)} ms (${warm.map(x => x.toFixed(0)).join(', ')}), budget ${warmMs.toFixed(0)}`);
+    })],
+
+    // #2215: a module switch between a nav and a no-nav module slides the main column (transform only) instead of jumping: no layout shift, no scrollbar, nothing at 375, nothing under reduced motion, right-to-left the same.
+    ['mountApp nav toggle slide (#2215): a hash-driven switch between a module with a nav and one without shifts nothing at 1280 and in right-to-left, never shows a scrollbar, plays nothing at 375 or under reduced motion', async t => retryCase(async () => {
+        const run = async (width, { rtl = false, reduced = false } = {}) => {
+            const s = await demo(t, width, { hash: '#/orders' });
+            if (rtl) s.d.documentElement.dir = 'rtl';
+            if (reduced) { const mm = s.win.matchMedia.bind(s.win); s.win.matchMedia = q => /prefers-reduced-motion/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : mm(q); }
+            await wait(300);
+            const shell = s.d.querySelector('pk-app-shell'), main = shell.shadowRoot.querySelector('[part=main]'), de = s.d.documentElement, edge = () => { const r = main.getBoundingClientRect(); return rtl ? r.right : r.left; }, t0 = s.win.performance.now();
+            const shifts = [], po = new s.win.PerformanceObserver(l => shifts.push(...l.getEntries().filter(e => e.startTime >= t0))); po.observe({ type: 'layout-shift', buffered: true });
+            const out = { anims: 0, scroll: false, jumps: [], toggles: 0 };
+            for (const to of ['#/reports', '#/overview', '#/orders/7']) { 
+                const hidden0 = shell.hasAttribute('nav-hidden'), left0 = edge();
+                let done = false, first = true; const go = s.go(to).then(() => { done = true; });
+                while (!done) {
+                    await new Promise(r => s.win.requestAnimationFrame(r));
+                    if (shell.hasAttribute('nav-hidden') === hidden0) continue;
+                    if (first) { first = false; out.toggles++; out.jumps.push(Math.abs(edge() - left0)); }
+                    out.anims = Math.max(out.anims, main.getAnimations().length);
+                    if (de.scrollWidth > de.clientWidth || s.d.body.scrollWidth > s.d.body.clientWidth + 2) out.scroll = `${de.scrollWidth}/${de.clientWidth}`;
+                }
+                await go;
+            }
+            await wait(300); po.disconnect();
+            out.cls = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0);
+            return out;
+        };
+        const wide = await run(1280);
+        t.ok(wide.toggles === 2, `the sequence toggled the nav twice (${wide.toggles})`);
+        t.ok(wide.anims > 0, 'a nav toggle plays a slide on the main column at 1280');
+        t.ok(wide.cls < 0.001, `layout shift across the nav toggles at 1280 is ${wide.cls.toFixed(4)}, expected 0`);
+        t.ok(!wide.scroll, `no horizontal scrollbar at any frame of the slide (${wide.scroll})`);
+        t.ok(wide.jumps.every(j => j <= 2), `the column starts the slide where it was (jumps ${wide.jumps.map(j => j.toFixed(1)).join(', ')} px)`);
+        const rtl = await run(1280, { rtl: true });
+        t.ok(rtl.anims > 0 && !rtl.scroll && rtl.jumps.every(j => j <= 2), `right-to-left slides from the inline-start edge too (CLS in right-to-left is not asserted: the page widens by itself when the direction flips after load, measured ${rtl.cls.toFixed(3)}): anims ${rtl.anims}, CLS ${rtl.cls.toFixed(4)}, scrollbar ${rtl.scroll}, jumps ${rtl.jumps.map(j => j.toFixed(1)).join(', ')}`);
+        const phone = await run(375);
+        t.eq(phone.anims, 0, 'no slide at 375 (the nav is a drawer)');
+        const still = await run(1280, { reduced: true });
+        t.eq(still.anims, 0, 'no slide under prefers-reduced-motion: reduce (matchMedia stubbed: the harness cannot emulate it)');
     })],
 
     ['mountApp: a cold load of a module that declares nav: false draws without the nav column and shifts nothing (CLS 0)', async t => retryCase(async () => {
