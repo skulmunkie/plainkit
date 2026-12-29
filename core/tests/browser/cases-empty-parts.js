@@ -23,6 +23,24 @@ export const emptyPartsCases = [
     pair('drawer', 'pk-drawer', 'heading="T"', 'footer', 'footer', modal),
     pair('drawer', 'pk-drawer', 'heading="T"', 'actions', 'actions', modal),
     pair('tooltip', 'pk-tooltip', 'text="Tip"', 'links', 'links', e => e.show()),
+    ['dialog: with nothing in the default slot the body part reserves no space and its rule goes; with content, or content added later, it is laid out (#2242)', async t => {
+        const host = t.stage('<pk-dialog id="e" heading="Leave?"><button slot="footer">Stay</button></pk-dialog><pk-dialog id="f" heading="Leave?"><p>Unsaved.</p><button slot="footer">Stay</button></pk-dialog><pk-dialog id="w" heading="Leave?">  </pk-dialog>');
+        await t.load(host); await t.settle(); await wait(80);
+        const e = host.querySelector('#e'), f = host.querySelector('#f'), w = host.querySelector('#w');
+        for (const d of [e, f, w]) d.open = true;
+        await wait(150);
+        t.eq(getComputedStyle(part(e, 'body')).display, 'none', 'the empty body part is display none');
+        t.eq(box(e, 'body').height, 0, 'the empty body part is 0 high');
+        t.eq(getComputedStyle(part(w, 'body')).display, 'none', 'a whitespace-only body is display none too');
+        const rule = d => part(d, 'footer').getBoundingClientRect().top - part(d, 'header').getBoundingClientRect().bottom;
+        t.ok(rule(e) <= 1.5, `the footer sits directly under the header (${rule(e)}px between them)`);
+        t.ok(box(f, 'body').height > 0, `the filled body part is laid out (${box(f, 'body').height})`);
+        const p = document.createElement('p'); p.textContent = 'Added later'; e.append(p);
+        await wait(120);
+        t.ok(box(e, 'body').height > 0, 'adding content afterwards shows the body');
+        p.remove(); await wait(120);
+        t.eq(box(e, 'body').height, 0, 'removing it hides the body again');
+    }],
     ['app-shell: a footer whose every slotted child is hidden at the current breakpoint is not drawn (#1936)', async t => {
         const host = t.stage('<pk-app-shell id="s"><span slot="footer" data-show-above="phone">Wide only</span><span slot="footer" data-hide-above="phone">Phone only</span><div>Body</div></pk-app-shell><pk-app-shell id="v"><span slot="footer">Always</span><div>Body</div></pk-app-shell>');
         await t.load(host); await t.settle(); await wait(120);

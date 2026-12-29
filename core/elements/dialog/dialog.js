@@ -70,10 +70,13 @@ export default Base => class extends Base {
     connected() {
         initInvokers(this.ownerDocument); // data-open / data-toggle / data-close work on a page that never calls initPlainkit (once per document)
         const dlg = this.part('dialog');
-        if (!this.$w) { this.$w = true; wireDialog(this, dlg); this.watchSlot('footer', () => { this.part('footer').hidden = !this.slotted('footer').length; }); globalThis.PkDialog ??= this.constructor; }
+        if (!this.$w) { this.$w = true; wireDialog(this, dlg); this.watchSlot('footer', () => { this.part('footer').hidden = !this.slotted('footer').length; }); this.watchSlot('', () => this.syncBody()); globalThis.PkDialog ??= this.constructor; }
         syncDialog(this, dlg);
+        this.syncBody();
         this.empty();
     }
+    // An empty default slot (no element, no text but whitespace) hides the body and so its band: like the footer (#2242).
+    syncBody() { this.part('body').hidden = !this.shadowRoot.querySelector('slot:not([name])')?.assignedNodes({ flatten: true }).some(n => n.nodeType === 1 || n.textContent.trim()); }
     disconnected() { const d = this.part('dialog'); if (d.open) d.close(); }
     // Checked a microtask later (#1807): a framework may set open before heading and the children in the same batch.
     empty() { queueMicrotask(() => { if (this.open && !this.heading && !this.childElementCount && !this.textContent.trim()) this.warnOnce('empty', 'was opened with no heading and no content: it will show an empty panel'); }); }
