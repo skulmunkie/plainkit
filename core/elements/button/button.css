@@ -34,6 +34,9 @@
 :host([icon]) .lbl { font-size: 0; line-height: 0; }
 :host([icon]) ::slotted(*) { font-size: var(--text-read); }
 :host([icon][size="mini"]) ::slotted(*) { font-size: var(--text-meta); }
+/* stacked: the icon above a short label (tool strips); a pressed one keeps the pressed fill. Icon-only (icon, collapsed) wins over it. */
+:host([stacked]:not([icon],[collapsed])) [part="control"] { flex-direction: column; gap: var(--space-1); padding: var(--pk-button-padding, var(--space-2)); font-size: var(--text-meta); line-height: 1.2; }
+:host([stacked]:not([icon],[collapsed])) .lbl { text-align: center; }
 :host([busy]) :is(.ic, slot[name=start]), :host([icon][busy]) ::slotted(*) { display: none; }
 @media (--phone) { [part="control"], :host([size]) [part="control"], :host([icon]) [part="control"] { min-height: var(--touch-target); } :host([icon]) [part="control"], :host([size="mini"]) [part="control"] { min-width: var(--touch-target); } }
 /* collapse: the label folds into the icon (the words stay the accessible name) while the viewport is at or below its breakpoint (the element sets collapsed), only when the button has an icon. */
