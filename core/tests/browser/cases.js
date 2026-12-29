@@ -373,6 +373,7 @@ import { recordFormCases } from './cases-record-form.js'; cases.push(...recordFo
 import { moduleMountCases, zeroGapCases, markdownInBuilderCases } from './cases-modules-mount.js'; cases.push(...moduleMountCases, ...zeroGapCases, ...markdownInBuilderCases);
 import { auditDashboardCases } from './cases-audit-dashboard.js'; cases.push(...auditDashboardCases);
 import { auditScreensCases } from './cases-audit-screens.js'; cases.push(...auditScreensCases);
+import { tabsVerticalCases } from "./cases-tabs-vertical.js"; cases.push(...tabsVerticalCases);
 import { dockCases, dockDeclCases } from './cases-dock.js'; cases.push(...dockCases, ...dockDeclCases);
 import { navItemCases } from './cases-nav-item.js'; cases.push(...navItemCases);
 import { marketingCases } from './cases-marketing.js'; cases.push(...marketingCases);

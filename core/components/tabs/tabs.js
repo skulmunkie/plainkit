@@ -32,9 +32,11 @@ export default Base => class extends Base {
             this.addEventListener('pk-select', e => this.pick(e));
             if (typeof ResizeObserver !== 'undefined') (this.$ro = new ResizeObserver(() => { this.fade(); this.overflowMenu(); })).observe(list);
         }
+        list.setAttribute('aria-orientation', this.vertical ? 'vertical' : 'horizontal');
         this.sync();
     }
-    changed(name) { if (name === 'value' || name === 'noneActive') this.sync(); if (name === 'overflow') { this.fade(); this.overflowMenu(); } }
+    get vertical() { return this.orientation === 'vertical'; }
+    changed(name) { if (name === 'orientation') { this.part('list')?.setAttribute('aria-orientation', this.vertical ? 'vertical' : 'horizontal'); this.fade(); this.overflowMenu(); } if (name === 'value' || name === 'noneActive') this.sync(); if (name === 'overflow') { this.fade(); this.overflowMenu(); } }
     get tabs() { return this.slotted('tab').filter(t => t.localName === 'pk-tab'); }
     get panels() { return this.slotted('panel').filter(p => p.localName === 'pk-tab-panel'); }
     get shown() { return this.tabs.filter(t => !t.disabled && t.offsetParent !== null); }
@@ -61,13 +63,13 @@ export default Base => class extends Base {
     fade() {
         const l = this.part('list'); if (!l) return;
         const max = l.scrollWidth - l.clientWidth, at = Math.abs(l.scrollLeft);
-        const side = this.overflow !== 'scroll' || max <= 1 ? '' : at <= 1 ? 'end' : at >= max - 1 ? 'start' : 'both';
+        const side = this.overflow !== 'scroll' || this.vertical || max <= 1 ? '' : at <= 1 ? 'end' : at >= max - 1 ? 'start' : 'both';
         if (side) l.setAttribute('data-fade', side); else l.removeAttribute('data-fade');
         if (typeof getComputedStyle === 'function' && getComputedStyle(l).direction === 'rtl') l.setAttribute('data-rtl', ''); else l.removeAttribute('data-rtl');
     }
     // Scroll the strip so the tab lies fully inside it, clear of the fade (scroll-padding); smooth unless the reader prefers reduced motion.
     reveal(tab, smooth) {
-        const l = this.part('list'); if (this.overflow !== 'scroll' || !l || !tab || typeof getComputedStyle !== 'function') return;
+        const l = this.part('list'); if (this.overflow !== 'scroll' || this.vertical || !l || !tab || typeof getComputedStyle !== 'function') return;
         const a = tab.getBoundingClientRect(), b = l.getBoundingClientRect(), pad = parseFloat(getComputedStyle(l).scrollPaddingLeft) || 0;
         let left = a.left < b.left + pad ? a.left - b.left - pad : a.right > b.right - pad ? a.right - b.right + pad : 0;
         if (!left) return;
@@ -89,7 +91,7 @@ export default Base => class extends Base {
     overflowMenu() {
         const more = this.part('more'); if (!more) return;
         const tabs = this.tabs;
-        if (this.overflow !== 'menu' || !tabs.length) { for (const t of tabs) t.removeAttribute?.('data-overflow-hidden'); more.hidden = true; return; }
+        if (this.overflow !== 'menu' || this.vertical || !tabs.length) { for (const t of tabs) t.removeAttribute?.('data-overflow-hidden'); more.hidden = true; return; }
         const list = this.part('list');
         for (const t of tabs) t.removeAttribute?.('data-overflow-hidden');
         more.hidden = false;
@@ -131,7 +133,8 @@ export default Base => class extends Base {
         if (i < 0) return;
         // In a right-to-left layout the next tab sits to the left, so ArrowLeft/ArrowRight swap meaning.
         const rtl = typeof getComputedStyle === 'function' && getComputedStyle(this).direction === 'rtl';
-        const next = rtl ? 'ArrowLeft' : 'ArrowRight', prev = rtl ? 'ArrowRight' : 'ArrowLeft';
+        // A vertical list moves with ArrowDown and ArrowUp instead (Left and Right do nothing there).
+        const next = this.vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight', prev = this.vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft';
         const to = { [next]: (i + 1) % tabs.length, [prev]: (i - 1 + tabs.length) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
         if (to === undefined) return;
         e.preventDefault();
