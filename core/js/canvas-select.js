@@ -11,7 +11,7 @@
 //   - draws eight resize handles on a single selected item; dragging one asks for a new rect through a cancelable pk-canvas-resize (Shift keeps the ratio, Alt the centre, Escape puts it back),
 //   - snaps a dragged selection to what `snap` lists (grid, guides, edges, centres of the other items and the `targets` property), drawing the lines that hold it, and draws the `guides`,
 // and says what changed in the canvas's live region. The host owns the `selection` property (an array of ids); this layer sets it and emits pk-canvas-select.
-import { declaredRect, between, marquee, combine, toFrame, fromFrame, moved, nudge, handles, resizeTurned, turn, angleOf } from './canvas-geometry.js';
+import { declaredRect, between, marquee, combine, toFrame, fromFrame, moved, nudge, handles, resizeTurned, turn, angleOf, bounds, hits } from './canvas-geometry.js';
 import { snapRect } from './canvas-snap.js';
 import { adopt } from './canvas-style.js';
 
@@ -59,12 +59,22 @@ export function mount(host) {
         return e?.shiftKey ? Math.round(a / 15) * 15 : a;
     };
     const ROTATE = { '[': -15, ']': 15, '{': -1, '}': 1 };
+    // A click on a turned item counts where it is drawn (#2247): the DOM node under the press is trusted for an unturned item only, and a point inside a turned
+    // item's rect (the topmost in DOM order) picks it; of the two, the later in DOM order is on top.
+    let down = null;
+    const pickId = target => {
+        const all = items(), at = fromFrame(view(), { ...(down ?? { x: NaN, y: NaN }), w: 0, h: 0 }), under = idOf(target), i = all.findIndex(n => n.id === under);
+        const turned = down && all.map((n, k) => (n.rot && hits(n, at.x, at.y) ? k : -1)).filter(k => k >= 0).pop();
+        const plain = i >= 0 && !all[i].rot ? i : -1, top = Math.max(plain, turned ?? -1);
+        return top >= 0 ? all[top].id : all.some(n => n.rot) ? undefined : under;
+    };
     const onPick = e => {
-        const id = idOf(e.detail.target);
+        const id = pickId(e.detail.target);
         if (id !== undefined) set(combine(host.selection, [id], e.detail.additive));
         else if (!e.detail.additive) set([]);
     };
     const onDown = e => {
+        down = local(e);
         const handle = e.target.dataset?.handle, turning = e.target.dataset?.turn !== undefined;
         if (handle || turning) {
             const it = e.isPrimary && !host.readonly && host.selection.length === 1 && items().find(i => i.id === host.selection[0]);
@@ -89,11 +99,11 @@ export function mount(host) {
     const lines = h => { held = h; api.draw(); };
     // The pointer delta (world units) after snapping the box around the moving selection to what `snap` lists; the threshold is in screen pixels.
     const snapped = (g, d) => {
-        const on = new Set(String(host.snap || '').split(/\s+/).filter(Boolean)), mine = g.base.filter(i => host.selection.includes(i.id));
+        const on = new Set(String(host.snap || '').split(/\s+/).filter(Boolean)), mine = g.base.filter(i => host.selection.includes(i.id)).map(bounds);
         if (!on.size || !mine.length) return d;
         const x = Math.min(...mine.map(i => i.x)), y = Math.min(...mine.map(i => i.y));
         const rect = { x: x + d[0], y: y + d[1], w: Math.max(...mine.map(i => i.x + i.w)) - x, h: Math.max(...mine.map(i => i.y + i.h)) - y };
-        const others = [...g.base.filter(i => !host.selection.includes(i.id)), ...(Array.isArray(host.targets) ? host.targets : [])];
+        const others = [...g.base.filter(i => !host.selection.includes(i.id)).map(bounds), ...(Array.isArray(host.targets) ? host.targets : [])];
         const r = snapRect(rect, { grid: on.has('grid') ? host.steps().minor : 0, guides: on.has('guides') && Array.isArray(host.guides) ? host.guides : [], targets: others, threshold: (host.snapThreshold ?? 6) / host.zoom, edges: on.has('edges'), centres: on.has('centres') });
         lines(r.hits);
         return [d[0] + r.rect.x - rect.x, d[1] + r.rect.y - rect.y];

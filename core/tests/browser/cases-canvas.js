@@ -299,6 +299,33 @@ export const canvasCases = [
         t.eq(got.length, 0, 'readonly: no drag');
     }],
 
+    ['canvas: a turned item (data-r) is hit where it is drawn: a click inside its turned rect picks it and one in the unturned corner does not, a marquee counts its turned shape, and a move snaps to its bounding box (#2247)', async t => {
+        const mk = async attrs => {
+            const s = await t.mount(`<pk-canvas label="Plan" selectable zoom="1" ${attrs}><svg width="500" height="400"><rect data-id="a" data-r="45" x="100" y="100" width="200" height="20" fill="none"></rect><rect data-id="b" x="300" y="250" width="40" height="40" fill="none"></rect></svg></pk-canvas>`);
+            for (let i = 0; i < 80 && !s.$L?.select; i++) await wait(50);
+            await s.$L.select; await t.settle(); return s;
+        };
+        const s = await mk(''), fr = s.part('frame'), f = rect(fr), at = (x, y) => [f.left + x, f.top + y], svg = s.querySelector('svg'), a = s.querySelector('[data-id="a"]');
+        // The rect is 200 by 20 about (200,110), turned 45 degrees: (250,160) is on its long axis, outside the unturned rect; (110,100) is in the unturned rect, 42 from the turned one.
+        click(svg, ...at(250, 160)); await t.settle();
+        t.eq(s.selection.join(), 'a', 'a click inside the turned shape (outside the unturned rect) picks it');
+        click(fr, ...at(450, 350)); await t.settle(); t.eq(s.selection.length, 0, 'bare ground clears');
+        click(a, ...at(110, 100)); await t.settle();
+        t.eq(s.selection.length, 0, 'a click in the unturned corner the turned shape does not reach does not pick it');
+        const sweep = (x1, y1, x2, y2, id) => { ptr(fr, 'pointerdown', id, ...at(x1, y1)); ptr(fr, 'pointermove', id, ...at(x2, y2)); ptr(fr, 'pointerup', id, ...at(x2, y2)); };
+        sweep(100, 100, 130, 119, 31); await t.settle();
+        t.eq(s.selection.length, 0, 'a marquee over only the unturned corner selects nothing');
+        sweep(240, 150, 270, 180, 32); await t.settle();
+        t.eq(s.selection.join(), 'a', 'a marquee over part of the turned shape outside the unturned rect selects it');
+        // Snap: the turned a has the bounding box x 122.2..277.8; b (300..340) dragged left by 18 meets its right edge, not the unturned 300.
+        const m = await mk('snap="edges"'), mf = rect(m.part('frame')), got = [], b = m.querySelector('[data-id="b"]');
+        m.addEventListener('pk-canvas-move', e => got.push(e.detail.moves[0]));
+        m.selection = ['b']; await t.settle();
+        const bx = mf.left + 320, by = mf.top + 270;
+        ptr(b, 'pointerdown', 33, bx, by); ptr(m.part('frame'), 'pointermove', 33, bx - 18, by); ptr(m.part('frame'), 'pointerup', 33, bx - 18, by); await t.settle();
+        t.ok(near(got.at(-1)?.x, 277.78, 0.05), `b snaps to the turned item's bounding box edge (x ${got.at(-1)?.x})`);
+    }],
+
     ['canvas: one selected item gets eight handles with a 44px hit area; dragging the se handle streams pk-canvas-resize in world units with the nw corner fixed, Shift keeps the ratio; readonly or two selected show none (#430 C4 resize)', async t => {
         const s = await selectable(t, 'zoom="2"'), fr = s.part('frame'), got = [];
         const same = (d, e) => Object.keys(e).every(k => (typeof e[k] === 'number' ? near(d[k], e[k], 0.001) : d[k] === e[k]));
