@@ -340,6 +340,56 @@ export const canvasCases = [
         t.eq(got.length, 0, 'readonly or two selected: no resize');
     }],
 
+    ['canvas: an item with data-r gets a rotated frame and handles; the rotate handle sits on the rotated up axis; dragging it streams pk-canvas-rotate (Shift snaps to 15), brackets rotate by 15 (braces by 1), resize keeps the angle and the opposite corner; readonly, two selected or a bad data-r are safe (#2241)', async t => {
+        const s = await t.mount(`<pk-canvas label="Plan" selectable zoom="2" selection='["a"]'><svg width="400" height="300"><rect data-id="a" data-r="30" x="40" y="40" width="100" height="60" fill="none" tabindex="0"></rect><rect data-id="b" data-r="abc" x="200" y="30" width="80" height="40" fill="none" tabindex="0"></rect></svg></pk-canvas>`);
+        for (let i = 0; i < 80 && !s.$L?.select; i++) await wait(50);
+        await s.$L.select; await t.settle();
+        const fr = s.part('frame'), layer = s.part('selection'), got = [], rad = Math.PI / 180;
+        s.addEventListener('pk-canvas-rotate', e => got.push({ ...e.detail, cancelable: e.cancelable }));
+        const h = n => layer.querySelector(n === 'rotate' ? '[data-turn]' : `[data-handle="${n}"]`), mid = el => { const r = rect(el); return [r.left + r.width / 2, r.top + r.height / 2]; };
+        const f = rect(fr), ox = f.left + fr.clientLeft, oy = f.top + fr.clientTop, cx = ox + 90 * 2, cy = oy + 70 * 2;
+        const turn = (x, y, a) => [cx + x * Math.cos(a * rad) - y * Math.sin(a * rad), cy + x * Math.sin(a * rad) + y * Math.cos(a * rad)];
+        const [ex, ey] = turn(-100, -60, 30), [nx, ny] = mid(h('nw'));
+        t.ok(near(nx, ex, 1) && near(ny, ey, 1), `the nw handle sits on the rotated corner (${nx.toFixed(1)},${ny.toFixed(1)} vs ${ex.toFixed(1)},${ey.toFixed(1)})`);
+        t.ok(h('rotate'), 'a rotate handle');
+        const [rx, ry] = mid(h('rotate')), ang = Math.atan2(rx - cx, -(ry - cy)) / rad;
+        t.ok(near(ang, 30, 0.5) && Math.hypot(rx - cx, ry - cy) > 60, `the rotate handle is on the rotated up axis beyond the top edge (${ang.toFixed(1)} deg)`);
+        t.ok(/matrix/.test(getComputedStyle(layer.querySelector('[data-sel]')).transform), 'the frame is rotated');
+        // Drag the rotate handle to the right of the centre: 90 degrees; to 37 degrees with Shift: 30.
+        ptr(h('rotate'), 'pointerdown', 21, rx, ry); ptr(fr, 'pointermove', 21, cx + 100, cy); ptr(fr, 'pointerup', 21, cx + 100, cy); await t.settle();
+        t.eq(got.length, 2, 'one while dragging, one at the end');
+        t.ok(got[0].id === 'a' && near(got[0].r, 90, 0.01) && got[0].done === false && got[1].done === true && got[0].cancelable, `r 90, done false then true (${JSON.stringify(got)})`);
+        got.length = 0;
+        const to = a => [cx + 100 * Math.sin(a * rad), cy - 100 * Math.cos(a * rad)];
+        ptr(h('rotate'), 'pointerdown', 22, rx, ry); ptr(fr, 'pointermove', 22, ...to(37)); ptr(fr, 'pointerup', 22, ...to(37)); await t.settle();
+        t.ok(near(got.at(-1).r, 37, 0.01), `free angle (${got.at(-1).r})`);
+        got.length = 0;
+        ptr(h('rotate'), 'pointerdown', 23, rx, ry); ptr(fr, 'pointermove', 23, ...to(37), { shiftKey: true }); ptr(fr, 'pointerup', 23, ...to(37), { shiftKey: true }); await t.settle();
+        t.eq(got.at(-1).r, 30, 'Shift snaps to 15 degree steps');
+        t.ok(/Rotated to 30/.test(s.part('status').textContent), `announced (${s.part('status').textContent})`);
+        // Keyboard: ] +15, [ -15, } +1.
+        got.length = 0;
+        const key = k => fr.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+        key(']'); key('['); key('}'); await t.settle();
+        t.eq(got.map(g => g.r).join(), '45,15,31', 'bracket keys rotate from the declared angle');
+        t.ok(got.every(g => g.done), 'keyboard events are done');
+        // Resize along the local x axis keeps the angle and the opposite (nw) corner.
+        got.length = 0; const sized = [];
+        s.addEventListener('pk-canvas-resize', e => sized.push(e.detail));
+        const [sx, sy] = mid(h('se')), dx = 20 * Math.cos(30 * rad), dy = 20 * Math.sin(30 * rad);
+        ptr(h('se'), 'pointerdown', 24, sx, sy); ptr(fr, 'pointermove', 24, sx + dx, sy + dy); ptr(fr, 'pointerup', 24, sx + dx, sy + dy); await t.settle();
+        const r = sized.at(-1), c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, nw = { x: c.x + (-r.w / 2) * Math.cos(30 * rad) + (r.h / 2) * Math.sin(30 * rad), y: c.y + (-r.w / 2) * Math.sin(30 * rad) - (r.h / 2) * Math.cos(30 * rad) };
+        t.ok(near(r.w, 110, 0.05) && near(r.h, 60, 0.05), `20 screen px along the local x axis is 10 world units wide (${r.w} x ${r.h})`);
+        t.ok(near(nw.x, 90 - 50 * Math.cos(30 * rad) + 30 * Math.sin(30 * rad), 0.05) && near(nw.y, 70 - 50 * Math.sin(30 * rad) - 30 * Math.cos(30 * rad), 0.05), 'the nw corner stays where it was');
+        t.eq(got.length, 0, 'no rotate event while resizing');
+        t.ok(near(+s.querySelector('[data-id=a]').dataset.r, 30), 'the canvas never writes the angle');
+        // Nothing to rotate: readonly, two selected; a bad data-r reads as 0.
+        s.readonly = true; await t.settle(); t.eq(layer.querySelectorAll('[data-handle]').length, 0, 'readonly: no handles'); key(']'); await t.settle(); t.eq(got.length, 0, 'readonly: no rotation');
+        s.readonly = false; s.selection = ['a', 'b']; await t.settle(); key(']'); await t.settle(); t.eq(got.length, 0, 'two selected: no rotation');
+        s.selection = ['b']; await t.settle(); key(']'); await t.settle();
+        t.eq(got.at(-1)?.r, 15, 'a data-r that is not a number reads as 0');
+    }],
+
     ['canvas: snap pulls a dragged selection within snap-threshold screen px onto the grid, another item\'s edge or a guide and shows the snap line only while dragging; guides are drawn; without snap it moves freely (#430 C5)', async t => {
         // Drags item `id` by (dx, dy) screen px; returns the pk-canvas-move details and the snap-line axes seen while the pointer was down.
         const pull = async (s, id, dx, dy, pid) => {

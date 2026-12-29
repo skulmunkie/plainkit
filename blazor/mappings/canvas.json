@@ -26,7 +26,8 @@
     { "name": "OnKey", "event": "pk-canvas-key" },
     { "name": "OnSelect", "event": "pk-canvas-select" },
     { "name": "OnMove", "event": "pk-canvas-move" },
-    { "name": "OnResize", "event": "pk-canvas-resize" }
+    { "name": "OnResize", "event": "pk-canvas-resize" },
+    { "name": "OnRotate", "event": "pk-canvas-rotate" }
   ],
   "methods": [
     { "name": "ZoomToFitAsync", "method": "zoomToFit" },

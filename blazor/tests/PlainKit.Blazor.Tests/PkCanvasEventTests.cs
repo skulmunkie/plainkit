@@ -67,6 +67,19 @@ public sealed class PkCanvasEventTests : BunitContext, IAsyncLifetime
     }
 
     [Fact]
+    public async Task pk_canvas_rotate_raises_OnRotate()
+    {
+        PkCanvasRotateEventArgs? turned = null;
+        var cut = Render<PkCanvas>(p => p.Add(c => c.OnRotate, e => turned = e));
+
+        await cut.InvokeAsync(() => cut.Find("pk-canvas").TriggerEventAsync("onpk-canvas-rotate", new PkCanvasRotateEventArgs { Id = "a", R = 30, Done = true }));
+
+        Assert.Equal("a", turned!.Id);
+        Assert.Equal(30, turned.R);
+        Assert.True(turned.Done);
+    }
+
+    [Fact]
     public async Task pk_canvas_resize_raises_OnResize()
     {
         PkCanvasResizeEventArgs? resized = null;
