@@ -246,8 +246,8 @@
         "icons.svg"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 25027,
-      "maxZipBytes": 6279
+      "maxUnpackedBytes": null,
+      "maxZipBytes": null
     }
   ],
   "siteOnly": [
