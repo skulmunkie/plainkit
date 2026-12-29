@@ -78,6 +78,11 @@
       "type": "bool"
     },
     {
+      "name": "Stacked",
+      "prop": "stacked",
+      "type": "bool"
+    },
+    {
       "name": "Collapse",
       "prop": "collapse",
       "type": "ButtonCollapse"

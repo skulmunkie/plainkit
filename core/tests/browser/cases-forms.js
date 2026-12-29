@@ -491,6 +491,21 @@ export const formCases = [
         const [a, b] = g.querySelectorAll('pk-button'); b.click(); await t.settle(); t.ok(b.pressed && !a.pressed); b.click(); await t.settle(); t.ok(b.pressed, 'the pressed one cannot be released'); t.eq(g.part('group').getAttribute('role'), 'group');
     }],
 
+    ['button stacked: the icon sits above the label, centred, in a vertical single-mode group with a distinct pressed state, a kept name and an unclipped focus ring', async t => {
+        const ic = '<svg slot="start" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>';
+        const g = await t.mount('<pk-button-group orientation="vertical" mode="single" label="Tools"><pk-button stacked toggle pressed variant="plain" block>' + ic + 'Pen</pk-button><pk-button stacked toggle variant="plain" block>' + ic + 'Line</pk-button></pk-button-group>'); await t.load(g);
+        const [a, b] = g.querySelectorAll('pk-button'); await t.load(a); await t.load(b); await t.settle();
+        const ctl = a.part('control'), svg = a.querySelector('svg').getBoundingClientRect(), lbl = a.shadowRoot.querySelector('.lbl').getBoundingClientRect(), box = ctl.getBoundingClientRect();
+        t.ok(svg.bottom <= lbl.top + 0.5, 'the icon is above the label');
+        t.ok(Math.abs((svg.left + svg.width / 2) - (box.left + box.width / 2)) <= 1.5 && Math.abs((lbl.left + lbl.width / 2) - (box.left + box.width / 2)) <= 1.5, 'icon and label are centred');
+        t.ok(box.height >= parseFloat(getComputedStyle(ctl).minHeight) - 0.5 && box.height > svg.height + lbl.height - 1, 'the button is as tall as its icon and label together');
+        const pa = getComputedStyle(ctl).backgroundColor; b.click(); await t.settle();
+        t.ok(b.pressed && !a.pressed, 'single mode moved the pressed state');
+        t.ok(getComputedStyle(b.part('control')).backgroundColor !== getComputedStyle(a.part('control')).backgroundColor && getComputedStyle(b.part('control')).backgroundColor === pa, 'pressed and unpressed look different');
+        t.eq(b.part('control').getAttribute('aria-pressed'), 'true'); t.eq(b.textContent.trim(), 'Line', 'the label text is the name');
+        b.focus(); await t.settle(); t.ok(getComputedStyle(b.part('control')).outlineStyle !== 'none', 'the focus ring shows');
+    }],
+
     ['button-group: single mode works as a segmented control (value per button, pk-toggle bubbles to the group)', async t => {
         const g = await t.mount('<pk-button-group mode="single" label="Theme"><pk-button toggle pressed value="dark">Dark</pk-button><pk-button toggle value="light">Light</pk-button></pk-button-group>'); await t.load(g);
         const [d, l] = g.querySelectorAll('pk-button'); const seen = []; g.addEventListener('pk-toggle', e => { if (e.detail.pressed) seen.push(e.detail.value); });

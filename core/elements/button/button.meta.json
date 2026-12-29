@@ -137,6 +137,13 @@
       "description": "Icon-only mode: a square button that draws only its icon (icon-name, a pk-icon or an svg in the start slot). The words in the default slot are hidden visually but stay the accessible name, and show as the tooltip on hover. The label prop wins over them when both are given."
     },
     {
+      "name": "stacked",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Stacked layout: the icon (icon-name, a pk-icon or an svg in the start slot) sits above a short label, centred, for tool strips. Pair it with block inside a vertical pk-button-group so the buttons share one width; toggle and pressed give the clear pressed state. Icon-only (icon, or a collapsed button) wins over it."
+    },
+    {
       "name": "collapse",
       "type": "enum",
       "default": "none",
@@ -302,6 +309,10 @@
   ],
   "a11y": "A native button (with href a native link) lives in the shadow root, so it is focusable and exposes the button (link) role. A button activates on Enter and Space, a link on Enter only, as any link does; its name comes from the slot. An icon button (icon) hides that text visually (a zero-size font, not display:none, so it stays in the accessibility tree) and it remains the name; label overrides it. Every icon-only button needs a name: from its text, label or aria-label (the scorecard flags one without). The name is also the native title tooltip on hover (skipped inside a pk-tooltip, which gives hover and keyboard focus, or when the host has its own title); the title is never the name. A toggle reports aria-pressed; a disclosure reports aria-expanded instead (never both) and draws a caret that rotates with pressed, for a button that itself expands or collapses another part of the page (name the expanded region with aria-controls if it is not adjacent). A busy button reports aria-busy and ignores clicks without dropping focus, and a busy icon button swaps its icon for the spinner and keeps its name; a disabled or busy link drops its href and reports aria-disabled. Focus ring and the 44px phone target are built in. haspopup sets aria-haspopup on the control; controls (property only) sets aria-controls through ariaControlsElements (Chrome 135, Safari 16.4, Firefox 136; a no-op in older browsers, where aria-expanded still announces the state). A bookmarklet link (bookmarklet) is still a native link; say in its text what dragging it to the bookmarks bar does.",
   "examples": [
+    {
+      "title": "Tool strip (stacked)",
+      "html": "<pk-button-group orientation=\"vertical\" mode=\"single\" label=\"Tools\">\n<pk-button stacked toggle pressed variant=\"plain\" block icon-name=\"edit\">Pen</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"search\">Find</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"settings\">Tune</pk-button>\n</pk-button-group>"
+    },
     {
       "title": "Variants",
       "html": "<pk-button>Save</pk-button>\n<pk-button variant=\"ghost\">Cancel</pk-button>\n<pk-button variant=\"warn\">Delete</pk-button>\n<pk-button variant=\"secondary\">Export</pk-button>\n<pk-button variant=\"plain\">Skip</pk-button>"
