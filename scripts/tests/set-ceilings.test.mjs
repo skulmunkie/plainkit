@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OPTIONAL, ONE_WAY, applyPackages, applyPageWeight, applyScalar, entryLimitKb, parsePayload, planCeilings, planHeadroom, planRelease, plusOne, plusPct } from '../set-ceilings.mjs';
+import { OPTIONAL, ONE_WAY, NO_CEILING, applyPackages, applyPageWeight, applyScalar, entryLimitKb, parsePayload, planCeilings, planHeadroom, planRelease, plusOne, plusPct } from '../set-ceilings.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const packagesText = fs.readFileSync(path.join(root, 'packages.json'), 'utf8');
@@ -12,8 +12,8 @@ const pagesText = fs.readFileSync(path.join(root, 'core', 'tests', 'page-weight.
 
 test('every built package is classified exactly once', () => {
     for (const p of JSON.parse(packagesText).packages.filter(x => x.built)) {
-        const n = [OPTIONAL, ONE_WAY].filter(l => l.includes(p.id)).length;
-        assert.equal(n, 1, `FIX: classify ${p.id} in OPTIONAL or ONE_WAY in scripts/set-ceilings.mjs`);
+        const n = [OPTIONAL, ONE_WAY, NO_CEILING].filter(l => l.includes(p.id)).length;
+        assert.equal(n, 1, `FIX: classify ${p.id} in OPTIONAL, ONE_WAY or NO_CEILING in scripts/set-ceilings.mjs`);
     }
 });
 

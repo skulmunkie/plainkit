@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadSources, lintOne, build } from './build.mjs';
+import { loadSources, lintOne, build, checkCatalogue, MAX_ICON_BYTES } from './build.mjs';
 import { TIER_FOLDERS } from '../tools/element-folders.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,4 +107,17 @@ test('every icon has search tags: no tag for an unknown icon, 2 to 6 distinct lo
     }
     assert.deepEqual(JSON.parse(json).tags.trash, ['bin', 'delete', 'remove']);
     assert.deepEqual(JSON.parse(json).names, names);
+});
+
+test('the catalogue is unique and every icon is under the per-icon limit (no total size ceiling, #2237)', () => {
+    assert.deepEqual(checkCatalogue(loadSources()), []);
+});
+
+test('checkCatalogue fails a duplicate name, a duplicate geometry and an over-limit icon', () => {
+    const svg = d => `<svg viewBox='0 0 24 24'><path d='${d}'/></svg>`;
+    const a = { name: 'a', text: svg('M1 1L2 2') }, b = { name: 'b', text: svg('M3 3L4 4') };
+    assert.deepEqual(checkCatalogue([a, b]), []);
+    assert.match(checkCatalogue([a, { ...b, name: 'A' }]).join(), /duplicate icon name/);
+    assert.match(checkCatalogue([a, { name: 'c', text: svg('M1  1L2 2').replace('<svg', '<svg') }]).join(), /same geometry as a/);
+    assert.match(checkCatalogue([a, { name: 'big', text: svg('M' + '1 '.repeat(MAX_ICON_BYTES)) }]).join(), /over the per-icon limit/);
 });

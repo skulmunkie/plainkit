@@ -135,7 +135,8 @@ test('a build is reproducible: the same sources give the same zip bytes', () => 
 test('the ceilings of every built package are set and respected (they only go down)', () => {
     for (const r of report) {
         const p = packages.find(x => x.id === r.id);
-        if (r.id !== CORE_ID) { assert.ok(Number.isInteger(p.maxZipBytes) && Number.isInteger(p.maxUnpackedBytes), `${r.id} needs maxZipBytes and maxUnpackedBytes (measured plus 1 percent)`); assert.ok(r.zipBytes <= p.maxZipBytes && r.rawBytes <= p.maxUnpackedBytes, `${r.id} over its ceiling`); }
+        if (r.id === 'plainkit.icons') assert.ok(p.maxZipBytes === null && p.maxUnpackedBytes === null, 'plainkit.icons has no total ceiling (owner directive, #2237): it is limited per icon in core/icons/icons.test.mjs');
+        else if (r.id !== CORE_ID) { assert.ok(Number.isInteger(p.maxZipBytes) && Number.isInteger(p.maxUnpackedBytes), `${r.id} needs maxZipBytes and maxUnpackedBytes (measured plus 1 percent)`); assert.ok(r.zipBytes <= p.maxZipBytes && r.rawBytes <= p.maxUnpackedBytes, `${r.id} over its ceiling`); }
     }
 });
 
