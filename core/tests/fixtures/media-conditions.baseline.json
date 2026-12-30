@@ -13,6 +13,8 @@
  "app-shell": [
   "(min-width: 1025px)",
   "(max-width: 1024px)",
+  "(prefers-reduced-transparency: reduce)",
+  "(prefers-contrast: more)",
   "(max-width: 640px)",
   "(pointer: coarse)and (max-height: 500px)"
  ],

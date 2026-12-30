@@ -1,7 +1,7 @@
 {
   "tag": "pk-app-shell",
   "title": "App shell",
-  "summary": "The page frame: nav column, header, one scrolling body and footer. Header and footer stay put; safe-area insets are added on notched phones; a slotted control marked data-nav-toggle opens the side nav drawer, or hides and shows the nav on a wide screen.",
+  "summary": "The page frame: nav column, header, one scrolling body and footer. Header and footer stay put; safe-area insets are added on notched phones; a slotted control marked data-nav-toggle opens the side nav drawer (bottom-nav adds a floating bar of the nav's top-level rows below 1024px), or hides and shows the nav on a wide screen.",
   "group": "Layout & structure",
   "tier": "shell",
   "props": [
@@ -19,6 +19,14 @@
       "reflect": true,
       "commit": "pk-nav-toggle",
       "description": "Above the drawer breakpoint (1024px) the side nav is hidden and the body takes the full width; the nav toggle flips it and the nav comes back in its previous expanded or icon-rail state. Remembered under the nav's persist key plus \":nav-hidden\". On a phone or tablet the nav is the drawer (navOpen) and this has no effect."
+    },
+    {
+      "name": "bottomNav",
+      "type": "enum",
+      "default": "off",
+      "values": ["off", "labels", "icons"],
+      "reflect": true,
+      "description": "A floating glass bottom bar of the side nav's top-level rows, below 1024px (the range where the nav is a drawer): the first four with an icon and the rest under More (five or fewer all show). labels puts the text under each icon; icons shows the icon only and keeps the name for assistive tech. It is a lazy part, not loaded while off or on a wide screen. A row marked data-bar=\"priority\" is pulled to the bar, data-bar=\"more\" is kept under More, a row with no icon slot child is under More. Not drawn on a phone held sideways (short touch screen). Off by default for now."
     },
     {
       "name": "flush",
@@ -97,9 +105,15 @@
     {
       "name": "footer",
       "description": "Footer row"
+    },
+    {
+      "name": "bottom-nav",
+      "description": "The bottom navigation bar (drawn only while bottom-nav is on, below 1024px): a nav landmark named Primary at the end of the scrolling body."
     }
   ],
   "cssProperties": [
+    { "name": "--pk-app-shell-bottom-nav-tint", "description": "The bottom bar's glass tint (default: the panel colour at 88 percent). Set it to a solid colour for a solid bar; the bar is solid anyway under reduced transparency and more contrast.", "default": "color-mix(in srgb, var(--color-panel) 88%, transparent)" },
+    { "name": "--pk-app-shell-bottom-nav-max", "description": "The widest the bottom bar grows (default 32rem): on a phone it is nearly full width, on a tablet a centred capsule.", "default": "32rem" },
     { "name": "--pk-app-shell-body-padding-block-start", "description": "The padding above the first thing in the body (default: the page padding). Set it to 0px to sit a record page header flush under the top bar, or to a smaller step to tighten the band; the sticky page header offset follows. Inline and bottom padding are untouched; flush still removes all of it.", "default": "page padding" },
     { "name": "--pk-app-shell-body-padding-block-end", "description": "The padding under the last thing in the body (default: the page padding). Raise it to keep the last row and the pager clear of a floating launcher, for example a pk-tray launcher in the bottom corner: calc(var(--touch-target) + var(--space-6)). Inline and top padding are untouched; flush still removes all of it.", "default": "page padding" },
     { "name": "--pk-app-shell-container", "description": "The container name of the body when contain is set (an identifier, not a length); @container <name> (...) queries the body width.", "default": "page" },
@@ -115,6 +129,10 @@
     {
       "title": "App shell with a sticky footer",
       "html": "<pk-app-shell><pk-side-nav slot=\"nav\" label=\"Main\"><a slot=\"brand\" href=\"#\">App</a><pk-nav-item href=\"#\" current>Home</pk-nav-item><pk-nav-item href=\"#\">Reports</pk-nav-item></pk-side-nav><div slot=\"header\"><pk-button data-nav-toggle aria-label=\"Open the menu\" variant=\"ghost\">Menu</pk-button></div><pk-stack><h2>Home</h2><p>Content scrolls here; the header and footer stay put.</p></pk-stack><span slot=\"footer\">Plainkit</span></pk-app-shell>"
+    },
+    {
+      "title": "Bottom navigation bar",
+      "html": "<pk-app-shell bottom-nav=\"labels\"><pk-side-nav slot=\"nav\" label=\"Main\"><a slot=\"brand\" href=\"#\">App</a><pk-nav-item href=\"#home\" current><pk-icon slot=\"icon\" name=\"home\"></pk-icon>Home</pk-nav-item><pk-nav-item href=\"#orders\"><pk-icon slot=\"icon\" name=\"receipt\"></pk-icon>Orders</pk-nav-item><pk-nav-item href=\"#people\"><pk-icon slot=\"icon\" name=\"user\"></pk-icon>People</pk-nav-item></pk-side-nav><p>Below 1024px the rows above also appear as a floating bar at the bottom; with six or more, the first four and a More menu.</p></pk-app-shell>"
     },
     {
       "title": "Contain: the one child fills the body",

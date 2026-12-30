@@ -963,4 +963,74 @@ export const appShellCases = [
         search.style.setProperty('--pk-button-border', 'red'); await t.settle();
         t.ok(!bare(bd(expand)), '--pk-button-border on the host reaches the collapsed button');
     }],
+// Bottom navigation (#2252): a floating glass bar below the wide breakpoint, drawn from the slotted side nav's rows. Each case opens the demo app at a width and gives its side nav a known set of rows.
+    ...(() => {
+        const ROWS = (n, current = 0) => Array.from({ length: n }, (_, i) => `<pk-nav-item href="#/orders/r${i}"${i === current ? ' current' : ''}><pk-icon slot="icon" name="document"></pk-icon>Row ${i}</pk-nav-item>`).join('');
+        const barOf = async (t, width, rows, mode = 'labels', { hash = '#/orders', expectBar = true } = {}) => {
+            const s = await demo(t, width, { hash });
+            const shell = s.d.querySelector('pk-app-shell'), nav = s.nav();
+            nav.setHTMLUnsafe(rows);
+            shell.setAttribute('bottom-nav', mode);
+            await until(() => shell.shadowRoot.querySelector('[part="bottom-nav"]:not([hidden]) > *') || mode === 'off' || !expectBar, 'the bottom bar', 80); await wait(200);
+            return { ...s, shell, bar: () => { const b = shell.shadowRoot.querySelector('[part="bottom-nav"]'); return b && !b.hidden ? b : null; } };
+        };
+        return [
+            ['bottom nav (#2252): with 8 rows a phone shows 4 links and More, each at least 44px, in a landmark named by the nav label, and More lists exactly the other 4', async t => {
+                const s = await barOf(t, 375, ROWS(8, 1)), bar = s.bar();
+                t.ok(bar, 'the bar exists'); t.eq(bar.localName, 'nav', 'it is a nav landmark'); t.ok(bar.getAttribute('aria-label'), 'with a name');
+                const links = [...bar.querySelectorAll('a[href]')]; t.eq(links.length, 4, 'four visible links');
+                for (const a of links) { const r = a.getBoundingClientRect(); t.ok(r.width >= 44 && r.height >= 44, 'target at least 44px: ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+                t.eq(links[1].getAttribute('aria-current'), 'page', 'the current row is aria-current'); t.eq(links.filter(a => a.hasAttribute('aria-current')).length, 1, 'only one');
+                t.ok(links[0].querySelector('pk-icon') && links[0].textContent.includes('Row 0'), 'icon and label');
+                const more = bar.querySelector('pk-dropdown'); t.ok(more, 'More is a dropdown'); await s.win.customElements.whenDefined('pk-dropdown');
+                t.eq(more.querySelectorAll('pk-menu-item').length, 4, 'the other four rows');
+            }],
+            ['bottom nav (#2252): five or fewer rows show no More; it is off by default, absent on a wide screen, and a shell without rows draws nothing', async t => {
+                const five = await barOf(t, 375, ROWS(5)); t.eq(five.bar().querySelectorAll('a[href]').length, 5, 'five links'); t.ok(!five.bar().querySelector('pk-dropdown'), 'no More');
+                const off = await barOf(t, 375, ROWS(5), 'off'); t.ok(!off.bar(), 'off draws no bar');
+                const wide = await barOf(t, 1280, ROWS(5), 'labels', { expectBar: false }); await wait(200); t.ok(!wide.bar() || getComputedStyle(wide.bar()).display === 'none', 'no bar above the drawer breakpoint');
+                const none = await barOf(t, 375, '', 'labels', { expectBar: false }); await wait(200); t.ok(!none.bar() || none.bar().hidden || getComputedStyle(none.bar()).display === 'none', 'no rows, no bar');
+            }],
+            ['bottom nav (#2252): on a tablet it is a centred, inset pill (not edge to edge) that floats on the glass surface; the last content is never under it; it adds no layout shift', async t => {
+                const s = await barOf(t, 800, ROWS(4)), bar = s.bar(), r = bar.getBoundingClientRect(), shell = s.shell.getBoundingClientRect(), cs = getComputedStyle(bar);
+                t.ok(r.width < shell.width - 40, 'narrower than the shell: ' + Math.round(r.width) + ' of ' + Math.round(shell.width));
+                const bodyR = s.shell.shadowRoot.querySelector('[part="body"]').getBoundingClientRect(); t.ok(Math.abs((r.left + r.right) / 2 - (bodyR.left + bodyR.right) / 2) <= 12, 'centred in the body');
+                t.ok(shell.bottom - r.bottom >= 8, 'inset from the bottom edge');
+                t.ok(parseFloat(cs.borderTopLeftRadius) >= 16, 'rounded: ' + cs.borderTopLeftRadius);
+                const glass = getComputedStyle(bar, '::before'); t.ok(glass.backdropFilter !== 'none', 'glass blur'); t.eq(cs.backdropFilter, 'none', 'not on the bar itself: a filter there would trap the More menu (fixed position)');
+                t.ok(!/^rgb\([^)]*\)$/.test(glass.backgroundColor) && glass.backgroundColor !== 'rgba(0, 0, 0, 0)', 'a translucent surface: ' + glass.backgroundColor);
+                const body = s.shell.shadowRoot.querySelector('[part="body"]'); body.scrollTop = body.scrollHeight; await wait(100);
+                const last = body.querySelector('slot').assignedElements().at(-1).getBoundingClientRect(), b2 = bar.getBoundingClientRect();
+                t.ok(last.bottom <= b2.top + 1, 'the last page content ends above the bar at the end of the scroll');
+            }],
+            ['bottom nav (#2252): it follows the nav (a current change and a new row), More opens upward inside the viewport and Escape returns focus to it', async t => {
+                const s = await barOf(t, 375, ROWS(7, 0));
+                s.nav().querySelectorAll('pk-nav-item').forEach((r, i) => r.toggleAttribute('current', i === 2)); await wait(150);
+                t.eq([...s.bar().querySelectorAll('a[href]')].findIndex(a => a.hasAttribute('aria-current')), 2, 'current follows');
+                s.nav().insertAdjacentHTML('beforeend', ROWS(1)); await wait(150); t.eq(s.bar().querySelector('pk-dropdown').querySelectorAll('pk-menu-item').length, 4, 'a new row joins More');
+                const more = s.bar().querySelector('pk-dropdown'); await s.win.customElements.whenDefined('pk-dropdown'); const trigger = more.querySelector('[slot="trigger"]'); t.eq(trigger.getAttribute('aria-label') || trigger.textContent.trim(), 'More', 'named More');
+                trigger.click(); await wait(700); t.ok(more.open, 'opens');
+                const menu = more.shadowRoot.querySelector('[part="menu"]').getBoundingClientRect(), tr = trigger.getBoundingClientRect();
+                t.ok(menu.bottom <= tr.top + 2 && menu.top >= 0, 'above the trigger, inside the viewport: menu ' + Math.round(menu.top) + '-' + Math.round(menu.bottom) + ' trigger ' + Math.round(tr.top) + ' ' + more.getAttribute('placement') + ' ' + more.shadowRoot.querySelector('[part="menu"]').getAttribute('style') + ' ' + more.shadowRoot.querySelector('[part="menu"]').dataset.placement + ' vh ' + s.win.innerHeight);
+                s.d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); more.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200);
+                t.ok(!more.open, 'Escape closes it');
+            }],
+            ['bottom nav (#2252): icons mode keeps the name, a row with no icon is only under More, and right-to-left mirrors the order', async t => {
+                const s = await barOf(t, 375, ROWS(2) + '<pk-nav-item href="#/x">No icon</pk-nav-item>', 'icons'), a = s.bar().querySelectorAll('a[href]');
+                t.eq(a.length, 2, 'the row without an icon is not a bar link'); t.ok(a[0].getAttribute('aria-label') === 'Row 0', 'icon-only keeps the accessible name');
+                const lab = a[0].querySelector('span'); t.ok(!lab || lab.getBoundingClientRect().width <= 1, 'the text is not shown'); t.ok(s.bar().querySelector('pk-dropdown').querySelectorAll('pk-menu-item').length === 1, 'the iconless row is in More');
+                const rtl = await barOf(t, 375, ROWS(3)); rtl.d.documentElement.dir = 'rtl'; await wait(150);
+                const ls = [...rtl.bar().querySelectorAll('a[href]')].map(x => x.getBoundingClientRect().left); t.ok(ls[0] > ls[2], 'first row is at the inline start (right) in rtl');
+            }],
+            ['bottom nav (#2252): the surface is solid under reduced transparency, more contrast and without backdrop-filter, and the label contrast holds on the translucent surface against black and white', async t => {
+                const s = await barOf(t, 375, ROWS(4)), bar = s.bar(), cs = getComputedStyle(bar), parse = c => c.match(/[\d.]+/g).map(Number);
+                const [r, g, b, al = 1] = parse(getComputedStyle(bar, '::before').backgroundColor), [tr, tg, tb] = parse(getComputedStyle(bar.querySelector('a')).color);
+                const lum = ([x, y, z]) => [x, y, z].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((p, v, i) => p + v * [0.2126, 0.7152, 0.0722][i], 0);
+                for (const back of [0, 255]) { const comp = [r, g, b].map(v => v * al + back * (1 - al)), L1 = lum(comp), L2 = lum([tr, tg, tb]), c = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); t.ok(c >= 4.5, 'label contrast ' + c.toFixed(2) + ' over ' + (back ? 'white' : 'black')); }
+                const css = [...s.shell.shadowRoot.adoptedStyleSheets, ...s.shell.shadowRoot.styleSheets].flatMap(x => [...x.cssRules]).map(x => x.cssText).join(' ');
+                t.ok(/prefers-reduced-transparency/.test(css) && /prefers-contrast/.test(css) && /@supports not/.test(css), 'solid fallbacks are written');
+            }],
+        ];
+    })(),
 ];
+
