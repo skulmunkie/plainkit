@@ -26,6 +26,11 @@
       "type": "TabsOrientation"
     },
     {
+      "name": "Variant",
+      "prop": "variant",
+      "type": "TabsVariant"
+    },
+    {
       "name": "TabParam",
       "prop": "tabParam"
     },
