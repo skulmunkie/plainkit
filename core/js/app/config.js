@@ -10,7 +10,6 @@
 //       home: 'orders',                                      // where '#/' goes (default: the first module in the bar)
 //       routing: 'hash', base: '',                           // 'hash' ('#/<moduleId>/...', static hosting, the default) or 'path' (server rewrites; base = the prefix)
 //       search: { placeholder: 'Search', minLength: 1 },     // the header search; false leaves it out. Results: the active module's `search(query, ctx)`, else its nav
-//       footer: { text: 'Acme', links: [{ label: 'Privacy', href: '/privacy.html' }] },   // a module's own `footer` (same shape, or false for none) replaces it while that module is active (#373)
 //       theme: { default: 'dark', param: 'theme' },          // ?theme=light wins over the stored choice, which wins over the default
 //       storage: { prefix: 'pk', version: 1, legacy: { theme: 'pk-site-theme' } },   // the store's namespace and schema version; legacy: old localStorage keys read once
 //       auth, can,                                           // ctx.auth (opaque to the framework) and the app-wide (entry, { auth, id, route }) => true | { allow: false, redirect }
@@ -37,7 +36,7 @@ export function readFooter(footer, key = 'footer') {
 }
 
 export function readConfig(config) {
-    const c = known(obj(config ?? fail('', 'is required'), ''), ['title', 'brand', 'modules', 'home', 'routing', 'base', 'search', 'footer', 'theme', 'storage', 'auth', 'can'], '');
+    const c = known(obj(config ?? fail('', 'is required'), ''), ['title', 'brand', 'modules', 'home', 'routing', 'base', 'search', 'footer', 'theme', 'storage', 'auth', 'can', 'bottomNav', 'bottomNavOverflow'], '');
     if (!Array.isArray(c.modules) || !c.modules.length) fail('modules', 'must be a non-empty array of { id, title, load }');
     const ids = new Set();
     const modules = c.modules.map((m, i) => {
@@ -54,7 +53,7 @@ export function readConfig(config) {
     const home = str(c.home, 'home', (modules.find(m => !m.menu) ?? modules[0]).id);
     if (!ids.has(home)) fail('home', `"${home}" is not one of the modules`);
     if (c.routing !== undefined && c.routing !== 'hash' && c.routing !== 'path') fail('routing', "must be 'hash' or 'path'");
-    if (c.can !== undefined && !isFn(c.can)) fail('can', 'must be a function');
+    if (c.can !== undefined && !isFn(c.can)) fail('can', 'must be a function'); if (!['off', 'labels', 'icons'].includes(c.bottomNav ?? 'off')) fail('bottomNav', "must be 'off', 'labels' or 'icons'"); if (!['more', 'scroll'].includes(c.bottomNavOverflow ?? 'more')) fail('bottomNavOverflow', "must be 'more' or 'scroll'");
     const brand = { text: str(known(obj(c.brand, 'brand'), ['text'], 'brand.').text, 'brand.text', 'App') };
     const search = c.search === false ? null : known(obj(c.search, 'search'), ['placeholder', 'minLength'], 'search.');
     const [theme, storage] = [known(obj(c.theme, 'theme'), ['default', 'param'], 'theme.'), known(obj(c.storage, 'storage'), ['prefix', 'version', 'legacy'], 'storage.')];
@@ -64,7 +63,7 @@ export function readConfig(config) {
         title: str(c.title, 'title', brand.text),
         brand,
         modules, home, auth: c.auth, can: c.can,
-        routing: c.routing ?? 'hash', base: str(c.base, 'base', ''),
+        bottomNav: c.bottomNav ?? 'off', bottomNavOverflow: c.bottomNavOverflow ?? 'more', routing: c.routing ?? 'hash', base: str(c.base, 'base', ''),
         search: search && { placeholder: str(search.placeholder, 'search.placeholder', 'Search'), minLength: Number.isInteger(search.minLength) && search.minLength >= 0 ? search.minLength : 1 },
         footer: c.footer === undefined ? null : readFooter(c.footer, 'footer'),
         theme: { default: theme.default ?? 'dark', param: str(theme.param, 'theme.param', 'theme') },

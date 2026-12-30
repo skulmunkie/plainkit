@@ -79,6 +79,22 @@
       "extra": true
     },
     {
+      "name": "BottomNav",
+      "prop": "bottomNav",
+      "type": "string",
+      "default": "off",
+      "map": "prop",
+      "extra": true
+    },
+    {
+      "name": "BottomNavOverflow",
+      "prop": "bottomNavOverflow",
+      "type": "string",
+      "default": "more",
+      "map": "prop",
+      "extra": true
+    },
+    {
       "name": "Flush",
       "prop": "flush",
       "type": "bool"

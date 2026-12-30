@@ -108,7 +108,7 @@ ui-review scenarios (`core/tests/review/scenarios/app-shell-bottom-nav.js`): bar
 
 1. Shell: `bottomNav` prop (`off` default), lazy `js/bottom-nav.js` (bar from the slotted rows, More as `pk-dropdown`, current mirroring, observer), glass CSS, meta, unit test, browser cases, scenario `app-shell-bottom-nav`, changelog, docs example. Blazor mapping (`extra`) if a test requires it with the prop.
 2. Branch rows as child menus, priority marks, badges, virtual-keyboard hide, keyboard and a11y polish (done: branch child menus, badges, keyboard hide, arrow keys, a log line for an icon-less row; priority marks shipped in step 1; the owner added `bottom-nav-overflow=more|scroll` (default more; scroll keeps all rows in a snap-scrolling pill, 4.5 items wide, chosen as a second attribute because it is independent of labels/icons) and an aligned item layout, labels clamped to one line; `mountApp` passthrough and skills text move to step 3).
-3. Blazor sample use and blazor-browser case, remaining docs.
+3. `mountApp` passthrough (`bottomNav`, `bottomNavOverflow`), Blazor `extra` mapping on `PkAppShell`, guide and skill text (done, #2252; `PkApp` wiring and a Blazor sample/blazor-browser case remain, with the default flip staged for a later release).
 4. Release PR (tag and publish are the owner's).
 5. Default flip (`labels`) in a later release.
 
