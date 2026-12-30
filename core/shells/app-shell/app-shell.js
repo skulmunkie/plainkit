@@ -20,6 +20,9 @@ export default Base => class extends Base {
         });
         // A drawer that opens dismisses a header search's results and collapses its field, so two overlays never show at once (the search looks nowhere upward).
         this.addEventListener('pk-nav-toggle', e => { if (e.detail?.open && e.target === this) for (const f of this.querySelectorAll('pk-app-bar-search')) f.collapse?.(); });
+        // A text field in the body raises the virtual keyboard: the bar goes (hidden, not removed, so nothing moves) while one has focus and returns on blur. Headers and the nav are not the body; a checkbox or a button raises no keyboard.
+        const typing = e => { const t = e.composedPath()[0]; return e.type === 'focusin' && !e.target.closest?.('[slot]') && !!t?.matches?.('textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="file"], [type="color"], [type="image"])'); };
+        for (const type of ['focusin', 'focusout']) this.addEventListener(type, e => this.part('bottom-nav')?.toggleAttribute('data-typing', typing(e)));
         this.addEventListener('pk-close', e => { if (e.target === this.nav && !e.defaultPrevented) this.navOpen = false; });
         this.addEventListener('pk-open', e => { if (e.target === this.nav) this.navOpen = true; });
         for (const slot of ['header', 'footer']) this.watchSlot(slot, () => this.requestUpdate());
@@ -33,7 +36,7 @@ export default Base => class extends Base {
         if (!on || !nav) { this.$bnw?.disconnect(); this.$bnw = null; this.clearBar(); return; }
         this.$bnw ??= new MutationObserver(() => this.syncBar());
         this.$bnw.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['current', 'href', 'label', 'data-bar'], characterData: true });
-        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary'); }, error => this.log.error('the bottom navigation could not load', error));
+        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary', (k, msg, d) => this.warnOnce(k, msg, d), this.bottomNavOverflow); }, error => this.log.error('the bottom navigation could not load', error));
     }
     // Not slotted('nav')[0]: a host framework's own wrapper element (Blazor's generated <span slot="nav"> for a multi-root RenderFragment,
     // issue 212) is the assigned element, not the pk-side-nav inside it, so the unfiltered first assigned element would silently be a span
@@ -41,7 +44,7 @@ export default Base => class extends Base {
     get nav() { const a = this.slotted('nav'); return a.find(e => e.localName === 'pk-side-nav') ?? a[0]?.querySelector('pk-side-nav') ?? null; }
     changed(name) {
         if (name === 'navOpen' && this.nav) this.nav.open = this.navOpen;
-        else if (name === 'bottomNav') this.syncBar();
+        else if (name === 'bottomNav' || name === 'bottomNavOverflow') this.syncBar();
         else if (name === 'navHidden' && !this.$measuring) { this.slideMain(); this.saveNav(); }
     }
     // The nav column appearing or going changes the main column's x at once (a layout shift, #2215). Play the move back as a transform instead: measure the inline-start edge with the old and the new state (the attribute is flipped back for one forced layout, changed() ignores the echo while $measuring), then slide from the old to the new place. No slide before the first draw, on a drawer (no delta), under reduced motion, or when the host is not laid out.
