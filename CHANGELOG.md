@@ -5,6 +5,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-30
+
+### Added
+
+- The icon sprite gains 15 drawing and image-editing icons: `wand`, `pointer`, `brush`, `eraser`, `type`, `square`, `circle`, `line`, `crop`, `rotate`, `flip-horizontal`, `flip-vertical`, `ruler`, `zoom-in` and `zoom-out`, each with search tags in the gallery. (#2237)
+- `pk-button` has a `stacked` option (`PkButton Stacked`) that puts the icon above a short label, for tool strips; in a vertical `pk-button-group` in single mode the pressed button keeps the filled pressed state. (#2238)
+- `pk-tabs` takes `orientation="vertical"` (and `PkTabs` `Orientation`): the tabs stack in a column on the inline-start side with the panel beside it, as in a settings dialog. The tablist reports `aria-orientation="vertical"`, ArrowDown and ArrowUp move between tabs (Home and End as before), and on a phone the list stacks above the panel at full width. (#2239)
+- `pk-menu-bar` ties several `pk-dropdown` menus into an application menu bar (File, Edit, View): a `role="menubar"` row with one tab stop, Left and Right between menus (opening the neighbour while one is open, also on hover), and a single Menu button on a phone. Blazor: `PkMenuBar`. (#2240)
+- `pk-canvas` items can declare `data-r`, a rotation in degrees about their centre: the selection frame and the eight resize handles follow it, and a round rotate handle above the selected item turns it (Shift snaps to 15 degrees; the keys `[` and `]` turn by 15 degrees, `{` and `}` by one) and fires the cancelable `pk-canvas-rotate` event `{ id, r, done }` for the page to write back; `PkCanvas` has `OnRotate`. A rotated item resizes in its own axes, keeping its angle and the opposite side where it is. (#2241)
+- `pk-toast-stack` has a `--pk-toast-stack-offset-block-start` hook that drops a top stack below a persistent header, so it no longer covers the header buttons; for a `pk-app-shell` header set it to `var(--app-header-h)`. Default 0, nothing moves unless it is set. (#2255)
+- A vertical `pk-button-group` of stacked buttons (a tool strip) becomes one horizontally scrolling row on a phone, about 4.5 tools wide so the next one peeks, and choosing a tool scrolls it into view. (#2256)
+
+### Changed
+
+- Switching between a module with a side nav and one without slides the content column to its new place in 150 ms (a transform, so nothing shifts and no scrollbar appears) instead of jumping by the nav width; nothing moves on a phone or tablet, under reduced motion or on the first draw. `pk-app-shell` also clips its own overflow. (#2215)
+- pk-dropdown: on a phone a long menu uses the room between its trigger and the screen edge instead of the 24rem cap, and every menu that scrolls shows a soft shadow at the edge where items are cut off. The arrow keys now scroll the focused item into view. (#2254)
+- Touch-target sizing (the 44px minimums of buttons, inputs, tabs, menu items, table controls and the rest) now also applies on a coarse pointer with a short screen, such as a phone held sideways (844 x 390); the width layout (menu-bar folding, drawers, collapse="phone") is unchanged. A new named media condition, `(--touch-short)`, stands for it in element CSS. (#2257)
+
+### Fixed
+
+- pk-dialog with nothing in its default slot (a confirm without a message) hides its body, so no empty band or extra rule shows between the header and the footer. (#2242)
+- A dashboard page with tabs no longer flashes every tab panel stacked before the tabs load, which pushed the cards down once on a cold load. (#2244)
+- The canvas selection layer hit-tests a turned item (data-r) by its turned shape: a click and a marquee match where it is drawn, and a move snaps to its bounding box. (#2247)
+
+### Notes
+
+- The `plainkit.icons` package no longer has a total size ceiling. Instead every icon must be unique (name and geometry) and each icon source file must be at most 1024 bytes, checked by the icons test. (#2237)
+
 ## [0.43.0] - 2026-12-23
 
 ### Added
