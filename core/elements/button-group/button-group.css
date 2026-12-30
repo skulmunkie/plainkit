@@ -16,7 +16,7 @@
 /* Phone: a vertical tool strip becomes one scrolling row; each tool is 1/4.5 of the row wide (about 83px at 375px), so the fifth is cut in half and the row reads as scrollable (issue 2256). */
 @media (--phone) {
     :host([orientation="vertical"]) { display: block; }
-    :host([orientation="vertical"]) .g { flex-direction: row; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
+    :host([orientation="vertical"]) .g { flex-direction: row; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; padding: var(--space-1); scroll-padding-inline: var(--space-1); }
     :host([orientation="vertical"]) .g::-webkit-scrollbar { display: none; }
     :host([orientation="vertical"]) ::slotted(*) { flex: 0 0 calc(100% / 4.5); scroll-snap-align: start; --pk-button-radius: 0; --pk-button-bw: 1px 1px 1px 0; }
     :host([orientation="vertical"]:dir(rtl)) ::slotted(*) { --pk-button-bw: 1px 0 1px 1px; }
