@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readConfig, readFooter } from '../js/app/config.js';
+import { buildShell } from '../js/app/shell.js';
 import { searchNav } from '../js/app/pages/svc-search.js';
 import { locate, pageContext, routeContext, absolute, navOf, MAX_TOP, MAX_ALL } from '../js/app/nav.js';
 import { navRoutes } from '../js/route-tree.js';
@@ -33,6 +34,29 @@ test('the config: defaults, the first bar module is home', () => {
     logs.length = 0;
     assert.equal(readConfig({ ...base, layout: 'top' }).layout, undefined, 'the layout key is gone (#388): ignored with the one unknown-key warning');
     assert.equal(logs.filter(e => e.level === 'warn').length, 1);
+});
+
+test('the config: bottomNav and bottomNavOverflow (#2252) pass through, a bad value throws, off and more are the defaults', () => {
+    const c = readConfig(base);
+    assert.equal(c.bottomNav, 'off');
+    assert.equal(c.bottomNavOverflow, 'more');
+    const on = readConfig({ ...base, bottomNav: 'icons', bottomNavOverflow: 'scroll' });
+    assert.equal(on.bottomNav, 'icons');
+    assert.equal(on.bottomNavOverflow, 'scroll');
+    assert.throws(() => readConfig({ ...base, bottomNav: 'tabs' }), /config\.bottomNav/);
+    assert.throws(() => readConfig({ ...base, bottomNavOverflow: 'wrap' }), /config\.bottomNavOverflow/);
+});
+
+test('the shell: buildShell sets bottom-nav and bottom-nav-overflow on pk-app-shell only when asked', () => {
+    const made = [];
+    const doc = { createElement: tag => { const el = { tag, attrs: {}, children: [], setAttribute(k, v) { this.attrs[k] = v; }, append(...n) { this.children.push(...n); }, get firstChild() { return this.children[0]; }, appendChild(n) { this.children.push(n); return n; } }; made.push(el); return el; }, createTextNode: t => ({ text: t }) };
+    for (const [cfg, want] of [[{}, [undefined, undefined]], [{ bottomNav: 'labels', bottomNavOverflow: 'scroll' }, ['labels', 'scroll']]]) {
+        made.length = 0;
+        const ui = buildShell(doc, { ...readConfig(base), ...{ bottomNav: 'off', bottomNavOverflow: 'more' }, ...cfg }, p => p);
+        assert.equal(ui.shell.tag, 'pk-app-shell');
+        assert.equal(ui.shell.attrs['bottom-nav'], want[0]);
+        assert.equal(ui.shell.attrs['bottom-nav-overflow'], want[1]);
+    }
 });
 
 test('the config: a bad value throws naming the key, an unknown key is ONE warning and is ignored', () => {

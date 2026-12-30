@@ -205,6 +205,10 @@ const docConfig = {
 
 Text you set from data goes in with `textContent` or as an element property, never as markup. The `html` of a doc item is sanitised by the page before it is shown; give it only content you trust or have sanitised.
 
+On a phone or tablet (below 1024px) the side nav is a drawer; `bottomNav: 'labels'` (or `'icons'` for icons only) in the app config also draws a floating bar of the nav's top-level rows at the bottom: the first four, the rest under More, a row with children opening a menu, badges mirrored, hidden while a text field has focus. `bottomNavOverflow: 'scroll'` keeps every row on the bar and scrolls it sideways instead of More. Both are app-wide (a module cannot change them), and a row needs an icon to get a bar slot. It is off (`'off'`) by default for now; the default is planned to change to `'labels'` in a later release, so set `bottomNav: 'off'` to keep the drawer only. In Blazor set `BottomNav` and `BottomNavOverflow` on `PkAppShell` (`PkApp` does not expose them yet).
+
+On a phone or tablet (below 1024px) the side nav is a drawer; `bottomNav: 'labels'` (or `'icons'` for icons only) in the app config also draws a floating bar of the nav's top-level rows at the bottom: the first four, the rest under More, a row with children opening a menu, badges mirrored, hidden while a text field has focus. `bottomNavOverflow: 'scroll'` keeps every row on the bar and scrolls it sideways instead of More. Both are app-wide (a module cannot change them), and a row needs an icon to get a bar slot. It is off (`'off'`) by default for now; the default is planned to change to `'labels'` in a later release, so set `bottomNav: 'off'` to keep the drawer only. In Blazor set `BottomNav` and `BottomNavOverflow` on `PkAppShell` (`PkApp` does not expose them yet).
+
 A module may also carry its own `footer`, `{ text, links: [{ label, href }] }`, which replaces the app's `footer` while that module is active; `footer: false` draws none. A malformed footer is logged and the app footer stays.
 
 ## Routes and deep links
