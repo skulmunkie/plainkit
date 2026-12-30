@@ -535,6 +535,19 @@ export const formCases = [
         }
     }],
 
+    // #2267: phone="column" keeps the strip a column at phone width too (the row layout also applies to a phone held sideways, which a browser case cannot emulate: the scenario button-group-tool-strip measures it).
+    ['button-group tool strip (#2267): phone="column" keeps the vertical strip at 375 and at 1280', async t => {
+        for (const w of [375, 1280]) {
+            const host = t.stage(''), f = document.createElement('iframe');
+            f.title = 'column strip at ' + w; f.style.cssText = 'width:' + w + 'px;height:400px;border:0;display:block';
+            f.src = new URL('./button-group-frame.html', import.meta.url).href;
+            await new Promise(r => { f.addEventListener('load', r, { once: true }); host.append(f); });
+            const win = f.contentWindow; await Promise.all(['pk-button-group', 'pk-button'].map(n => win.customElements.whenDefined(n)));
+            const g = win.document.getElementById('g'); g.setAttribute('phone', 'column'); await new Promise(r => setTimeout(r, 300));
+            const rs = [...g.querySelectorAll('pk-button')].map(b => b.getBoundingClientRect());
+            t.ok(rs[1].top >= rs[0].bottom - 1 && Math.abs(rs[1].left - rs[0].left) < 1, w + ': the tools stack top to bottom with phone=column');
+        }
+    }],
     ['button-group: single mode works as a segmented control (value per button, pk-toggle bubbles to the group)', async t => {
         const g = await t.mount('<pk-button-group mode="single" label="Theme"><pk-button toggle pressed value="dark">Dark</pk-button><pk-button toggle value="light">Light</pk-button></pk-button-group>'); await t.load(g);
         const [d, l] = g.querySelectorAll('pk-button'); const seen = []; g.addEventListener('pk-toggle', e => { if (e.detail.pressed) seen.push(e.detail.value); });
