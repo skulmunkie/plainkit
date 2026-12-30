@@ -74,6 +74,12 @@
     [part="bottom-nav"][data-typing] { visibility: hidden; } /* a field has focus and the keyboard is up: hidden in place, so nothing moves */
     [part="bottom-nav"] a, [part="bottom-nav"] button { position: relative; }
     [part="bottom-nav"] [data-badge] { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); min-inline-size: var(--space-4); padding: 0 var(--space-1); box-sizing: border-box; border-radius: var(--radius-pill); background: var(--chip-bg); color: var(--chip-fg); font-size: var(--text-meta); line-height: 1.2; text-align: center; }
+    [part="bottom-nav"][data-overflow]:not([hidden]) { padding: 0; }
+    [part="bottom-nav"] [data-track] { flex: 1; min-inline-size: 0; display: flex; gap: var(--space-1); padding: var(--space-1); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--space-1); scrollbar-width: none; border-radius: inherit; } /* one pill, the strip scrolls inside it: the glass layer stays still. Padding keeps the focus rings inside the clip. */
+    [part="bottom-nav"] [data-track]::-webkit-scrollbar { display: none; }
+    [part="bottom-nav"] [data-track] > :is(a, pk-dropdown) { flex: 0 0 calc((100% - 3.5 * var(--space-1)) / 4.5); scroll-snap-align: start; } /* 4.5 across, so the fifth is cut in half and reads as more */
+    [part="bottom-nav"][data-mode="labels"] :is(a, button) { justify-content: flex-start; padding-block-start: var(--space-2); } /* the icon on one line and the label directly under it on one line, whatever the item holds */
+    [part="bottom-nav"] [data-initial] { inline-size: 1.25em; block-size: 1.25em; line-height: 1.25em; text-align: center; font-weight: 600; }
     [part="bottom-nav"] span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     [part="bottom-nav"] a:hover, [part="bottom-nav"] button:hover { background: var(--color-surface-alt); color: var(--color-text); }
     [part="bottom-nav"] a[aria-current], [part="bottom-nav"] button[aria-current] { color: var(--color-text); font-weight: 600; background: var(--color-surface-alt); }

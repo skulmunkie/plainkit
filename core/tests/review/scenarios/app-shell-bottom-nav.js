@@ -2,7 +2,7 @@
 // the page scrolled with the glass over coloured rows, More open (the menu opens upward and stays inside the screen), the bar at the end of the page (the last card clear of it), the icon-only mode,
 // and a tablet (a centred capsule, not an edge-to-edge strip). The page is plain markup, like a consumer's.
 // Orders carries a badge, Reports is a branch (its children open from the bar as a menu), the rest are plain rows.
-const ROWS = ['Home', 'Orders', 'Reports', 'People', 'Billing', 'Settings'].map((n, i) => `<pk-nav-item${i === 2 ? '' : ` href="#${n.toLowerCase()}"`}${i === 1 ? ' current' : ''}><pk-icon slot="icon" name="${['home', 'receipt', 'chart', 'user', 'document', 'settings'][i]}"></pk-icon>${n}${i === 1 ? '<span slot="badge">12</span>' : ''}${i === 2 ? '<pk-nav-item slot="children" href="#sales">Sales</pk-nav-item><pk-nav-item slot="children" href="#costs">Costs</pk-nav-item>' : ''}</pk-nav-item>`).join('');
+const ROWS = ['Home', 'Orders', 'Reports', 'People and teams across all regions', 'Billing', 'Settings'].map((n, i) => `<pk-nav-item${i === 2 ? '' : ` href="#${n.toLowerCase()}"`}${i === 1 ? ' current' : ''}><pk-icon slot="icon" name="${['home', 'receipt', 'chart', 'user', 'document', 'settings'][i]}"></pk-icon>${n}${i === 1 ? '<span slot="badge">12</span>' : ''}${i === 2 ? '<pk-nav-item slot="children" href="#sales">Sales</pk-nav-item><pk-nav-item slot="children" href="#costs">Costs</pk-nav-item>' : ''}</pk-nav-item>`).join('');
 const CARDS = Array.from({ length: 14 }, (_, i) => `<pk-card heading="Order ${100 + i}" class="row${i % 3}"><p>Row ${i + 1} of the list, long enough to show the bar floating over it.</p></pk-card>`).join('');
 
 export default {
@@ -19,6 +19,7 @@ export default {
         { scroll: 'pk-app-shell >>> [part=body]', to: 99999 }, { wait: 150 }, { shot: 'end' },
         { focus: '#note' }, { wait: 200 }, { shot: 'typing' }, { key: 'Tab' }, { wait: 150 },
         { set: 'pk-app-shell', attr: 'bottom-nav', value: 'icons' }, { wait: 250 }, { shot: 'icons' },
+        { set: 'pk-app-shell', attr: 'bottom-nav', value: 'labels' }, { set: 'pk-app-shell', attr: 'bottom-nav-overflow', value: 'scroll' }, { wait: 300 }, { shot: 'scroll' }, { focus: 'pk-app-shell >>> [data-track] > a:last-child' }, { wait: 250 }, { shot: 'scrolled' }, { set: 'pk-app-shell', attr: 'bottom-nav-overflow', value: 'more' }, { wait: 300 },
         { device: { width: 820, height: 1180, touch: true } }, { set: 'pk-app-shell', attr: 'bottom-nav', value: 'labels' }, { wait: 300 }, { scroll: 'pk-app-shell >>> [part=body]', to: 0 }, { wait: 150 }, { shot: 'tablet' },
     ],
     expect(t) {

@@ -28,7 +28,7 @@ const h = (doc, tag, attrs = {}, ...kids) => { const e = doc.createElement(tag);
 const face = (doc, el, r, icons) => { // the icon, the label (the accessible name alone in icons mode) and the row's badge mirrored on a bar link or trigger
     const name = r.badge ? `${r.label} (${r.badge})` : r.label;
     if (icons) { el.setAttribute('aria-label', name); el.title = name; }
-    el.append(h(doc, 'pk-icon', { name: r.icon }));
+    el.append(r.icon ? h(doc, 'pk-icon', { name: r.icon }) : h(doc, 'span', { 'data-initial': '', 'aria-hidden': 'true' }, [...r.label][0])); // a scrolling bar keeps a row with no icon: its first letter stands in
     if (!icons) el.append(h(doc, 'span', {}, r.label));
     if (r.badge) el.append(h(doc, 'span', { 'data-badge': '', 'aria-hidden': icons ? 'true' : null }, r.badge));
     return el;
@@ -36,7 +36,9 @@ const face = (doc, el, r, icons) => { // the icon, the label (the accessible nam
 const item = (doc, r, icons) => face(doc, h(doc, 'a', { href: r.href, 'aria-current': r.current ? 'page' : null }), r, icons);
 // A menu from the bar (More, or the children of a branch row): pk-dropdown draws the upward menu, sets aria-haspopup and aria-expanded and returns focus to the trigger.
 const menu = (doc, r, icons, entries, current) => h(doc, 'pk-dropdown', { placement: 'top-end' }, face(doc, h(doc, 'button', { slot: 'trigger', type: 'button', 'aria-current': current ? 'true' : null }), r, icons), ...entries.map(e => h(doc, 'pk-menu-item', { href: e.href, 'aria-current': e.current ? 'page' : null }, e.label)));
-const wired = new WeakSet(), stops = bar => [...bar.querySelectorAll(':scope > a, :scope > pk-dropdown > [slot="trigger"]')];
+const wired = new WeakSet(), stops = bar => [...bar.querySelectorAll('a[href], button[slot="trigger"]')];
+/** Scrolls the strip (not the page) so the item is fully inside it, centred; works in both directions because scrollLeft is signed. */
+const reveal = (track, el) => { const k = track.getBoundingClientRect(), r = el.getBoundingClientRect(); if (r.left < k.left || r.right > k.right) track.scrollLeft += (r.left + r.right) / 2 - (k.left + k.right) / 2; };
 // Left and right (mirrored in right-to-left), Home and End move along the bar; an open menu keeps its own keys.
 const wire = bar => {
     if (wired.has(bar)) return; wired.add(bar);
@@ -49,14 +51,17 @@ const wire = bar => {
 };
 
 /** Fills the shell's bottom bar (its own nav in the shadow tree): `bar` is that nav, `rows` come from readRows, `mode` is labels or icons, `name` the landmark's name. Idempotent; hides the bar when it has nothing to show. */
-export function drawBar(bar, rows, mode, name, warn) {
+export function drawBar(bar, rows, mode, name, warn, overflow) {
     const doc = bar.ownerDocument;
     if (mode === 'off' || rows.length < 2) { bar.hidden = true; bar.replaceChildren(); return; }
-    const { bar: shown, more } = plan(rows), icons = mode === 'icons', current = more.some(r => r.current);
+    const scroll = overflow === 'scroll' && rows.length > MAX_BAR, { bar: shown, more } = scroll ? { bar: rows, more: [] } : plan(rows), icons = mode === 'icons', current = more.some(r => r.current);
     bar.setAttribute('aria-label', name); bar.dataset.mode = mode;
     const kids = shown.map(r => r.kids.length && !r.href ? menu(doc, r, icons, r.kids, r.current) : item(doc, r, icons));
     for (const r of more) if (!r.icon && r.bar !== 'more') warn?.(`bar-icon:${r.label}`, `the nav row "${r.label}" has no icon (a pk-icon in its icon slot), so the bottom bar lists it only under More`, { label: r.label });
     if (more.length) kids.push(menu(doc, { label: 'More', icon: 'more' }, icons, more.flatMap(r => r.href ? [r] : r.kids.map(k => ({ ...k, label: `${r.label}: ${k.label}` }))), current));
+    const before = bar.querySelector('[data-track]')?.scrollLeft ?? 0; // a redraw keeps the strip where it was, unless the current row is out of it
+    if (scroll) { bar.dataset.overflow = 'scroll'; kids.splice(0, kids.length, h(doc, 'div', { 'data-track': '' }, ...kids)); } else delete bar.dataset.overflow;
     bar.replaceChildren(...kids); bar.hidden = false; wire(bar);
+    const track = bar.querySelector('[data-track]'); if (track) { track.scrollLeft = before; const cur = track.querySelector('[aria-current]'); if (cur) reveal(track, cur); }
     loadElements(bar);
 }

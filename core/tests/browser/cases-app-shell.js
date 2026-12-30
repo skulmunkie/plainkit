@@ -1004,6 +1004,26 @@ export const appShellCases = [
                 const warns = []; const w = s.win.console.warn; s.win.console.warn = (...a) => { warns.push(a.join(' ')); }; s.nav().insertAdjacentHTML('beforeend', '<pk-nav-item href="#/x">Lonely</pk-nav-item>'); await wait(250); s.nav().querySelector('[current]')?.removeAttribute('current'); await wait(200); s.win.console.warn = w;
                 t.eq(warns.filter(m => m.includes('Lonely')).length, 1, 'the row with no icon is warned about once: ' + warns.join(' | '));
             }],
+            ['bottom nav step 2 (#2252): bottom-nav-overflow="scroll" keeps every row on the bar in a scrolling, inset pill with the next item half cut, no More, the current row scrolled into view (also right-to-left) and the focused item kept in view by the arrow keys', async t => {
+                const s = await barOf(t, 375, ROWS(8, 7)); const h0 = s.bar().getBoundingClientRect().height; s.shell.setAttribute('bottom-nav-overflow', 'scroll'); await wait(300);
+                const bar = s.bar(), track = bar.querySelector('[data-track]'); t.ok(track, 'a scrolling track'); const links = [...bar.querySelectorAll('a[href]')]; t.eq(links.length, 8, 'all eight rows stay on the bar'); t.ok(!bar.querySelector('pk-dropdown'), 'no More');
+                const br = bar.getBoundingClientRect(), shell = s.shell.getBoundingClientRect(); t.ok(br.left >= 8 && br.right <= shell.right - 8, 'still inset'); t.ok(Math.abs(br.height - h0) <= 1, 'same height as the More bar: no layout shift');
+                t.ok(track.scrollWidth > track.clientWidth, 'it scrolls'); for (const a of links) { const r = a.getBoundingClientRect(); t.ok(r.width >= 44 && r.height >= 44, 'target at least 44px'); }
+                const inView = a => { const r = a.getBoundingClientRect(), k = track.getBoundingClientRect(); return r.left >= k.left - 1 && r.right <= k.right + 1; };
+                t.ok(inView(links[7]), 'the current (last) row is scrolled into view'); t.ok(!inView(links[0]), 'the first is scrolled away, so the strip reads as scrollable');
+                track.scrollLeft = 0; await wait(150); const cut = links.filter(a => { const r = a.getBoundingClientRect(), k = track.getBoundingClientRect(); return r.left < k.right - 1 && r.right > k.right + 1; }); t.eq(cut.length, 1, 'one item is cut at the edge as the cue');
+                links[0].focus(); const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true })); key(links[0], 'End'); await wait(250); t.ok(bar.getRootNode().activeElement === links[7] && inView(links[7]), 'End focuses the last and scrolls it into view');
+                s.d.documentElement.dir = 'rtl'; s.shell.setAttribute('bottom-nav', 'icons'); await wait(300); const t2 = s.bar().querySelector('[data-track]'), cur = s.bar().querySelector('a[aria-current]'), k2 = t2.getBoundingClientRect(), c2 = cur.getBoundingClientRect(); t.ok(c2.left >= k2.left - 1 && c2.right <= k2.right + 1, 'rtl: the current row is in view');
+            }],
+            ['bottom nav step 2 (#2252): icons sit on one line and labels start on one line across items, one long label is clamped to a single line, and every item has the same height (labels, icons, scroll)', async t => {
+                const rows = ROWS(2, 0) + '<pk-nav-item href="#/l"><pk-icon slot="icon" name="document"></pk-icon>Quarterly performance reports for every region<span slot="badge">7</span></pk-nav-item>' + ROWS(1, -1);
+                for (const [mode, scroll] of [['labels', false], ['icons', false], ['labels', true]]) {
+                    const s = await barOf(t, 375, rows + (scroll ? ROWS(4, -1) : ''), mode); if (scroll) { s.shell.setAttribute('bottom-nav-overflow', 'scroll'); await wait(300); }
+                    const items = [...s.bar().querySelectorAll('a[href]')].slice(0, 4), top = sel => items.map(a => a.querySelector(sel)?.getBoundingClientRect().top), same = v => v.every(x => Math.abs(x - v[0]) <= 1);
+                    t.ok(same(top('pk-icon')), mode + (scroll ? ' scroll' : '') + ': icon tops equal ' + top('pk-icon').map(Math.round)); t.ok(same(items.map(a => a.getBoundingClientRect().height)), 'item heights equal');
+                    if (mode === 'labels') { t.ok(same(top('span:not([data-badge])')), 'label tops equal ' + top('span:not([data-badge])').map(Math.round)); const l = items[2].querySelector('span:not([data-badge])'); t.ok(l.getBoundingClientRect().height <= parseFloat(getComputedStyle(l).lineHeight) + 1, 'the long label is one line'); }
+                }
+            }],
             ['bottom nav (#2252): with 8 rows a phone shows 4 links and More, each at least 44px, in a landmark named by the nav label, and More lists exactly the other 4', async t => {
                 const s = await barOf(t, 375, ROWS(8, 1)), bar = s.bar();
                 t.ok(bar, 'the bar exists'); t.eq(bar.localName, 'nav', 'it is a nav landmark'); t.ok(bar.getAttribute('aria-label'), 'with a name');

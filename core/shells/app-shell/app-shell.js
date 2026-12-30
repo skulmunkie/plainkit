@@ -36,7 +36,7 @@ export default Base => class extends Base {
         if (!on || !nav) { this.$bnw?.disconnect(); this.$bnw = null; this.clearBar(); return; }
         this.$bnw ??= new MutationObserver(() => this.syncBar());
         this.$bnw.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['current', 'href', 'label', 'data-bar'], characterData: true });
-        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary', (k, msg, d) => this.warnOnce(k, msg, d)); }, error => this.log.error('the bottom navigation could not load', error));
+        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary', (k, msg, d) => this.warnOnce(k, msg, d), this.bottomNavOverflow); }, error => this.log.error('the bottom navigation could not load', error));
     }
     // Not slotted('nav')[0]: a host framework's own wrapper element (Blazor's generated <span slot="nav"> for a multi-root RenderFragment,
     // issue 212) is the assigned element, not the pk-side-nav inside it, so the unfiltered first assigned element would silently be a span
@@ -44,7 +44,7 @@ export default Base => class extends Base {
     get nav() { const a = this.slotted('nav'); return a.find(e => e.localName === 'pk-side-nav') ?? a[0]?.querySelector('pk-side-nav') ?? null; }
     changed(name) {
         if (name === 'navOpen' && this.nav) this.nav.open = this.navOpen;
-        else if (name === 'bottomNav') this.syncBar();
+        else if (name === 'bottomNav' || name === 'bottomNavOverflow') this.syncBar();
         else if (name === 'navHidden' && !this.$measuring) { this.slideMain(); this.saveNav(); }
     }
     // The nav column appearing or going changes the main column's x at once (a layout shift, #2215). Play the move back as a transform instead: measure the inline-start edge with the old and the new state (the attribute is flipped back for one forced layout, changed() ignores the echo while $measuring), then slide from the old to the new place. No slide before the first draw, on a drawer (no delta), under reduced motion, or when the host is not laid out.
