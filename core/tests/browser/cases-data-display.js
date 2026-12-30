@@ -1288,6 +1288,39 @@ export const dataDisplayCases = [
         const d = await t.mount('<pk-card heading="H">Body</pk-card>'); t.eq(getComputedStyle(d.part('media')).display, 'none'); t.ok(d.part('link').hidden);
     }],
 
+    ['card (selectable): one native toggle button named by the heading; a click toggles selected and aria-pressed and raises pk-card-select once; a host change raises nothing (#2266)', async t => {
+        const c = await t.mount('<pk-card heading="Harbour" selectable><svg slot="media" viewBox="0 0 4 3"></svg>Detail</pk-card>');
+        const b = c.part('select'), got = [];
+        c.addEventListener('pk-card-select', e => got.push(e.detail.selected));
+        t.eq(b.localName, 'button'); t.eq(b.type, 'button'); t.eq(b.getAttribute('aria-pressed'), 'false'); t.ok(b.tabIndex >= 0, 'one tab stop');
+        t.eq(b.textContent.trim(), 'Harbour', 'named by the heading');
+        b.focus(); t.eq(c.shadowRoot.activeElement, b);
+        b.click(); await t.settle();
+        t.eq(c.selected, true); t.ok(c.hasAttribute('selected')); t.eq(b.getAttribute('aria-pressed'), 'true'); t.eq(got.join(), 'true');
+        b.click(); await t.settle(); t.eq(c.selected, false); t.eq(b.getAttribute('aria-pressed'), 'false'); t.eq(got.join(), 'true,false');
+        c.selected = true; await t.settle(); t.eq(got.length, 2, 'a host change raises no event'); t.eq(b.getAttribute('aria-pressed'), 'true');
+        const plain = await t.mount('<pk-card heading="H">Body</pk-card>'); t.ok(plain.part('select').hidden, 'no button without selectable');
+    }],
+
+    ['card (selectable): fit contain keeps the whole picture, cover fills; --pk-card-media-height fixes the box (#2266)', async t => {
+        const c = await t.mount('<div style="inline-size:240px"><pk-card heading="H" selectable style="--pk-card-media-height:9rem"><img slot="media" alt="" src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 10%27%3E%3Crect width=%2740%27 height=%2710%27/%3E%3C/svg%3E">Detail</pk-card></div>');
+        const card = c.querySelector('pk-card'), img = card.querySelector('img'); await t.settle();
+        t.eq(getComputedStyle(img).objectFit, 'cover');
+        t.ok(Math.abs(img.getBoundingClientRect().height - parseFloat(getComputedStyle(document.documentElement).fontSize) * 9) < 2, 'media is 9rem high');
+        card.setAttribute('fit', 'contain'); await t.settle(); t.eq(getComputedStyle(img).objectFit, 'contain');
+    }],
+
+    ['card (selectable): the selected ring is drawn inside the card (not clipped), the target is at least 44px, and it holds in right-to-left (#2266)', async t => {
+        for (const dir of ['ltr', 'rtl']) {
+            const h = await t.mount(`<div dir="${dir}" style="inline-size:220px"><pk-card heading="H" selectable selected><svg slot="media" viewBox="0 0 4 3" style="block-size:5rem"></svg>Detail</pk-card></div>`);
+            const c = h.querySelector('pk-card'); await t.settle();
+            const b = c.part('select'), cs = getComputedStyle(b), card = c.part('card').getBoundingClientRect(), r = b.getBoundingClientRect();
+            t.eq(cs.outlineStyle, 'solid'); t.ok(parseFloat(cs.outlineWidth) >= 2, 'a visible ring'); t.ok(parseFloat(cs.outlineOffset) < 0, 'drawn inward, so overflow cannot clip it');
+            t.ok(Math.abs(r.width - card.width) <= 2 && Math.abs(r.height - card.height) <= 2, `the button covers the card (${dir}): ${r.width}x${r.height} vs ${card.width}x${card.height}`);
+            t.ok(r.width >= 44 && r.height >= 44, 'at least 44px');
+        }
+    }],
+
     ['card: at phone width a heading with a badge and a button in the actions keeps a readable column; the actions wrap below it (#1727)', async t => {
         const host = await t.mount('<div style="inline-size:340px"><pk-card heading="A reasonably long heading"><pk-badge slot="actions">Draft</pk-badge><pk-button slot="actions" size="sm">Publish now</pk-button>Body</pk-card></div>');
         const c = host.querySelector('pk-card'); await t.load(c.shadowRoot); await t.settle();
