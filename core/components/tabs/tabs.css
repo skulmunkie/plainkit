@@ -34,3 +34,10 @@
 @media (--touch-short) {
     [part="more-trigger"]::part(control) { min-width: var(--touch-target); }
 }
+/* pill (variant="pill"): no underline; the tabs are rounded and the selected one is a raised surface (own background, border and small shadow), so the selection is not told by colour alone. The border also shows in forced colours. */
+:host([variant="pill"]) [part="list"] { border-bottom: 0; border-inline-end: 0; padding: var(--space-1); gap: var(--space-1); }
+:host([variant="pill"]) ::slotted(pk-tab) { border: 1px solid transparent; border-radius: var(--radius-pill); min-height: var(--touch-target); box-sizing: border-box; }
+:host([variant="pill"]) ::slotted(pk-tab[selected]) { background: var(--color-surface); border-color: var(--color-border); box-shadow: var(--shadow-card); }
+:host([variant="pill"][orientation="vertical"]) [part="list"] { border-inline-end: 0; border-bottom: 0; }
+:host([variant="pill"][orientation="vertical"]) ::slotted(pk-tab) { border: 1px solid transparent; }
+:host([variant="pill"][orientation="vertical"]) ::slotted(pk-tab[selected]) { border-color: var(--color-border); }
