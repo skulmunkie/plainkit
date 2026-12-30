@@ -506,6 +506,35 @@ export const formCases = [
         b.focus(); await t.settle(); t.ok(getComputedStyle(b.part('control')).outlineStyle !== 'none', 'the focus ring shows');
     }],
 
+    // #2256: a vertical single-mode group is a tool strip on a wide screen and one scrolling row on a phone, the last visible tool cut off.
+    ['button-group tool strip (#2256): vertical at 1280; at 375 one scrolling row with the last visible tool cut off, the chosen tool scrolled into view, aria-pressed kept, also right to left', async t => {
+        const open = async (w, dir) => {
+            const host = t.stage(''), f = document.createElement('iframe');
+            f.title = 'tool strip at ' + w; f.style.cssText = 'width:' + w + 'px;height:400px;border:0;display:block';
+            f.src = new URL('./button-group-frame.html', import.meta.url).href;
+            await new Promise(r => { f.addEventListener('load', r, { once: true }); host.append(f); });
+            const win = f.contentWindow; if (dir) win.document.documentElement.dir = dir;
+            await Promise.all(['pk-button-group', 'pk-button'].map(n => win.customElements.whenDefined(n)));
+            await new Promise(r => setTimeout(r, 300));
+            return win.document.getElementById('g');
+        };
+        const wide = await open(1280), wb = [...wide.querySelectorAll('pk-button')].map(b => b.getBoundingClientRect());
+        t.ok(wb[1].top >= wb[0].bottom - 1 && Math.abs(wb[1].left - wb[0].left) < 1, 'at 1280 the tools stack top to bottom');
+        for (const dir of ['ltr', 'rtl']) {
+            const g = await open(375, dir), row = g.part('group'), bs = [...g.querySelectorAll('pk-button')], rect = row.getBoundingClientRect();
+            const rs = bs.map(b => b.getBoundingClientRect());
+            t.ok(Math.abs(rs[1].top - rs[0].top) < 1, dir + ': at 375 the tools share one row');
+            t.ok(row.scrollWidth > row.clientWidth + 1, dir + ': the row scrolls (' + row.scrollWidth + ' > ' + row.clientWidth + ')');
+            const cut = rs.find(r => dir === 'rtl' ? r.left < rect.left - 1 && r.right > rect.left + 1 : r.right > rect.right + 1 && r.left < rect.right - 1);
+            t.ok(cut, dir + ': the last visible tool is cut by the row edge');
+            t.ok(rs.every(r => r.height >= 43.5 && r.width >= 43.5), dir + ': every tool is at least 44px');
+            t.eq(bs.filter(b => b.part('control').getAttribute('aria-pressed') === 'true').length, 1, dir + ': exactly one tool is pressed');
+            bs[6].click(); await new Promise(r => setTimeout(r, 400));
+            t.ok(bs[6].pressed && !bs[0].pressed, dir + ': choosing the last tool presses it');
+            const r6 = bs[6].getBoundingClientRect(); t.ok(r6.left >= rect.left - 1 && r6.right <= rect.right + 1, dir + ': the chosen tool is scrolled fully into view');
+        }
+    }],
+
     ['button-group: single mode works as a segmented control (value per button, pk-toggle bubbles to the group)', async t => {
         const g = await t.mount('<pk-button-group mode="single" label="Theme"><pk-button toggle pressed value="dark">Dark</pk-button><pk-button toggle value="light">Light</pk-button></pk-button-group>'); await t.load(g);
         const [d, l] = g.querySelectorAll('pk-button'); const seen = []; g.addEventListener('pk-toggle', e => { if (e.detail.pressed) seen.push(e.detail.value); });
