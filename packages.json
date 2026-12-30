@@ -8,8 +8,8 @@
       "built": true,
       "requires": [],
       "blazorOption": null,
-      "maxPackedBytes": 312751,
-      "maxUnpackedBytes": 1015189
+      "maxPackedBytes": 314853,
+      "maxUnpackedBytes": 1028721
     },
     {
       "id": "plainkit.tools",
@@ -59,8 +59,8 @@
         "zip-store.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 878837,
-      "maxZipBytes": 281647,
+      "maxUnpackedBytes": 886135,
+      "maxZipBytes": 283296,
       "files": [
         "breakpoints.report.json",
         "elements/api.json",
@@ -195,8 +195,8 @@
         "gallery/elements/heat-map.data.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 120473,
-      "maxZipBytes": 48344
+      "maxUnpackedBytes": 124985,
+      "maxZipBytes": 49932
     },
     {
       "id": "plainkit.blazor",
@@ -229,8 +229,8 @@
         "web-types.json"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 1015990,
-      "maxZipBytes": 215234
+      "maxUnpackedBytes": 1020058,
+      "maxZipBytes": 216146
     },
     {
       "id": "plainkit.icons",
@@ -254,7 +254,7 @@
     "gallery/"
   ],
   "blazorPayload": {
-    "coreOnly": 795889,
-    "full": 1213320
+    "coreOnly": 802358,
+    "full": 1223600
   }
 }
