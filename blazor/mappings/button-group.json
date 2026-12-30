@@ -22,6 +22,12 @@
       "type": "ButtonGroupMode"
     },
     {
+      "name": "Phone",
+      "prop": "phone",
+      "type": "ButtonGroupPhone",
+      "extra": true
+    },
+    {
       "name": "ChildContent",
       "slot": "",
       "type": "RenderFragment"
