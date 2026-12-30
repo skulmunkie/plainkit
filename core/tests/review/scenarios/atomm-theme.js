@@ -5,7 +5,7 @@ export default {
     elements: ['card', 'button', 'navbar', 'dialog'],
     themes: ['light'],
     html: '<div id="root" class="atomm-canvas">'
-        + '<pk-navbar id="nav" brand="Atomm" sticky><a href="#a" slot="links">Shop</a><a href="#b" slot="links">Journal</a></pk-navbar>'
+        + '<pk-navbar id="nav" label="Main"><a slot="brand" href="#">Atomm</a><pk-nav-item href="#" current>Shop</pk-nav-item><pk-nav-item href="#">Journal</pk-nav-item><pk-button slot="actions" variant="ghost" size="mini">Account</pk-button></pk-navbar>'
         + '<pk-grid id="g"><pk-card id="cd" heading="Glass card"><p id="body">Ink text on a glass surface over the canvas.</p>'
         + '<pk-button id="primary">Primary</pk-button> <pk-button id="sec" variant="secondary">Secondary</pk-button></pk-card><pk-card heading="Second card"><p>More content so the canvas dots show beside the cards.</p></pk-card></pk-grid>'
         + '<pk-dialog id="dlg" heading="Dialog on glass"><p>Dialog body.</p></pk-dialog></div>',

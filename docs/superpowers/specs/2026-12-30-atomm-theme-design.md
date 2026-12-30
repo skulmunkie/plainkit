@@ -30,3 +30,7 @@ Decision: add `core/tokens/themes/atomm.css`. No new package, no `packages.json`
 ## Proof
 
 Scenario `core/tests/review/scenarios/atomm-theme.js` (cards, primary and secondary buttons, a dialog; light, desktop and phone) and `core/tests/theme-atomm.test.mjs`.
+
+## Honest limit
+
+The card is tinted, not blurred, so over the flat dotted canvas it reads as a near-opaque white panel with a soft shadow; the dots barely show through. The navbar, dialog and other surface-token elements do blur. A true glass card needs a blur part on pk-card (an element change, not done here).
