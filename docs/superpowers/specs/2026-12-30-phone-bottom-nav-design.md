@@ -124,3 +124,11 @@ ui-review scenarios (`core/tests/review/scenarios/app-shell-bottom-nav.js`): bar
 8. 4 + More.
 9. Opt-out value `off` of `bottom-nav` (renamed from `phone-nav="drawer"` because the bar serves tablets); no per-module opt-out in v1.
 10. Release numbering and the soak before the flip are the owner's call at release time.
+
+## 14. Corrections found while building step 1 (tiers, lazy loading, surface-token rules)
+
+- Tiers: `tiers.mjs` allows a shell-tier element to name `pk-dropdown`, `pk-menu-item` and `pk-icon`; the lazy `import('../../js/bottom-nav.js')` is the one level of import the C4 scan follows. The bar draws into a `<nav part="bottom-nav" hidden>` in the shell's template (the build requires every meta part to be in the template), and the lazy module only fills it. No conflict.
+- Glass tokens: `core/tests/surface-tokens.test.mjs` requires `background: var(--surface-tint, var(--color-panel))`, `backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate))` and one-line solid fallbacks for `prefers-reduced-transparency`, `prefers-contrast: more` and `@supports not (backdrop-filter)`. The bar follows it and, to be glass by default as the owner asked, sets `--surface-tint` (hook `--pk-app-shell-bottom-nav-tint`) and `--surface-blur` on itself. Forced colors needs no rule of its own (the browser replaces author colours). Section 5's `--_tint` and its forced-colors rule are superseded.
+- A `backdrop-filter` on the bar itself makes it the containing block of the More menu's `position: fixed` (the menu opened about 1000px below the screen); the glass is therefore a `::before` layer, and a browser case checks it.
+- Sticky: Chrome insets the sticky rectangle by the scroller's padding, so `inset-block-end: 0` is the gap that matches the bar's resting place at the end of the page (a 12px offset overlapped the last card).
+- Media conditions: `core/tests/fixtures/media-conditions.baseline.json` lists conditions per element; two new ones are owner-gated (see the step 1 report).
