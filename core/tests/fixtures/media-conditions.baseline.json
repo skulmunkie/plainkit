@@ -32,7 +32,7 @@
   "(prefers-reduced-motion: reduce)"
  ],
  "button-group": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "calendar": [
   "(min-width: 641px)",
