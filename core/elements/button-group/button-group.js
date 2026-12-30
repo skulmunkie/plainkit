@@ -16,6 +16,8 @@ export default Base => class extends Base {
             if (i < 0) return;
             const next = afterToggle('single', all.map(b => b.pressed), i);
             all.forEach((b, n) => { b.pressed = next[n]; });
+            // A phone tool row scrolls: keep the chosen tool in view.
+            all[i].scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         });
     }
 };

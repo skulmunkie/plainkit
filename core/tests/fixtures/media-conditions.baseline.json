@@ -29,6 +29,9 @@
   "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
   "(prefers-reduced-motion: reduce)"
  ],
+ "button-group": [
+  "(max-width: 640px)"
+ ],
  "calendar": [
   "(min-width: 641px)",
   "(max-width: 640px)"
