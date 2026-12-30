@@ -74,7 +74,7 @@ Result: no new `pk-*` element. One new behaviour of `pk-app-shell`, drawn from t
 
 ## 8. Blazor
 
-Thin 1:1 wrapper rule: the behaviour lives in core. `blazor/mappings/app-shell.json` gains one entry: `PhoneNav` (string, `auto`|`drawer`) as `"extra": true` so the generator writes it into `Generated/PkAppShell.Extra.cs` and the hand-written file does not grow. The sample (`blazor/samples/PlainKit.AppSample`) shows the bar with no change, which is the proof of "automatic"; a Blazor-browser case is added (phone run through the bar). No hand-written component logic.
+Thin 1:1 wrapper rule: the behaviour lives in core. `blazor/mappings/app-shell.json` gains one entry: `BottomNav` (enum, `off`|`labels`|`icons`) as `"extra": true` so the generator writes it into `Generated/PkAppShell.Extra.cs` and the hand-written file does not grow. The sample (`blazor/samples/PlainKit.AppSample`) shows the bar with no change, which is the proof of "automatic"; a Blazor-browser case is added (phone run through the bar). No hand-written component logic.
 
 ## 9. Size and the lazy rule
 
@@ -124,15 +124,3 @@ ui-review scenarios (`core/tests/review/scenarios/app-shell-bottom-nav.js`): bar
 8. 4 + More.
 9. Opt-out value `off` of `bottom-nav` (renamed from `phone-nav="drawer"` because the bar serves tablets); no per-module opt-out in v1.
 10. Release numbering and the soak before the flip are the owner's call at release time.
-## 13. Open questions for the owner
-
-1. Tablet: bar on phone only (this design), or also on `--tablet` (641 to 1024px)? Bar on a tablet portrait is common; the drawer is also fine there.
-2. Staging: opt-in release first, then default flip a release later (recommended), or default on in the first release with the opt-out?
-3. Labels: always show the label under the icon (recommended, platform norm), or icons only with the aria name, as the phone-icons-only rule for toolbars?
-4. Branch rows (top-level item with children): open a menu of children from the bar, or send the user to the drawer?
-5. Footer slot on a phone with the bar: keep it above the bar, or drop it on phone?
-6. Hide the bar on scroll down: out for v1 (this design), or wanted?
-7. Module picker: stay a drawer action, or an item at the top of More?
-8. Item limit: 4 + More (for 6 or more) as in the issue, or 5 + More?
-9. Is `phone-nav="drawer"` the right opt-out name and value, and may an app opt out per module as well as globally?
-10. Release numbering for the opt-in step and the default flip (0.45.0 and 0.46.0 assumed), and does the owner want the flip held until after real-app soak?

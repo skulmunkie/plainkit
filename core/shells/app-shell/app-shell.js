@@ -7,9 +7,10 @@ import { mediaBelow } from '../../js/breakpoints.js';
 export default Base => class extends Base {
     connected() {
         // A child hidden by data-show-above or a media query changes the footer's content without a slotchange: look again when a breakpoint is crossed.
-        this.$mqf ??= () => this.requestUpdate();
+        this.$mqf ??= () => { this.requestUpdate(); this.syncBar(); };
         this.$mqs = ['phone', 'tablet'].map(n => mediaBelow(n));
         for (const q of this.$mqs) q.addEventListener('change', this.$mqf);
+        this.syncBar();
         if (this.$w) return;
         this.$w = true;
         this.addEventListener('click', e => {
@@ -22,15 +23,25 @@ export default Base => class extends Base {
         this.addEventListener('pk-close', e => { if (e.target === this.nav && !e.defaultPrevented) this.navOpen = false; });
         this.addEventListener('pk-open', e => { if (e.target === this.nav) this.navOpen = true; });
         for (const slot of ['header', 'footer']) this.watchSlot(slot, () => this.requestUpdate());
-        this.watchSlot('nav', () => this.restoreNav());
+        this.watchSlot('nav', () => { this.restoreNav(); this.syncBar(); });
     }
-    disconnected() { for (const q of this.$mqs ?? []) q.removeEventListener('change', this.$mqf); this.$mqs = null; }
+    disconnected() { for (const q of this.$mqs ?? []) q.removeEventListener('change', this.$mqf); this.$mqs = null; this.$bnw?.disconnect(); this.$bnw = null; }
+    // The bottom bar (#2252): below the wide breakpoint, with bottom-nav on, a floating bar is drawn from the side nav's rows by the lazy part js/bottom-nav.js (not fetched while it is off or the screen is wide). The rows are watched on the nav (outside this shadow tree), so the watch is added here and dropped in disconnected().
+    clearBar() { const bar = this.part('bottom-nav'); if (bar) { bar.hidden = true; bar.replaceChildren(); } }
+    syncBar() {
+        const bar = this.part('bottom-nav'), on = this.bottomNav !== 'off' && mediaBelow('tablet').matches && this.isConnected, nav = this.nav;
+        if (!on || !nav) { this.$bnw?.disconnect(); this.$bnw = null; this.clearBar(); return; }
+        this.$bnw ??= new MutationObserver(() => this.syncBar());
+        this.$bnw.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['current', 'href', 'label', 'data-bar'], characterData: true });
+        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary'); }, error => this.log.error('the bottom navigation could not load', error));
+    }
     // Not slotted('nav')[0]: a host framework's own wrapper element (Blazor's generated <span slot="nav"> for a multi-root RenderFragment,
     // issue 212) is the assigned element, not the pk-side-nav inside it, so the unfiltered first assigned element would silently be a span
     // with no `open`. See STANDARDS.md, "Blazor", rule 15.
     get nav() { const a = this.slotted('nav'); return a.find(e => e.localName === 'pk-side-nav') ?? a[0]?.querySelector('pk-side-nav') ?? null; }
     changed(name) {
         if (name === 'navOpen' && this.nav) this.nav.open = this.navOpen;
+        else if (name === 'bottomNav') this.syncBar();
         else if (name === 'navHidden' && !this.$measuring) { this.slideMain(); this.saveNav(); }
     }
     // The nav column appearing or going changes the main column's x at once (a layout shift, #2215). Play the move back as a transform instead: measure the inline-start edge with the old and the new state (the attribute is flipped back for one forced layout, changed() ignores the echo while $measuring), then slide from the old to the new place. No slide before the first draw, on a drawer (no delta), under reduced motion, or when the host is not laid out.
@@ -58,7 +69,7 @@ export default Base => class extends Base {
     // The back link goes only to a same-site path or an http(s) address; anything else (a script or data address) is dropped and said once.
     updated() {
         this.restoreNav();
-        this.part('footer').hidden = !this.slotted('footer').some(e => getComputedStyle(e).display !== 'none'); // a strip with nothing drawn in it (none slotted, or every child hidden at this breakpoint, #1936) is not drawn (the header's own check is below, once the back link is known)
+        this.part('footer').hidden = !this.slotted('footer').some(e => getComputedStyle(e).display !== 'none'); this.part('body').toggleAttribute('data-footer', !this.part('footer').hidden); // a strip with nothing drawn in it (none slotted, or every child hidden at this breakpoint, #1936) is not drawn (the header's own check is below, once the back link is known)
         const a = this.part('back'), href = this.backHref, go = safeLink(href);
         if (go) a.setAttribute('href', go); else a.removeAttribute('href');
         this.part('header').hidden = !go && this.slotted('header').length === 0;

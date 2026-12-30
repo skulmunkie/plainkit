@@ -55,7 +55,31 @@
     ::slotted(pk-side-nav[collapsed]:not(:defined)) { width: var(--shell-nav-w-collapsed); }
 }
 
-@media (--tablet) { :host { grid-template-columns: minmax(0, 1fr); } ::slotted(pk-side-nav:not(:defined)) { display: none; } } /* Its drawer is off canvas once defined: until then it would sit in flow above the main column and push it down when it upgrades (issue 1204). */
+/* Its drawer is off canvas once defined: until then it would sit in flow above the main column and push it down when it upgrades (issue 1204). */
+/* The bottom bar (issue 2252, drawn by js/bottom-nav.js below the wide breakpoint when bottom-nav is on): a floating glass pill, the last thing in the scrolling body. In flow, so the end of a page always rests above it and a filling page type shrinks to leave it room (no layout shift, nothing under it); sticky, so over a long page it floats above the rows. */
+[part="bottom-nav"], [part="bottom-nav"][hidden] { display: none; }
+@media (--tablet) {
+    :host { grid-template-columns: minmax(0, 1fr); } ::slotted(pk-side-nav:not(:defined)) { display: none; }
+    [part="bottom-nav"]:not([hidden]) {
+        --surface-tint: var(--pk-app-shell-bottom-nav-tint, color-mix(in srgb, var(--color-panel) 88%, transparent)); --surface-blur: var(--space-3); /* glass by default for this bar; the tokens keep their meaning for the fallbacks below */
+        display: flex; flex: none; align-items: stretch; gap: var(--space-1); box-sizing: border-box; position: sticky; z-index: 1; margin-block-start: auto; margin-inline: auto;
+        inset-block-end: 0; margin-block-end: env(safe-area-inset-bottom); inline-size: min(calc(100% - 2 * var(--space-3)), var(--pk-app-shell-bottom-nav-max, 32rem)); padding: var(--space-1);
+        border: 1px solid var(--color-border); border-radius: var(--radius-pill); box-shadow: inset 0 1px var(--surface-border-highlight), var(--shadow-pop); color: var(--color-text);
+    }
+    /* The glass is a layer behind the content, not a filter on the bar: a backdrop-filter on the bar would make it the containing block of the More menu's fixed position. */
+    [part="bottom-nav"]:not([hidden])::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--surface-tint, var(--color-panel)); backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate)); }
+    [part="body"][data-footer] > [part="bottom-nav"] { margin-block-end: 0; } /* the footer below already carries the bottom inset */
+    [part="bottom-nav"] pk-dropdown { flex: 1 1 0; min-width: 0; display: flex; }
+    [part="bottom-nav"] a, [part="bottom-nav"] button { flex: 1 1 0; min-width: var(--touch-target); min-height: var(--touch-target); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-muted); font: inherit; font-size: var(--text-meta); line-height: 1.2; text-decoration: none; cursor: pointer; }
+    [part="bottom-nav"] span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    [part="bottom-nav"] a:hover, [part="bottom-nav"] button:hover { background: var(--color-surface-alt); color: var(--color-text); }
+    [part="bottom-nav"] a[aria-current], [part="bottom-nav"] button[aria-current] { color: var(--color-text); font-weight: 600; background: var(--color-surface-alt); }
+    [part="bottom-nav"] :is(a, button):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+    /* A solid surface where glass cannot be trusted (forced colors already replaces the colours): no backdrop-filter, more contrast, reduced transparency. */
+    @supports not (backdrop-filter: blur(1px)) { [part="bottom-nav"]::before { background: var(--color-panel); } }
+    @media (prefers-reduced-transparency: reduce) { [part="bottom-nav"]::before { background: var(--color-panel); backdrop-filter: none; } }
+    @media (prefers-contrast: more) { [part="bottom-nav"]::before { background: var(--color-panel); backdrop-filter: none; } }
+}
 
 @media (--phone) {
     [part="body"] { --pk-page-header-sticky-top: calc(-1 * var(--pk-app-shell-body-padding-block-start, var(--space-4))); padding: var(--space-4); padding-block-start: var(--pk-app-shell-body-padding-block-start, var(--space-4)); padding-block-end: var(--pk-app-shell-body-padding-block-end, var(--space-4)); padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); }
@@ -63,4 +87,6 @@
 }
 @media (--touch-short) {
     ::slotted([slot="footer"]) { min-height: var(--touch-target); min-width: var(--touch-target); }
+    [part="bottom-nav"]:not([hidden]) { display: none; } /* a phone held sideways has too little height for a bar: the drawer serves it */
 }
+
