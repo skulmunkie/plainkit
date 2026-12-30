@@ -31,3 +31,6 @@
     :host([orientation="vertical"]) ::slotted(pk-tab) { border-inline-end: 0; border-inline-start: 2px solid transparent; }
     :host([orientation="vertical"]) ::slotted(pk-tab[selected]) { border-inline-start-color: var(--color-accent); }
 }
+@media (--touch-short) {
+    [part="more-trigger"]::part(control) { min-width: var(--touch-target); }
+}

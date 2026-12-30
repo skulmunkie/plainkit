@@ -17,6 +17,11 @@ input, textarea, select { flex: 1; align-self: stretch; min-width: 0; padding: v
 .clr::before { content: "\00d7"; font-size: var(--text-read); line-height: 1; }
 .clr[hidden] { display: none; }
 @media (--phone) { .box { min-height: calc(var(--touch-target) + 2px); } .clr { width: var(--touch-target); height: var(--touch-target); } .in, .tr { min-height: var(--touch-target); box-sizing: border-box; } input, textarea, select { font-size: 16px; } }
+@media (--touch-short) {
+    .box { min-height: calc(var(--touch-target) + 2px); }
+    .clr { width: var(--touch-target); height: var(--touch-target); }
+    .in, .tr { min-height: var(--touch-target); }
+}
 .in { min-width: 0; }
 .tr { flex: 1; align-self: stretch; min-width: 0; padding: var(--space-2) 0; border: 0; background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-read); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; outline: 0; }
 .tr:empty::before { content: attr(data-placeholder); color: var(--color-muted); }
@@ -36,3 +41,7 @@ input, textarea, select { flex: 1; align-self: stretch; min-width: 0; padding: v
 .cr[aria-busy="true"] { opacity: 0.5; cursor: progress; }
 .op[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 @media (--phone) { .cr { min-height: var(--touch-target); display: flex; align-items: center; } .op { min-height: var(--touch-target); display: flex; align-items: center; } }
+@media (--touch-short) {
+    .cr { min-height: var(--touch-target); }
+    .op { min-height: var(--touch-target); }
+}

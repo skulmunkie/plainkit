@@ -375,6 +375,10 @@
     [data-density="compact"] { --pad-page: var(--space-3); }
     [data-density="spacious"] { --pad-page: var(--space-4); }
 }
+/* A phone held sideways is wider than the phone breakpoint; a coarse pointer on a short screen gets the same touch-sized navigation rows (#2257). */
+@media (pointer: coarse) and (max-height: 500px) {
+    :root { --nav-item-min-h: var(--touch-target); }
+}
 
 /* Form control tokens: control height, field-state colours per theme (each passes 4.5:1 on its theme's input surface), rating star, native control colour scheme. */
 :root { --ctl-h: 2.5rem; }

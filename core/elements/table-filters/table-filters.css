@@ -46,3 +46,9 @@
     [part="trigger-label"] { font-size: 0; line-height: 0; }
     [part="count"] { position: absolute; inset-block-start: 0; inset-inline-end: 0; transform: translateY(-35%); }
 }
+@media (--touch-short) {
+    [part="search"] { min-block-size: var(--touch-target); }
+    [part="trigger"], [part="close"], [part="clear"] { min-block-size: var(--touch-target); }
+    [part="close"] { min-inline-size: var(--touch-target); }
+    [part="trigger"] { min-inline-size: var(--touch-target); }
+}

@@ -15,10 +15,12 @@ export function parseBreakpoints(obj) {
     });
 }
 
-/** name -> the media condition it stands for: `phone` -> (max-width: 640px), `above-phone` -> (min-width: 641px). */
+/** name -> the media condition it stands for: `phone` -> (max-width: 640px), `above-phone` -> (min-width: 641px), `touch-short` -> a coarse pointer on a short screen. */
 export function conditionMap(bps) {
     const map = new Map();
     for (const { name, width } of bps) { map.set(name, `(max-width: ${width}px)`); map.set(`above-${name}`, `(min-width: ${width + 1}px)`); }
+    // Not a width: a phone held sideways is wider than the phone breakpoint, so touch-target sizing also answers to a coarse pointer on a short screen (#2257).
+    map.set('touch-short', '(pointer: coarse) and (max-height: 500px)');
     return map;
 }
 

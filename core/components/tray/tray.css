@@ -69,6 +69,9 @@
     :host([edge="start"]) [part="panel"], :host([edge="end"]) [part="panel"] { inset-block-end: calc(var(--touch-target) + var(--space-3) * 2); inline-size: 100vw; }
     :host([edge="start"]) [part="body"], :host([edge="end"]) [part="body"] { padding-block-end: var(--space-3); }
 }
+@media (--touch-short) {
+    :host([edge="start"]) [part="panel"], :host([edge="end"]) [part="panel"] { inset-block-end: calc(var(--touch-target) + var(--space-3) * 2); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
     :host([open]) [part="panel"] { animation: tray-in var(--duration-base) var(--ease); }

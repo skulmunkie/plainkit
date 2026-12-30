@@ -31,6 +31,11 @@ test('a name stands for max-width, above- for the complement min-width one pixel
     assert.equal(m.get('above-wide'), '(min-width: 1281px)');
 });
 
+test('touch-short names a coarse pointer on a short screen (#2257), not a width', () => {
+    assert.equal(conditionMap(bps).get('touch-short'), '(pointer: coarse) and (max-height: 500px)');
+    assert.equal(resolveCustomMedia('@media (--phone), (--touch-short) { a { top: 0 } }', bps), '@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { a { top: 0 } }');
+});
+
 test('resolveCustomMedia replaces plain, complement and combined forms, keeping every other byte', () => {
     const css = [
         '@media (--phone) { a { color: red; } }',

@@ -37,6 +37,6 @@
 
 [part="level"] { min-inline-size: 4ch; text-align: center; font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
 
-@media (--phone) {
+@media (--phone), (--touch-short) {
     [part="toolbar"] pk-button { min-inline-size: var(--touch-target); min-block-size: var(--touch-target); }
 }
