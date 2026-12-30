@@ -26,7 +26,7 @@
       "default": "off",
       "values": ["off", "labels", "icons"],
       "reflect": true,
-      "description": "A floating glass bottom bar of the side nav's top-level rows, below 1024px (the range where the nav is a drawer): the first four with an icon and the rest under More (five or fewer all show). labels puts the text under each icon; icons shows the icon only and keeps the name for assistive tech. It is a lazy part, not loaded while off or on a wide screen. A row marked data-bar=\"priority\" is pulled to the bar, data-bar=\"more\" is kept under More, a row with no icon slot child is under More. Not drawn on a phone held sideways (short touch screen). Off by default for now."
+      "description": "A floating glass bottom bar of the side nav's top-level rows, below 1024px (the range where the nav is a drawer): the first four with an icon and the rest under More (five or fewer all show). labels puts the text under each icon; icons shows the icon only and keeps the name for assistive tech. It is a lazy part, not loaded while off or on a wide screen. A row marked data-bar=\"priority\" is pulled to the bar, data-bar=\"more\" is kept under More, a row with no icon slot child is under More (said once in the console). A row with child rows (slot=\"children\") opens them as a menu from the bar; a badge slot child is mirrored on the bar item. The bar hides while a text field in the page has focus (the virtual keyboard) and returns on blur; arrow keys, Home and End move along it. Not drawn on a phone held sideways (short touch screen). Off by default for now."
     },
     {
       "name": "flush",
@@ -132,7 +132,7 @@
     },
     {
       "title": "Bottom navigation bar",
-      "html": "<pk-app-shell bottom-nav=\"labels\"><pk-side-nav slot=\"nav\" label=\"Main\"><a slot=\"brand\" href=\"#\">App</a><pk-nav-item href=\"#home\" current><pk-icon slot=\"icon\" name=\"home\"></pk-icon>Home</pk-nav-item><pk-nav-item href=\"#orders\"><pk-icon slot=\"icon\" name=\"receipt\"></pk-icon>Orders</pk-nav-item><pk-nav-item href=\"#people\"><pk-icon slot=\"icon\" name=\"user\"></pk-icon>People</pk-nav-item></pk-side-nav><p>Below 1024px the rows above also appear as a floating bar at the bottom; with six or more, the first four and a More menu.</p></pk-app-shell>"
+      "html": "<pk-app-shell bottom-nav=\"labels\"><pk-side-nav slot=\"nav\" label=\"Main\"><a slot=\"brand\" href=\"#\">App</a><pk-nav-item href=\"#home\" current><pk-icon slot=\"icon\" name=\"home\"></pk-icon>Home</pk-nav-item><pk-nav-item href=\"#orders\"><pk-icon slot=\"icon\" name=\"receipt\"></pk-icon>Orders<span slot=\"badge\">3</span></pk-nav-item><pk-nav-item href=\"#people\"><pk-icon slot=\"icon\" name=\"user\"></pk-icon>People<pk-nav-item slot=\"children\" href=\"#staff\">Staff</pk-nav-item><pk-nav-item slot=\"children\" href=\"#teams\">Teams</pk-nav-item></pk-nav-item></pk-side-nav><p>Below 1024px the rows above also appear as a floating bar at the bottom; Orders shows its badge, People opens its children as a menu; with six or more rows, the first four and a More menu.</p></pk-app-shell>"
     },
     {
       "title": "Contain: the one child fills the body",

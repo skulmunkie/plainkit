@@ -975,6 +975,35 @@ export const appShellCases = [
             return { ...s, shell, bar: () => { const b = shell.shadowRoot.querySelector('[part="bottom-nav"]'); return b && !b.hidden ? b : null; } };
         };
         return [
+            ['bottom nav step 2 (#2252): a row with children is a bar trigger that opens its own child menu upward; the current child marks the trigger; a branch is not a link', async t => {
+                const branch = '<pk-nav-item><pk-icon slot="icon" name="document"></pk-icon>Reports<pk-nav-item slot="children" href="#/r/a">Sales</pk-nav-item><pk-nav-item slot="children" href="#/r/b" current>Costs</pk-nav-item></pk-nav-item>';
+                const s = await barOf(t, 375, ROWS(1, -1) + branch + ROWS(1, -1)), bar = s.bar(); await s.win.customElements.whenDefined('pk-dropdown');
+                t.eq(bar.querySelectorAll('a[href]').length, 2, 'two links and one branch trigger'); const dd = bar.querySelectorAll('pk-dropdown'); t.eq(dd.length, 1, 'one dropdown, no More');
+                const trigger = dd[0].querySelector('[slot="trigger"]'); t.ok(trigger.textContent.includes('Reports'), 'labelled by the row'); t.eq(trigger.getAttribute('aria-current'), 'true', 'a current child marks the trigger');
+                t.eq(trigger.getAttribute('aria-haspopup'), 'menu', 'a menu button'); t.eq(trigger.getAttribute('aria-expanded'), 'false', 'collapsed');
+                t.eq([...dd[0].querySelectorAll('pk-menu-item')].map(m => m.textContent.trim()).join(), 'Sales,Costs', 'lists exactly the children');
+                const r = trigger.getBoundingClientRect(); t.ok(r.width >= 44 && r.height >= 44, 'target at least 44px');
+                trigger.click(); await wait(700); t.ok(dd[0].open, 'opens'); t.eq(trigger.getAttribute('aria-expanded'), 'true', 'expanded');
+                const menu = dd[0].shadowRoot.querySelector('[part="menu"]').getBoundingClientRect(); t.ok(menu.bottom <= r.top + 2 && menu.top >= 0, 'above the trigger, inside the viewport');
+                s.d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); dd[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200); t.ok(!dd[0].open, 'Escape closes'); t.ok(s.shell.shadowRoot.activeElement === trigger || s.d.activeElement === trigger || trigger.matches(':focus'), 'focus returns to the trigger');
+            }],
+            ['bottom nav step 2 (#2252): a badge on a row is mirrored on its bar item and named for assistive tech, and follows a change', async t => {
+                const s = await barOf(t, 375, '<pk-nav-item href="#/a"><pk-icon slot="icon" name="document"></pk-icon>Inbox<span slot="badge">3</span></pk-nav-item>' + ROWS(2, -1)), a = s.bar().querySelector('a[href]');
+                const b = a.querySelector('[data-badge]'); t.ok(b && b.textContent === '3', 'the badge shows 3'); t.ok(/3/.test(a.getAttribute('aria-label') || a.textContent), 'the count is in the name'); t.ok(b.getBoundingClientRect().width > 0, 'drawn');
+                s.nav().querySelector('[slot="badge"]').textContent = '9'; await wait(200); t.eq(s.bar().querySelector('a[href] [data-badge]').textContent, '9', 'follows the row');
+                s.nav().querySelector('[slot="badge"]').remove(); await wait(200); t.ok(!s.bar().querySelector('[data-badge]'), 'gone with the row badge');
+            }],
+            ['bottom nav step 2 (#2252): while a text field in the body has focus the bar is hidden without moving anything, and returns on blur; arrow keys move along the bar; a row with no icon is said once', async t => {
+                const s = await barOf(t, 375, ROWS(4)), bar = s.bar(), body = s.shell.shadowRoot.querySelector('[part="body"]'), before = bar.getBoundingClientRect(), top = body.scrollTop;
+                const input = s.d.createElement('input'); input.type = 'text'; s.shell.append(input); input.focus({ preventScroll: true }); await wait(150);
+                t.eq(getComputedStyle(bar).visibility, 'hidden', 'hidden while typing'); const mid = bar.getBoundingClientRect(); t.ok(mid.top === before.top && mid.height === before.height, 'no layout shift'); t.eq(body.scrollTop, top, 'no scroll jump');
+                input.blur(); await wait(150); t.eq(getComputedStyle(bar).visibility, 'visible', 'back on blur');
+                const cb = s.d.createElement('input'); cb.type = 'checkbox'; s.shell.append(cb); cb.focus({ preventScroll: true }); await wait(100); t.eq(getComputedStyle(bar).visibility, 'visible', 'a checkbox raises no keyboard');
+                const links = [...bar.querySelectorAll('a[href]')]; links[0].focus(); const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
+                key(links[0], 'ArrowRight'); t.ok(bar.matches(':focus-within') && bar.getRootNode().activeElement === links[1], 'ArrowRight moves to the next item'); key(links[1], 'End'); t.ok(bar.getRootNode().activeElement === links[3], 'End goes to the last'); key(links[3], 'Home'); t.ok(bar.getRootNode().activeElement === links[0], 'Home goes to the first');
+                const warns = []; const w = s.win.console.warn; s.win.console.warn = (...a) => { warns.push(a.join(' ')); }; s.nav().insertAdjacentHTML('beforeend', '<pk-nav-item href="#/x">Lonely</pk-nav-item>'); await wait(250); s.nav().querySelector('[current]')?.removeAttribute('current'); await wait(200); s.win.console.warn = w;
+                t.eq(warns.filter(m => m.includes('Lonely')).length, 1, 'the row with no icon is warned about once: ' + warns.join(' | '));
+            }],
             ['bottom nav (#2252): with 8 rows a phone shows 4 links and More, each at least 44px, in a landmark named by the nav label, and More lists exactly the other 4', async t => {
                 const s = await barOf(t, 375, ROWS(8, 1)), bar = s.bar();
                 t.ok(bar, 'the bar exists'); t.eq(bar.localName, 'nav', 'it is a nav landmark'); t.ok(bar.getAttribute('aria-label'), 'with a name');
