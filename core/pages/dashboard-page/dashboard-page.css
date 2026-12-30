@@ -2,6 +2,8 @@
 [part="filters"] { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-block-end: var(--space-4); }
 [part="filters"][hidden] { display: none; }
 [part="tabs"] { display: block; }
+/* The tab strip draws nothing until pk-tabs, pk-tab and pk-tab-panel are defined (they load lazily): upgraded late, the strip first showed every panel stacked and then collapsed to the selected one, a layout shift of the cards. */
+[part="tabs"]:not(:defined), [part="tabs"]:not(:defined) > :not(:defined) { display: none; }
 pk-tab-panel { padding-block-start: var(--space-4); }
 [part="section"] + [part="section"] { margin-block-start: var(--space-6); }
 [part="section-heading"] { margin: 0 0 var(--space-3); font-size: var(--text-lg); }
