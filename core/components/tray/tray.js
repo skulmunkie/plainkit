@@ -26,7 +26,8 @@ export default Base => class extends Base {
             this.$w = true;
             const panel = this.part('panel');
             this.shadowRoot.addEventListener('click', e => { if (e.composedPath().includes(this.part('launcher'))) { this.ask(!this.open, 'launcher'); this.requestUpdate(); } }); // on the root, so it runs after the button flipped its own pressed (a real click runs a microtask checkpoint between listeners on one target, which put pressed back before the flip); a vetoed close puts it back (1924)
-            this.shadowRoot.addEventListener('click', e => { if (e.composedPath().includes(this.part('handle'))) { this.ask(!this.open, 'handle'); this.requestUpdate(); } }); // on the root like the launcher: after the button flipped its own pressed this.part('handle').controls = [this.part('body')]; // the strip's disclosure button (launcher-variant="peek")
+            this.shadowRoot.addEventListener('click', e => { if (e.composedPath().includes(this.part('handle'))) { this.ask(!this.open, 'handle'); this.requestUpdate(); } }); // on the root like the launcher: after the button flipped its own pressed
+            this.part('handle').controls = [this.part('body')]; // the strip's disclosure button (launcher-variant="peek") names the body it expands: aria-controls
             // open-on-focus: a text field in the peek slot taking focus opens the collapsed sheet; the focus stays where it is.
             this.addEventListener('focusin', e => { const f = e.composedPath()[0]; if (this.openOnFocus && this.peeks && !this.open && f.matches?.(FIELD) && f.closest('[slot="peek"]')) this.ask(true, 'focus'); });
             this.part('close').addEventListener('click', () => this.ask(false, 'close'));
