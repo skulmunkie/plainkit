@@ -1,6 +1,6 @@
-/* Optional theme "Atomm" (#2273): glass surfaces, a dot-grid canvas and an ink primary button. Link it after plainkit.css (one plain file, no imports; copy it into any flat asset folder).
+/* Optional theme "Glass" (#2273): glass surfaces, a dot-grid canvas and an ink primary button. Link it after plainkit.css (one plain file, no imports; copy it into any flat asset folder).
    Light only: the dark theme keeps its own tokens. It sets existing tokens (colour, shadow, radius, the #1814 surface tokens) and the documented card hooks; no element is changed.
-   Canvas: add class="atomm-canvas" to the page root (body or the app wrapper) for the #eef0f3 ground with a 22px dot grid. Elements that read --surface-tint (dialog, drawer, dropdown,
+   Canvas: add class="glass-canvas" to the page root (body or the app wrapper) for the #eef0f3 ground with a 22px dot grid. Elements that read --surface-tint (dialog, drawer, dropdown,
    navbar, popover, command palette, app shell) blur and tint themselves and fall back to solid under reduced transparency, more contrast or no backdrop-filter. pk-card has no blur
    part, so the theme tints it only and returns it to solid under the same two media conditions. Primary buttons take --color-accent-fill, which the theme sets to the ink colour. */
 [data-theme="light"] {
@@ -20,9 +20,9 @@
     --surface-blur: 18px;
     --surface-saturate: 140%;
     --surface-border-highlight: rgba(255, 255, 255, 0.85);
-    --atomm-dot: #d5d8de;
+    --glass-dot: #d5d8de;
 }
 [data-theme="light"] pk-card { --pk-card-bg: var(--surface-tint); --pk-card-radius: var(--radius-lg); }
-[data-theme="light"] .atomm-canvas { background-color: var(--color-bg); background-image: radial-gradient(circle, var(--atomm-dot) 1px, transparent 1px); background-size: 22px 22px; }
+[data-theme="light"] .glass-canvas { background-color: var(--color-bg); background-image: radial-gradient(circle, var(--glass-dot) 1px, transparent 1px); background-size: 22px 22px; }
 @media (prefers-reduced-transparency: reduce) { [data-theme="light"] pk-card { --pk-card-bg: var(--color-panel); } }
-@media (prefers-contrast: more) { [data-theme="light"] pk-card { --pk-card-bg: var(--color-panel); } [data-theme="light"] .atomm-canvas { background-image: none; } }
+@media (prefers-contrast: more) { [data-theme="light"] pk-card { --pk-card-bg: var(--color-panel); } [data-theme="light"] .glass-canvas { background-image: none; } }

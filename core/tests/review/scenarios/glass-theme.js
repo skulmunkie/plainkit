@@ -1,17 +1,17 @@
-// The optional Atomm theme (issue 2273): glass cards, nav and dialog over a dot-grid canvas, and a primary button filled with the ink colour, all from tokens/themes/atomm.css.
+// The optional Glass theme (issue 2273): glass cards, nav and dialog over a dot-grid canvas, and a primary button filled with the ink colour, all from tokens/themes/glass.css.
 export default {
-    name: 'atomm-theme',
+    name: 'glass-theme',
     issue: [2273],
     elements: ['card', 'button', 'navbar', 'dialog'],
     themes: ['light'],
-    html: '<div id="root" class="atomm-canvas">'
-        + '<pk-navbar id="nav" label="Main"><a slot="brand" href="#">Atomm</a><pk-nav-item href="#" current>Shop</pk-nav-item><pk-nav-item href="#">Journal</pk-nav-item><pk-button slot="actions" variant="ghost" size="mini">Account</pk-button></pk-navbar>'
+    html: '<div id="root" class="glass-canvas">'
+        + '<pk-navbar id="nav" label="Main"><a slot="brand" href="#">Glass</a><pk-nav-item href="#" current>Shop</pk-nav-item><pk-nav-item href="#">Journal</pk-nav-item><pk-button slot="actions" variant="ghost" size="mini">Account</pk-button></pk-navbar>'
         + '<pk-grid id="g"><pk-card id="cd" heading="Glass card"><p id="body">Ink text on a glass surface over the canvas.</p>'
         + '<pk-button id="primary">Primary</pk-button> <pk-button id="sec" variant="secondary">Secondary</pk-button></pk-card><pk-card heading="Second card"><p>More content so the canvas dots show beside the cards.</p></pk-card></pk-grid>'
         + '<pk-dialog id="dlg" heading="Dialog on glass"><p>Dialog body.</p></pk-dialog></div>',
     setup(frame) {
         const doc = frame.ownerDocument;
-        doc.head.append(Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: new URL('../../../tokens/themes/atomm.css', import.meta.url).href }));
+        doc.head.append(Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: new URL('../../../tokens/themes/glass.css', import.meta.url).href }));
     },
     steps: [{ wait: 'settle' }, { shot: 'page' }, { set: '#dlg', attr: 'open', value: '' }, { wait: 'settle' }, { shot: 'dialog' }],
     expect(t) {
