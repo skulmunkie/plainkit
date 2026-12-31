@@ -17,6 +17,11 @@
       "type": "int"
     },
     {
+      "name": "Fit",
+      "prop": "fit",
+      "type": "bool"
+    },
+    {
       "name": "Open",
       "prop": "open",
       "type": "bool",

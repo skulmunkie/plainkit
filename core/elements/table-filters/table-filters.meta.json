@@ -49,6 +49,13 @@
       "description": "Where the open panel goes: inline (the default) wraps onto its own row of the toolbar and pushes what follows down; start overlays it from the inline-start edge, just below the host's toolbar row, without moving anything, sliding in and staying inside the host's table area, with Escape closing it and focus returning to the trigger (a flyout; the host's toolbar must be positioned, as pk-data-table's is). end is the same from the inline-end edge. pk-data-table sets it from filterPanel."
     },
     {
+      "name": "fit",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "With placement start or end, size the flyout to its content instead of filling the area under the toolbar; it is still capped at --pk-table-filters-max and the body scrolls past that. For filters used outside a table."
+    },
+    {
       "name": "open",
       "type": "boolean",
       "default": false,
@@ -145,7 +152,7 @@
     },
     {
       "name": "--pk-table-filters-max",
-      "description": "Height of the flyout panel (placement start or end): the panel measures the area after its toolbar row (the host's parent's next sibling) while open and fills it, so the body scrolls inside the area and Clear filters stays pinned at the bottom; stacked one control per row.",
+      "description": "Height of the flyout panel (placement start or end; with fit, its largest height): the panel measures the area after its toolbar row (the host's parent's next sibling) while open and fills it, so the body scrolls inside the area and Clear filters stays pinned at the bottom; stacked one control per row.",
       "default": "60dvh"
     },
     {
