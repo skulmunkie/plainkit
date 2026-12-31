@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import behaviour from './markdown.js';
 
 const JS = 'java' + 'script:';
+const BAD_SCHEME = /^(?:java|vb)script:|^data:/i;
 class N {
     constructor(tag, text) { this.tag = tag; this.text = text; this.kids = []; this.attrs = {}; }
     appendChild(k) { this.kids.push(k); return k; }
@@ -54,7 +55,7 @@ test('a hook result off the allow-list is dropped; null drops; a throw keeps the
     el.resolveUrl = u => ({ 'x.md': JS + 'alert(1)', 'y.md': null, 'p.png': 'data:image/svg+xml,x', 'q.png': 'mailto:' })[u];
     await settle();
     assert.ok(!srcs(content).some(s => s.startsWith('data:') || s.startsWith('mailto:')));
-    assert.ok(!hrefs(content).some(s => s.startsWith(JS)));
+    assert.ok(!hrefs(content).some(s => BAD_SCHEME.test(s.trim())));
     const t = make('[a](x.md)');
     t.el.resolveUrl = () => { throw new Error('boom'); };
     await settle();

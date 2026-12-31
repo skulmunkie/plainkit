@@ -227,7 +227,7 @@ export function collect() {
         const dir = path.join(core, 'samples', 'templates', t.id);
         const page = read(path.join(dir, `${t.id}.html`));
         // The page content: the body without the script tags, and without the <main id="content"> wrapper the demo shell fills.
-        const body = (/<body>\n?([\s\S]*?)<\/body>/.exec(page)?.[1] ?? '').replace(/<script[\s\S]*?<\/script>/g, '').trim();
+        const body = (/<body>\n?([\s\S]*?)<\/body>/.exec(page)?.[1] ?? '').replace(/<script[\s\S]*?<\/script\s*>/gi, '').trim();
         const main = /^<main id="content">\n?([\s\S]*?)<\/main>$/.exec(body)?.[1].trim() ?? body;
         const jsFile = path.join(dir, `${t.id}.js`);
         // The script imports the SDK modules by their place in the repository (../../../js/, ../../../elements/x/x.element.js); in an app they sit under the copy of dist (./plainkit/js/, ./plainkit/elements/x.js).

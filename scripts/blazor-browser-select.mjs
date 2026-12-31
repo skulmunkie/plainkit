@@ -200,7 +200,7 @@ export function selectCases(files, { root, cases, wasmCases, shots, readBase = (
         }
         const cf = /^scripts\/blazor-browser-(lab|interop|element|reconnect)-cases\.mjs$/.exec(f);
         const area = AREA_FILES.filter(([r]) => r.test(f));
-        const page = new RegExp(`^${PAGES_DIR.replace(/[.]/g, '\\.')}/(\\w+)\\.razor$`).exec(f);
+        const page = new RegExp(`^${PAGES_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/(\\w+)\\.razor$`).exec(f);
         const mapping = /^blazor\/mappings\/([^/]+)\.json$/.exec(f), folder = elementOfPath(f), gen = GENERATED_COMPONENT.exec(f);
         if (cf) for (const x of CASE_FILES[cf[1]][0]) c.fns.add(x.name);
         else if (area.length) for (const [, a] of area) a.forEach(x => c.areas.add(x));

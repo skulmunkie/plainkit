@@ -16,7 +16,8 @@ const DIALOG_LIKE = ['pk-dialog', 'pk-drawer'];
 
 const hasName = attrs => isNonEmpty(attrs.label) || isNonEmpty(attrs['aria-label']);
 const isNonEmpty = v => typeof v === 'string' && v.trim().length > 0;
-const stripTags = html => html.replace(/<[^>]*>/g, '').trim();
+// Repeated until nothing changes, so "<<b>b>" cannot leave a tag behind.
+const stripTags = html => { let out = html, prev; do { prev = out; out = out.replace(/<[^>]*>/g, ''); } while (out !== prev); return out.trim(); };
 
 // One open/close element's inner text, found by a tolerant non-greedy match (approximate, like the rest of the
 // design's static scanners: good enough for the common "no nested same-name tag" case).

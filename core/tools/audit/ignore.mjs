@@ -17,7 +17,7 @@ export function scanIgnores(files, known) {   // known: optional Set of rule ids
                 if (open) { open.to = i + 1; open = null; } else problem('ends a block that was never started');
                 continue;
             }
-            const body = m[2].replace(/(-->|\*\/|\*@)\s*$/, '').trim();
+            const body = m[2].replace(/(--!?>|\*\/|\*@)\s*$/, '').trim();
             const [ruleText, ...rest] = body.split(/\s+--\s+/);
             const reason = rest.join(' -- ').trim();
             const rules = ruleText.split(',').map(s => s.trim()).filter(Boolean);

@@ -131,7 +131,7 @@ test('every element in api.json has a section in exactly one elements file, and 
         for (const v of e.events) assert.ok(section.includes(`\`${v.name}\``), `${e.tag} event ${v.name}`);
         for (const v of e.parts) assert.ok(section.includes(`\`${v.name}\``), `${e.tag} part ${v.name}`);
         for (const v of e.cssProperties) assert.ok(section.includes(`\`${v.name}\``), `${e.tag} css property ${v.name}`);
-        for (const v of e.methods) assert.ok(section.includes(v.name.replace(/\|/g, '\\|')), `${e.tag} method ${v.name}`);
+        for (const v of e.methods) assert.ok(section.includes(v.name.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')), `${e.tag} method ${v.name}`);
         for (const v of e.examples) {
             if (EXAMPLE_ISSUES.some(i => i.tag === e.tag && i.title === v.title)) assert.ok(section.includes(`Example "${v.title}" is left out`), `${e.tag} example ${v.title}`);
             else assert.ok((section + (gen.get(`plainkit-sdk/references/full/examples-${groupSlug(e.group)}.md`) ?? '')).includes(v.html.trim().split('\n')[0]), `${e.tag} example ${v.title}`);

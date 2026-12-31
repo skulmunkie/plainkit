@@ -3,11 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+// Applied until nothing changes, so a removal cannot join the halves of another match.
+const stable = (text, re) => { let out = text, prev; do { prev = out; out = out.replace(re, ''); } while (out !== prev); return out; };
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('the root page redirects and renders nothing before it does (no first-load bounce)', () => {
     assert.match(html, /<meta http-equiv="refresh" content="0; url=app\.html#\/gallery">/);
-    const body = html.match(/<body[^>]*>([\s\S]*)<\/body>/)[1].replace(/<!--[\s\S]*?-->/g, '').replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+    const body0 = html.match(/<body[^>]*>([\s\S]*)<\/body>/)[1];
+    const body = stable(stable(body0, /<!--[\s\S]*?-->/g), /<noscript>[\s\S]*?<\/noscript>/g);
     assert.equal(body.trim(), '', 'visible body content would be painted before the redirect: put it in <noscript>');
 });

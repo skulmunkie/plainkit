@@ -3,6 +3,7 @@
 // A failing case is a defect in the sample or the framework: file an issue (screenshot and steps), do not weaken the case.
 
 import { LAB_CASES, LAB_SHOTS } from './blazor-browser-lab-cases.mjs';
+import { jsLiteral } from './js-literal.mjs';
 import { RECONNECT_CASES, RECONNECT_SHOTS } from './blazor-browser-reconnect-cases.mjs';
 import { INTEROP_CASES, INTEROP_SHOTS } from './blazor-browser-interop-cases.mjs';
 import { ELEMENT_CASES, ELEMENT_SHOTS } from './blazor-browser-element-cases.mjs';
@@ -15,7 +16,7 @@ const ON_H1 = `(() => { const a = window.__deep.active(); return !!a && (a.match
 const BENIGN = [/favicon\.ico/]; // the sample ships no icon
 
 /** The page with this heading text drawn: a record or list page shows data only after its load callback answered. */
-const text = async (ctx, what) => ctx.eval(`${MAIN_TEXT}.includes(${JSON.stringify(what)})`);
+const text = async (ctx, what) => ctx.eval(`${MAIN_TEXT}.includes(${jsLiteral(what)})`);
 const status = async (ctx, route) => (await fetch(ctx.host.base + route, { redirect: 'manual' })).status;
 
 export const CASES = [
@@ -147,7 +148,7 @@ export const SHOT_PLAN = [
         await ctx.open('/orders');
         await ctx.sleep(800);
         const label = vp.name === 'phone' ? 'Toggle the menu' : 'Switch module';
-        const clicked = await ctx.eval(`(() => { const b = window.__deep.all('button').find(x => x.getAttribute('aria-label') === ${JSON.stringify(label)} && x.getBoundingClientRect().width > 0); if (!b) return false; b.click(); return true; })()`);
+        const clicked = await ctx.eval(`(() => { const b = window.__deep.all('button').find(x => x.getAttribute('aria-label') === ${jsLiteral(label)} && x.getBoundingClientRect().width > 0); if (!b) return false; b.click(); return true; })()`);
         if (!clicked) throw new Error(`no visible "${label}" button on ${vp.name}`);
         await ctx.sleep(600);
         await ctx.shot(vp.name === 'phone' ? 'drawer' : 'modules-menu', vp, theme);

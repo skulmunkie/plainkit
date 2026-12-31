@@ -5,6 +5,8 @@ import '../../core/tests/needs-bootstrap.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+// Applied until nothing changes, so a removal cannot join the halves of another match.
+const stable = (text, re) => { let out = text, prev; do { prev = out; out = out.replace(re, ''); } while (out !== prev); return out; };
 import path from 'node:path';
 import { root } from '../build-skills.mjs';
 import { src, byTag, checkHtml, checkRazor, checkCode, checkJs } from './sample-checkers.mjs';
@@ -115,7 +117,7 @@ test('the SDK guide and PUBLISHING.md agree on how to get the files', () => {
 
 test('the SDK guide\'s first page is the wiring the loader needs: initPlainkit is called from a script file, never inline', () => {
     const g = guide('getting-started').text;
-    for (const { lang, text } of fencesOf(g)) if (lang === 'html') assert.doesNotMatch(text.replace(/<script[^>]*\bsrc=[^>]*><\/script>/g, ''), /<script/, 'an inline script is blocked by a strict CSP');
+    for (const { lang, text } of fencesOf(g)) if (lang === 'html') assert.doesNotMatch(stable(text, /<script[^>]*\bsrc=[^>]*><\/script>/g), /<script/, 'an inline script is blocked by a strict CSP');
     assert.ok(fencesOf(g).some(f => f.lang === 'js' && /initPlainkit\(\)/.test(f.text)));
 });
 

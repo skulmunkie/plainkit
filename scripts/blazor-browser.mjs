@@ -14,6 +14,7 @@
 // publishes it (no wasm-tools workload needed), serves the published wwwroot as static files from a tiny node server, and runs WASM_CASES against it (--no-wasm skips it).
 // Exit code: 0 all cases passed, 1 a case failed, 2 the run could not finish.
 import { spawn, spawnSync } from 'node:child_process';
+import { jsLiteral } from './js-literal.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -185,7 +186,7 @@ export const DEEP = `window.__deep = window.__deep || {
 };`;
 
 /** A page-side expression: true when an element matching `sel` (through shadow roots) is laid out and its text includes `label`. */
-const visible = (sel, label) => `window.__deep.q(${JSON.stringify(sel)}).some(x => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(${JSON.stringify(label)}))`;
+const visible = (sel, label) => `window.__deep.q(${jsLiteral(sel)}).some(x => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(${jsLiteral(label)}))`;
 
 /** The context a case gets: navigation, evaluation, waiting, the viewport and theme, screenshots. */
 export function makeContext({ host, session, out, shots, results }) {
@@ -225,22 +226,22 @@ export function makeContext({ host, session, out, shots, results }) {
         /** Clicks the link (an a, or a pk-menu-item with an href) whose path is `href` (through shadow roots) and waits for the address to change. */
         async clickLink(href) {
             const before = await ctx.eval('location.href');
-            const clicked = await ctx.eval(`(() => { const m = x => new URL(x.getAttribute('href'), location.href).pathname === ${JSON.stringify(href)}, a = window.__deep.all('a[href]').find(m) ?? window.__deep.all('[href]').find(m); if (!a) return false; a.click(); return true; })()`);
+            const clicked = await ctx.eval(`(() => { const m = x => new URL(x.getAttribute('href'), location.href).pathname === ${jsLiteral(href)}, a = window.__deep.all('a[href]').find(m) ?? window.__deep.all('[href]').find(m); if (!a) return false; a.click(); return true; })()`);
             if (!clicked) throw new Error(`no link to ${href} on the page`);
-            await ctx.waitFor(`location.href !== ${JSON.stringify(before)}`, `the address to leave ${before}`);
+            await ctx.waitFor(`location.href !== ${jsLiteral(before)}`, `the address to leave ${before}`);
             await ctx.waitFor(`!!window.Blazor && !!document.querySelector('#pk-main') && window.__deep.text(document.querySelector('#pk-main')).trim().length > 0`, 'the page after the click');
             await sleep(400);
         },
         /** Clicks the first visible element matching `sel` (through shadow roots) whose text includes `label`. */
         async clickDeep(sel, label = '') {
             await ctx.waitFor(visible(sel, label), `something visible to click: ${sel} ${label}`.trim()); // what a callback or a load has yet to reveal (a hidden Edit button) is waited for, not missed
-            const hit = await ctx.eval(`(() => { const e = window.__deep.q(${JSON.stringify(sel)}).find(x => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(${JSON.stringify(label)})); if (!e) return false; e.click(); return true; })()`);
+            const hit = await ctx.eval(`(() => { const e = window.__deep.q(${jsLiteral(sel)}).find(x => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(${jsLiteral(label)})); if (!e) return false; e.click(); return true; })()`);
             if (!hit) throw new Error(`nothing visible to click: ${sel} ${label}`);
         },
         /** A real touch tap (touchstart and touchend through the DevTools input domain) on the first visible element matching `sel` whose text includes `label`. */
         async tap(sel, label = '') {
             await ctx.waitFor(visible(sel, label), `something visible to tap: ${sel} ${label}`.trim());
-            const r = await ctx.eval(`(() => { const e = window.__deep.q(${JSON.stringify(sel)}).find(x => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(${JSON.stringify(label)})); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; })()`);
+            const r = await ctx.eval(`(() => { const e = window.__deep.q(${jsLiteral(sel)}).find(x => x.getBoundingClientRect().width > 0 && (x.textContent ?? '').includes(${jsLiteral(label)})); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width, h: b.height }; })()`);
             if (!r) throw new Error(`nothing visible to tap: ${sel} ${label}`);
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] });
             await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -248,26 +249,26 @@ export function makeContext({ host, session, out, shots, results }) {
         },
         /** Types `value` into the control matching `sel` and raises the events a keystroke does. */
         async typeInto(sel, value) {
-            const hit = await ctx.eval(`(() => { const c = window.__deep.one(${JSON.stringify(sel)}); if (!c) return false; c.value = ${JSON.stringify(value)}; if (c.fire) c.fire(); else c.dispatchEvent(new Event('input', { bubbles: true, composed: true })); return true; })()`);
+            const hit = await ctx.eval(`(() => { const c = window.__deep.one(${jsLiteral(sel)}); if (!c) return false; c.value = ${jsLiteral(value)}; if (c.fire) c.fire(); else c.dispatchEvent(new Event('input', { bubbles: true, composed: true })); return true; })()`);
             if (!hit) throw new Error(`no control matches ${sel}`);
         },
         /** Picks `files` (absolute paths) on the file input matching `sel`, as the OS picker would: DevTools sets them and raises input and change on the native input. */
         async setFiles(sel, files) {
-            const r = await cdp.send('Runtime.evaluate', { expression: `(() => { ${DEEP}; return window.__deep.one(${JSON.stringify(sel)}); })()` });
+            const r = await cdp.send('Runtime.evaluate', { expression: `(() => { ${DEEP}; return window.__deep.one(${jsLiteral(sel)}); })()` });
             if (!r.result.objectId) throw new Error(`no file input matches ${sel}`);
             await cdp.send('DOM.setFileInputFiles', { files, objectId: r.result.objectId });
         },
         /** Commits `value` into the control of the field labelled `label`, as a person's edit does (a checkbox is clicked, the others get the value and their commit event). */
         async setField(label, value) {
-            const hit = await ctx.eval(`(() => { const c = window.__deep.field(${JSON.stringify(label)}); if (!c) return false;
+            const hit = await ctx.eval(`(() => { const c = window.__deep.field(${jsLiteral(label)}); if (!c) return false;
                 const inner = c.shadowRoot?.querySelector('input, select'); // the native control inside: what a person really operates
-                if (c.tagName === 'PK-CHECKBOX') (inner ?? c).click(); else if (c.tagName === 'PK-SELECT' && inner) { inner.value = ${JSON.stringify(value)}; inner.dispatchEvent(new Event('change', { bubbles: true, composed: true })); } else { c.value = ${JSON.stringify(value)}; if (c.fire) c.fire(); else c.dispatchEvent(new Event('change', { bubbles: true, composed: true })); } return true; })()`);
+                if (c.tagName === 'PK-CHECKBOX') (inner ?? c).click(); else if (c.tagName === 'PK-SELECT' && inner) { inner.value = ${jsLiteral(value)}; inner.dispatchEvent(new Event('change', { bubbles: true, composed: true })); } else { c.value = ${jsLiteral(value)}; if (c.fire) c.fire(); else c.dispatchEvent(new Event('change', { bubbles: true, composed: true })); } return true; })()`);
             if (!hit) throw new Error(`no field labelled ${label}`);
         },
         async shot(name, vp, theme) {
             if (!shots) return;
             // The SDK's default is dark whatever the system prefers; light is the same token set under data-theme="light", which is what the theme toggle sets.
-            await ctx.eval(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(theme)})`);
+            await ctx.eval(`document.documentElement.setAttribute('data-theme', ${jsLiteral(theme)})`);
             await sleep(200);
             fs.mkdirSync(out, { recursive: true });
             const r = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
