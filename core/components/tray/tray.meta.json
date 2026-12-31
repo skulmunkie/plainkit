@@ -61,6 +61,13 @@
       "description": "A chord that toggles the tray from anywhere on the page, such as Ctrl+` or Ctrl+Shift+D (Cmd counts as Ctrl). Empty turns it off. The launcher's title and aria-keyshortcuts name it."
     },
     {
+      "name": "openOnFocus",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "launcher-variant=peek: a text field in the peek slot taking focus opens the collapsed sheet (pk-open with reason focus) and the focus stays on the field, so a search or a form in the strip expands the sheet as soon as the user taps it. Off by default. The collapsed body is inert and cannot take focus itself."
+    },
+    {
       "name": "edge",
       "type": "enum",
       "default": "bottom",
@@ -127,6 +134,7 @@
     { "name": "--pk-tray-launcher-inset-block-end", "description": "Distance of the launcher from the bottom edge of the viewport", "default": "var(--space-3)" },
     { "name": "--pk-tray-launcher-inset-inline-end", "description": "Distance of the launcher from the inline end edge (the start edge with edge=\"start\")", "default": "var(--space-3)" },
     { "name": "--pk-tray-launcher-padding", "description": "Padding around the icon of launcher-variant=\"icon\"", "default": "var(--space-1)" },
+    { "name": "--pk-app-shell-bottom-nav-reserved", "description": "Read, not set: published by a pk-app-shell with the bottom bar on, the height the bar covers from the bottom edge; a peek tray inside the shell stacks above it", "default": "0px" },
     { "name": "--pk-tray-peek-height", "description": "Height of the strip while collapsed (launcher-variant=peek)", "default": "var(--touch-target) plus the bottom safe-area inset" },
     { "name": "--pk-tray-peek-handle-width", "description": "Width of the grab bar", "default": "var(--space-8)" },
     { "name": "--pk-tray-peek-handle-height", "description": "Thickness of the grab bar", "default": "var(--space-1)" },
@@ -138,7 +146,7 @@
     { "name": "toggle()", "description": "Opens it when closed, closes it when open (no event)" }
   ],
   "a11y": "The panel is a labelled complementary landmark; nothing else on the page is made inert and focus is never trapped. The launcher is a real toggle button (aria-pressed) that stays reachable above the open panel; opening it by the launcher moves focus to the first control in the panel, closing by the launcher, Close or Escape returns focus to the launcher, and closing by the hotkey leaves focus where it is unless it was inside the panel. Escape closes only while focus is inside the panel, so a page-level Escape is not taken. The size choice is a labelled single-select button group. The hotkey is named in the launcher's title and aria-keyshortcuts.",
-  "mobile": "launcher-variant=peek is the phone bottom sheet: the strip adds the bottom safe-area inset and the expanded panel never exceeds the viewport. On a phone the bottom and top panels take at most the viewport height minus the launcher, and the start and end panels fill the width and stop above the launcher, so the launcher always stays reachable.",
+  "mobile": "launcher-variant=peek is the phone bottom sheet: when the on-screen keyboard shrinks the visual viewport the strip and the sheet ride above it, and inside a pk-app-shell with the bottom bar they stack above the bar (the shell publishes --pk-app-shell-bottom-nav-reserved, the bar height from the bottom edge). the strip adds the bottom safe-area inset and the expanded panel never exceeds the viewport. On a phone the bottom and top panels take at most the viewport height minus the launcher, and the start and end panels fill the width and stop above the launcher, so the launcher always stays reachable.",
   "examples": [
     {
       "title": "Tool tray at the bottom with a size choice",

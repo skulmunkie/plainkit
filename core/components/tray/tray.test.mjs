@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { SIZES, EDGES, sizeOf, launcherTitle } from './tray.js';
+import { SIZES, EDGES, sizeOf, launcherTitle, keyboardInset } from './tray.js';
 import { matchesHotkey } from '../../js/hotkey.js';
 
 test('the three sizes and the four edges are what the meta declares', () => {
@@ -36,4 +36,12 @@ test('the tray adds its one document listener on connect and removes the same fu
     const src = fs.readFileSync(new URL('./tray.js', import.meta.url), 'utf8');
     assert.match(src, /connected\(\) \{[\s\S]*addEventListener\('keydown', this\.\$k\)/);
     assert.match(src, /disconnected\(\) \{ this\.ownerDocument\.removeEventListener\('keydown', this\.\$k\)/);
+});
+
+test('the keyboard inset is what the visual viewport lost at the bottom, never negative', () => {
+    assert.equal(keyboardInset(700, { height: 440, offsetTop: 0 }), 260);
+    assert.equal(keyboardInset(700, { height: 400, offsetTop: 40 }), 260, 'a scrolled visual viewport counts its offset');
+    assert.equal(keyboardInset(700, { height: 700, offsetTop: 0 }), 0);
+    assert.equal(keyboardInset(700, { height: 720, offsetTop: 0 }), 0);
+    assert.equal(keyboardInset(700, null), 0, 'no visual viewport, no inset');
 });

@@ -102,6 +102,21 @@ Additive: a new enum value, a new slot, new parts. A page that passes an unknown
 2. **Open on focus and the keyboard** (`openOnFocus`, visualViewport handling), the app-shell bottom-bar stacking (if #2252 has landed).
 3. **Swipe** as the lazy part `tray-swipe.js`, drag follows the finger, snap by distance or velocity; optionally share the drawer's pure maths.
 
+## 12a. Step 1 as built, and step 2
+
+Deviations of step 1 from sections 3 to 7 (shipped in #2284, handle changed to a `pk-button` with `disclosure` in #2288):
+
+1. The grip sits at the inline start of the handle, followed by the title, not centred.
+2. The expanded height is capped at `100dvh` minus a small gap (and minus the lift of step 2), not at the viewport minus the strip.
+3. In peek mode the built-in size choice and the `trailing` slot are not drawn: the strip is the header. `size` still picks the expanded height; the author supplies any other controls in the body.
+4. The handle is a `pk-button` (`part="handle"`, `disclosure`, `pressed` mirrors `open`), not a raw `button`: the tier-tags rule forbids a raw button in a component template.
+
+Step 2 as built:
+
+- `open-on-focus` (boolean, off): a text field **in the peek slot** taking focus opens the collapsed sheet (`pk-open`, reason `focus`) and the focus stays on the field. A field in the body cannot take focus while collapsed (the body is inert and not rendered), so the body is not covered: put the field in the strip, or open the sheet first.
+- Keyboard: `visualViewport` `resize` and `scroll` listeners (added in `connected()`, removed in `disconnected()`) set a private `--tray-kb` on the panel (`keyboardInset`: the layout viewport height minus the visual viewport's height and offset). The strip and sheet lift by `max(bar reserve, keyboard)`, and the expanded height cap shrinks by the lift. Proved with a stubbed `visualViewport` (a real keyboard cannot be raised in the harness) plus a unit test of the arithmetic.
+- Stacking: `pk-app-shell` publishes `--pk-app-shell-bottom-nav-reserved` on its **body part** (the distance from the bar's top to the bottom of the viewport, in px; removed while the bar is off or hidden for a keyboard), kept current by a `ResizeObserver` on the bar and the shell. A tray slotted in the shell inherits it through the flat tree; the strip lifts by it, and its safe-area padding becomes `max(0, inset - reserved)` because the bar's own margin already covers the inset. A tray outside a shell reads nothing and sits on the edge. No new media condition.
+
 ## 13. Proof
 
 Browser cases (`core/tests/browser/cases-tray.js`, measuring): peek renders as a strip of height `>= --touch-target` pinned to the bottom (rect bottom equals viewport bottom, width equals viewport); the body is inert while collapsed; handle click, Enter and Space expand it (rect height equals the size's height) and `aria-expanded` flips; Escape inside collapses and focus is on the handle; the page behind is not inert and has no backdrop (an element behind receives a click); the peek slot's action is clickable and does not toggle; peek never `display: none`; RTL: the strip is full width and the handle centred; touch-short: expanded height `<= viewport - strip`; reduced motion: no animation; a non-peek tray is unchanged (regression). Step 2: a focus request on a body input opens it; with the app-shell bottom bar present, the strip's bottom edge equals the bar's top edge. Step 3: a synthetic drag from handle upward past the threshold expands, a short drag snaps back, a horizontal drag does nothing, and the lazy module is not requested when the tray is not peek.

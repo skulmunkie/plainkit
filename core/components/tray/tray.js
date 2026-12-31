@@ -12,6 +12,12 @@ export const sizeOf = v => (SIZES.includes(v) ? v : null);
 // The hover text of the launcher: its name, and the chord that toggles the tray when there is one.
 export const launcherTitle = (label, hotkey) => (hotkey ? `${label} (${hotkey})` : label);
 
+// How far the on-screen keyboard covers the bottom of the layout viewport: what the visual viewport lost at the bottom. 0 when there is none.
+export const keyboardInset = (layoutHeight, vv) => (vv ? Math.max(0, Math.round(layoutHeight - vv.height - vv.offsetTop)) : 0);
+
+// Focus on a text field is what raises the keyboard; a button or a checkbox in the strip does not ask to open the sheet.
+export const FIELD = 'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"])';
+
 // pk-tray: a non-modal tool panel pinned to a viewport edge, opened by a floating launcher or a chord. No backdrop, no focus trap, no inert page.
 export default Base => class extends Base {
     connected() {
@@ -21,6 +27,8 @@ export default Base => class extends Base {
             const panel = this.part('panel');
             this.shadowRoot.addEventListener('click', e => { if (e.composedPath().includes(this.part('launcher'))) { this.ask(!this.open, 'launcher'); this.requestUpdate(); } }); // on the root, so it runs after the button flipped its own pressed (a real click runs a microtask checkpoint between listeners on one target, which put pressed back before the flip); a vetoed close puts it back (1924)
             this.shadowRoot.addEventListener('click', e => { if (e.composedPath().includes(this.part('handle'))) { this.ask(!this.open, 'handle'); this.requestUpdate(); } }); // on the root like the launcher: after the button flipped its own pressed this.part('handle').controls = [this.part('body')]; // the strip's disclosure button (launcher-variant="peek")
+            // open-on-focus: a text field in the peek slot taking focus opens the collapsed sheet; the focus stays where it is.
+            this.addEventListener('focusin', e => { const f = e.composedPath()[0]; if (this.openOnFocus && this.peeks && !this.open && f.matches?.(FIELD) && f.closest('[slot="peek"]')) this.ask(true, 'focus'); });
             this.part('close').addEventListener('click', () => this.ask(false, 'close'));
             panel.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) this.ask(false, 'escape'); });
             // The size choice and the launcher are this element's own buttons: their pk-toggle is not news to the page.
@@ -32,12 +40,15 @@ export default Base => class extends Base {
         }
         this.$k ??= e => { if (!e.repeat && matchesHotkey(e, this.hotkey)) { e.preventDefault(); this.ask(!this.open, 'hotkey'); } };
         this.ownerDocument.addEventListener('keydown', this.$k);
+        this.$vw ??= () => this.syncViewport(); // the on-screen keyboard shrinks the visual viewport, not the layout one: the sheet rides above it
+        this.$vv = this.ownerDocument.defaultView.visualViewport; this.$vv?.addEventListener('resize', this.$vw); this.$vv?.addEventListener('scroll', this.$vw);
         for (let a = this.parentElement; a; a = a.parentElement) {
             if (getComputedStyle(a).transform !== 'none') { this.warnOnce('transform', 'sits inside an element with a transform, which makes position: fixed relative to that element: place it as a direct child of body or of a container without one', { ancestor: a.localName }); break; }
         }
         loadElements(this.shadowRoot);
     }
-    disconnected() { this.ownerDocument.removeEventListener('keydown', this.$k); }
+    disconnected() { this.ownerDocument.removeEventListener('keydown', this.$k); this.$vv?.removeEventListener('resize', this.$vw); this.$vv?.removeEventListener('scroll', this.$vw); this.$vv = null; }
+    syncViewport() { this.part('panel').style.setProperty('--tray-kb', (this.peeks ? keyboardInset(this.ownerDocument.documentElement.clientHeight, this.ownerDocument.defaultView.visualViewport) : 0) + 'px'); }
     // A change the user asked for (launcher, Close, Escape, the chord): a close can be vetoed; focus follows as the contract says.
     ask(open, reason) {
         if (open === this.open) return;
@@ -80,6 +91,7 @@ export default Base => class extends Base {
         this.part('peek').hidden = !peek;
         this.part('body').inert = peek && !this.open; // a collapsed sheet keeps its controls out of the tab order and the reading order
         this.part('handle').pressed = this.open;
+        this.syncViewport();
         if (this.launcherVariant === 'peek' && !peek) this.warnOnce('peekEdge', 'launcher-variant="peek" needs edge="bottom": it is ignored on another edge', { edge: this.edge });
         this.syncControls();
         if (!this.label) this.warnOnce('label', 'has no label: the panel has no accessible name');

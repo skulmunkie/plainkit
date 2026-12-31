@@ -254,4 +254,38 @@ export const trayCases = [
         const other = await frame(t, PAGE + TRAY('launcher-variant="peek" edge="end"'), 400, 700);
         t.ok(getComputedStyle(other.panel()).display === 'none' && getComputedStyle(other.launcher()).display !== 'none', 'peek needs the bottom edge: with edge=end it behaves as the default tray');
     }],
+    ['tray launcher-variant="peek" (#2253 step 2): open-on-focus opens it when a field in the peek slot takes focus and leaves the focus there; off by default', async t => {
+        const FIELD = '<input slot="peek" id="q" aria-label="Search">';
+        const on = await frame(t, PAGE + `<pk-tray label="Tools" launcher-label="Open tools" launcher-variant="peek" open-on-focus>${FIELD}<p>Rows</p></pk-tray>`, 400, 700);
+        const seen = []; on.tray.addEventListener('pk-open', e => seen.push(e.detail.reason));
+        on.doc.querySelector('#q').focus(); await wait(300);
+        t.eq(on.tray.open, true, 'focusing the field opens the sheet'); t.eq(seen.join(), 'focus'); t.eq(on.doc.activeElement.id, 'q', 'the focus stays on the field');
+        t.ok(!on.tray.part('body').inert, 'the body is reachable');
+        const off = await frame(t, PAGE + `<pk-tray label="Tools" launcher-label="Open tools" launcher-variant="peek">${FIELD}<p>Rows</p></pk-tray>`, 400, 700);
+        off.doc.querySelector('#q').focus(); await wait(200);
+        t.eq(off.tray.open, false, 'without open-on-focus focusing a field does not open it');
+    }],
+    ['tray launcher-variant="peek" (#2253 step 2): when the on-screen keyboard shrinks the visual viewport the strip rides above it, and returns when it goes', async t => {
+        const { win, tray, panel } = await frame(t, PAGE + PEEK(), 400, 700);
+        const at = rect(panel()).bottom; t.ok(near(at, win.innerHeight), 'at rest on the bottom edge');
+        const vv = { height: win.innerHeight - 260, offsetTop: 0, addEventListener() {}, removeEventListener() {} };
+        Object.defineProperty(win, 'visualViewport', { configurable: true, value: vv });
+        tray.syncViewport(); await wait(80);
+        t.ok(near(rect(panel()).bottom, win.innerHeight - 260, 2), `the strip sits on top of the keyboard (${Math.round(rect(panel()).bottom)} of ${win.innerHeight})`);
+        vv.height = win.innerHeight; tray.syncViewport(); await wait(80);
+        t.ok(near(rect(panel()).bottom, win.innerHeight), 'back on the bottom edge once the keyboard is gone');
+    }],
+    ['tray launcher-variant="peek" (#2253 step 2): inside a pk-app-shell with the bottom bar the strip and the open sheet stack above the bar, and sit on the edge when the bar is off', async t => {
+        const ROWS = Array.from({ length: 3 }, (_, i) => `<pk-nav-item href="#r${i}"${i === 0 ? ' current' : ''}><pk-icon slot="icon" name="document"></pk-icon>Row ${i}</pk-nav-item>`).join('');
+        const { doc, win, tray, panel } = await frame(t, `<pk-app-shell bottom-nav="labels"><pk-side-nav slot="nav" label="Main">${ROWS}</pk-side-nav><p>Page</p>${PEEK('size="small"')}</pk-app-shell>`, 400, 700);
+        const shell = doc.querySelector('pk-app-shell');
+        await until(() => shell.shadowRoot.querySelector('[part="bottom-nav"]:not([hidden]) > *'), 'the bottom bar'); await wait(300);
+        const bar = rect(shell.shadowRoot.querySelector('[part="bottom-nav"]'));
+        t.ok(near(rect(panel()).bottom, bar.top, 2), `the strip rests on the bar (strip bottom ${Math.round(rect(panel()).bottom)}, bar top ${Math.round(bar.top)})`);
+        t.ok(rect(panel()).height < 90, 'still a strip');
+        tray.part('handle').click(); await wait(400); await landed(doc);
+        t.ok(tray.open && near(rect(panel()).bottom, bar.top, 2), 'the open sheet stacks above the bar too');
+        shell.setAttribute('bottom-nav', 'off'); await wait(300); tray.open = false; await wait(300);
+        t.ok(near(rect(panel()).bottom, win.innerHeight), 'with the bar off the strip is on the bottom edge');
+    }],
 ];

@@ -65,6 +65,13 @@
       "prop": "hotkey"
     },
     {
+      "name": "OpenOnFocus",
+      "type": "bool",
+      "default": false,
+      "map": "prop",
+      "prop": "openOnFocus"
+    },
+    {
       "name": "Edge",
       "type": "TrayEdge",
       "default": "bottom",
