@@ -2,7 +2,7 @@
 // package: it starts the SDK's own static server, opens the site in a headless Chrome (or Edge) you already have installed, drives it over the
 // DevTools protocol (the WebSocket built into Node 22+), then stops the server and the browser and deletes the temporary profile.
 //
-//   node scripts/scorecard-sweep.mjs [--only sweep,quality,pages] [--port 5342] [--out <dir>] [--timeout 3600] [--concurrency 8] [--write-report]
+//   node scripts/scorecard-sweep.mjs [--only sweep,quality,pages] [--port 5342] [--out <dir>] [--timeout 3600] [--concurrency 8] [--shard k/n | --jobs N] [--write-report]
 //   sweep stage only: [--tabs 4] [--frames 3] [--kinds views,templates,samples] [--filter pk-tabs,gallery #/overview] [--widths 320,375] [--themes dark] [--fresh-frames]
 //
 // Stages (all three by default):
@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { ensureGenerated } from './generated.mjs';
 import { findChrome, chromeArgs, launchBrowser } from './attest-browser.mjs';
 import { makeTempDir, removeTreeAsync } from '../core/tools/tempdir.mjs';
+import { parseShard } from '../core/site/scorecard/shard.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_WIDTHS = [320, 375, 640, 1024, 1280, 1920];
@@ -44,7 +45,7 @@ export const PAGE_LIMITS = { lcp: 2500, fcp: 1800, cls: 0.1, longTaskMs: 200 };
 // ---- pure helpers (tested in scripts/tests/scorecard-sweep.test.mjs) -----------------------------------------------------
 
 export function parseArgs(argv) {
-    const o = { only: [...STAGES], port: 5342, timeout: 3600, out: path.join(root, 'scratch', 'scorecard'), writeReport: false, tabs: 4, frames: 3, kinds: null, filter: null, widths: null, themes: null, fresh: false };
+    const o = { only: [...STAGES], port: 5342, timeout: 3600, out: path.join(root, 'scratch', 'scorecard'), writeReport: false, tabs: 4, frames: 3, kinds: null, filter: null, widths: null, themes: null, fresh: false, shard: null, jobs: 1 };
     const list = (flag, v, allowed) => { const l = String(v ?? '').split(',').map(x => x.trim()).filter(Boolean); if (!l.length || (allowed && l.some(x => !allowed.includes(x)))) throw new Error(`${flag} takes a comma list${allowed ? ' of ' + allowed.join(', ') : ''}`); return l; };
     const num = (flag, v) => { const n = Number(v); if (!Number.isInteger(n) || n <= 0) throw new Error(`${flag} needs a positive whole number`); return n; };
     for (let i = 0; i < argv.length; i++) {
@@ -53,15 +54,20 @@ export function parseArgs(argv) {
         else if (a === '--only') { o.only = String(argv[++i] ?? '').split(',').filter(Boolean); if (!o.only.length || o.only.some(s => !STAGES.includes(s))) throw new Error(`--only takes a comma list of ${STAGES.join(', ')}`); }
         else if (a === '--out') { if (!argv[i + 1]) throw new Error('--out needs a folder'); o.out = path.resolve(argv[++i]); }
         else if (a === '--fresh-frames') o.fresh = true;
+        else if (a === '--shard') { try { o.shard = parseShard(argv[++i]); } catch (e) { throw new Error(`--shard: ${e.message}`); } if (!o.shard) throw new Error('--shard needs k/n, for example 2/4'); }
         else if (a === '--kinds') o.kinds = list(a, argv[++i], SWEEP_KINDS);
         else if (a === '--filter') o.filter = list(a, argv[++i]);
         else if (a === '--widths') o.widths = list(a, argv[++i]).map(x => num(a, x));
         else if (a === '--themes') o.themes = list(a, argv[++i], ['dark', 'light']);
-        else if (a === '--port' || a === '--timeout' || a === '--concurrency' || a === '--tabs' || a === '--frames') o[a.slice(2)] = num(a, argv[++i]);
+        else if (a === '--port' || a === '--timeout' || a === '--concurrency' || a === '--tabs' || a === '--frames' || a === '--jobs') o[a.slice(2)] = num(a, argv[++i]);
         else throw new Error(`unknown argument ${a}`);
     }
     if (o.writeReport && !o.only.includes('sweep')) throw new Error('--write-report needs the sweep stage');
     if (o.writeReport && (o.kinds || o.filter || o.widths || o.themes)) throw new Error('--write-report needs the full sweep (no --kinds, --filter, --widths or --themes)');
+    if (o.shard && !o.only.every(s => s === 'quality')) throw new Error('--shard splits the quality stage only: use --only quality');
+    if (o.jobs > 1 && o.shard) throw new Error('--jobs makes its own shards: do not combine it with --shard');
+    if (o.jobs > 1 && (o.writeReport || !o.only.every(s => s === 'quality'))) throw new Error('--jobs splits the quality stage only and not --write-report');
+    if (o.shard && o.writeReport) throw new Error('--write-report needs the whole run, not one --shard');
     return o;
 }
 
@@ -168,6 +174,15 @@ export function formatSummary({ sweep, quality, pages }) {
         for (const f of pages.qualityFindings.slice(0, 30)) L.push(`  ${pad(f.severity, 6)} ${pad(f.check, 18)} ${f.selector}  (${f.pages} page load${f.pages === 1 ? '' : 's'})`);
     }
     return L.join('\n');
+}
+
+// The quality results of the shards of one run as the result of the whole run (--jobs, #2286): the items joined in the shards' order, the scores of the run the mean of the shards'
+// weighted by their items, the measured page figures and per-file data from the first shard (they describe the one page every shard loads, not the elements). Pure.
+export function mergeQuality(parts) {
+    const items = parts.flatMap(p => p.items);
+    const weighted = pick => { const n = parts.reduce((a, p) => a + p.items.length, 0); return n ? Math.round(parts.reduce((a, p) => a + pick(p) * p.items.length, 0) / n) : 0; };
+    const names = Object.keys(parts[0]?.categories ?? {});
+    return { ...parts[0], overall: weighted(p => p.overall), categories: Object.fromEntries(names.map(k => [k, weighted(p => p.categories?.[k] ?? 0)])), items };
 }
 
 // What failed in a run, as messages (empty: exit 0). Quality findings of severity warn are listed but do not fail a run; errors do.
@@ -348,9 +363,40 @@ async function pagesStage(cdp, port, widths, deadline) {
     return { widths, pages, qualityFindings: [...merged.values()].sort((a, b) => (rank[a.severity] ?? 2) - (rank[b.severity] ?? 2) || b.pages - a.pages) };
 }
 
+// --jobs N: the quality stage as N disjoint shards in N processes (each its own server on its own port, browser and profile), merged into one result and one verdict. Every element is
+// checked exactly once (shardTargets); an error finding or a failed shard anywhere fails the run.
+async function runJobs(options, argv) {
+    const n = options.jobs; fs.mkdirSync(options.out, { recursive: true });
+    const rest = []; for (let k = 0; k < argv.length; k++) { if (argv[k] === '--jobs' || argv[k] === '--out' || argv[k] === '--port') { k++; continue; } rest.push(argv[k]); }
+    const runs = Array.from({ length: n }, (_, i) => new Promise(resolve => {
+        const out = path.join(options.out, `shard-${i + 1}`);
+        const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...rest, '--shard', `${i + 1}/${n}`, '--out', out, '--port', String(options.port + i * 10)], { stdio: ['ignore', 'pipe', 'pipe'] });
+        let text = ''; child.stdout.on('data', d => { text += d; }); child.stderr.on('data', d => { text += d; });
+        child.on('close', code => resolve({ shard: i + 1, code, out, text }));
+    }));
+    const done = await Promise.all(runs);
+    const parts = []; const failed = [];
+    for (const d of done) {
+        const file = path.join(d.out, 'quality.json');
+        if (d.code !== 0 && d.code !== 1) { failed.push(`shard ${d.shard}/${n} did not finish (exit ${d.code}): ${d.text.trim().split('\n').slice(-5).join(' | ')}`); continue; }
+        parts.push(JSON.parse(fs.readFileSync(file, 'utf8')));
+        console.log(`shard ${d.shard}/${n}: ${(d.text.match(/timings: .*/) ?? [''])[0]}`);
+    }
+    for (const f of failed) console.log(`FAIL ${f}`);
+    if (!parts.length) return 2;
+    const quality = mergeQuality(parts);
+    fs.writeFileSync(path.join(options.out, 'quality.json'), JSON.stringify(quality, null, 1) + '\n');
+    const summary = formatSummary({ quality }); fs.writeFileSync(path.join(options.out, 'summary.md'), summary + '\n');
+    console.log('\n' + summary + '\n');
+    const failing = [...verdict({ quality }), ...failed];
+    for (const f of failing) console.log(`FAIL ${f}`);
+    return failed.length ? 2 : failing.length ? 1 : 0;
+}
+
 async function main() {
     let options;
     try { options = parseArgs(process.argv.slice(2)); } catch (e) { console.error(e.message); return 2; }
+    if (options.jobs > 1) return runJobs(options, process.argv.slice(2));
     if (typeof WebSocket === 'undefined') { console.error('This script needs Node 22 or newer (the WebSocket client is built in).'); return 2; }
     let chrome;
     try { chrome = findChrome({ env: process.env, platform: process.platform, pathDirs: (process.env.PATH ?? '').split(path.delimiter).filter(Boolean) }); } catch (e) { console.error(e.message); return 2; }
@@ -372,7 +418,7 @@ async function main() {
             setTimeout(() => reject(new Error('the server did not start within 10 s')), 10000);
         });
         server.removeAllListeners('exit');
-        const start = `http://localhost:${options.port}/app.html#/scorecard${options.concurrency ? '?concurrency=' + options.concurrency : ''}`;
+        const start = `http://localhost:${options.port}/app.html#/scorecard${[options.concurrency && `concurrency=${options.concurrency}`, options.shard && `shard=${options.shard.k}/${options.shard.n}`].filter(Boolean).map((q, i) => (i ? '&' : '?') + q).join('')}`;
         const extra = `--remote-debugging-port=${debugPort} --remote-allow-origins=* ${process.env.PK_CHROME_FLAGS ?? ''}`;
         const launched = await launchBrowser({ chrome, profile, args: chromeArgs({ profile, url: 'about:blank', width: 1280, height: 900, extra }), probe: () => fetch(`http://127.0.0.1:${debugPort}/json/list`).then(r => r.json()).then(l => l.find(t => t.type === 'page') ?? null, () => null) }); // not listening yet: null, try again
         browser = launched.browser;
