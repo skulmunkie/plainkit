@@ -11,6 +11,7 @@
     --_gx-el-group-min-w: 14rem;
     --_gx-el-log-max-h: 10rem;
     --_gx-nav-w: 17.5rem;
+    --_gx-sample-min-h: 24rem; /* the shortest a full-page sample frame gets in a short window; the page scrolls beyond it */
     --_gx-nav-title-tracking: 0.05em;
     --_gx-focus-offset: -2px;
     --_gx-title-min-w: 6rem;
@@ -120,6 +121,13 @@ pk-stack#gx-shell[data-full] > #gx-pagebar { padding-block: var(--space-1); }
 
 #gx-resize { position: absolute; top: 0; bottom: 0; inset-inline-end: var(--inspector-w); width: var(--space-2); cursor: ew-resize; z-index: var(--z-sticky); }
 #gx-resize:hover, #gx-resize:focus-visible { background: var(--color-accent); }
+
+/* Under the site app a full-page sample is a filling page (#2313): the app's main, its stack and the module host become a flex column down to the frame, so the preview takes the height the window has (min-height keeps a short window usable; the body then scrolls). */
+main:has(#gx-shell[data-full]) { --pk-fill-shrink: 1; flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+main:has(#gx-shell[data-full]) :is(pk-stack, div):has(#gx-shell[data-full]) { flex: 1 1 auto; min-block-size: 0; }
+main:has(#gx-shell[data-full]) div:has(#gx-shell[data-full]) { display: flex; flex-direction: column; }
+main:has(#gx-shell[data-full]) pk-stack:has(#gx-shell[data-full]) { display: flex; flex-direction: column; }
+pk-stack#gx-shell[data-full] { min-block-size: var(--_gx-sample-min-h); }
 
 /* Full-page samples (a template, pattern or layout): the nav and the wide toolbar give way to one slim bar (the script hides them) and the stage takes the whole body. */
 [data-full] #gx-view { padding: 0; overflow: hidden; }

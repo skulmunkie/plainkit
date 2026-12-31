@@ -51,6 +51,8 @@ export function createChrome({ doc, B, hosted, state, settings, act, on, pageUrl
         for (const i of shell.querySelectorAll('pk-menu-item[data-scale]')) setAttr(i, 'checked', Number(i.dataset.scale) === state.scale);
         const full = cur.full;
         shell.toggleAttribute('data-full', Boolean(full));
+        // Under the site app the shell sits in the app's loading overlays: a full-page sample joins them to the filling chain (--pk-fill-shrink protocol; gallery.css does the rest) so the preview gets the height of the window (#2313).
+        for (let n = shell.parentElement; n && n.localName !== 'main'; n = n.parentElement) if (n.localName === 'pk-loading-overlay') n.toggleAttribute('fill', Boolean(full));
         bar.hidden = Boolean(full); pagebar.hidden = !full;
         if (nav) nav.hidden = Boolean(full);
         const attrs = pagebarTitleAttrs(Boolean(full));
