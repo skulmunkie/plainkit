@@ -84,6 +84,12 @@
       "slot": "trailing"
     },
     {
+      "name": "PeekContent",
+      "type": "RenderFragment?",
+      "map": "slot",
+      "slot": "peek"
+    },
+    {
       "name": "LauncherContent",
       "type": "RenderFragment?",
       "map": "slot",

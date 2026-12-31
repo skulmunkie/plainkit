@@ -24,6 +24,7 @@ const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 const win = doc => doc.defaultView;
 const press = (win, doc, init) => doc.dispatchEvent(new win.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
 
+const PEEK = (attrs = '') => `<pk-tray label="Tools" launcher-label="Open tools" launcher-variant="peek" ${attrs}><pk-button slot="peek" id="main-action" size="mini">Apply</pk-button><p id="row1">First row</p></pk-tray>`;
 const PAGE = '<button id="page-btn">Page button</button><div id="tall" data-tall></div>';
 const TRAY = (attrs = '', body = '<p id="row1">First row</p>') => `<pk-tray label="Tools" launcher-label="Open tools" ${attrs}>${body}</pk-tray>`;
 
@@ -212,5 +213,45 @@ export const trayCases = [
         const icon = doc.querySelector('pk-icon'); icon.style.inlineSize = '56px'; await wait(60); check('with a wide slotted icon (' + Math.round(rect(ctl()).width) + 'px wide)');
         tray.style.setProperty('--pk-tray-launcher-padding', '12px 24px'); await wait(60); check('with a wider padding');
     }],
-
+    ['tray launcher-variant="peek" (#2253): closed it is a strip on the bottom edge (handle, peek slot), the body is inert, no launcher', async t => {
+        const { doc, win, tray, panel, launcher } = await frame(t, PAGE + PEEK(), 400, 700);
+        const h = tray.part('handle'), p = rect(panel());
+        t.eq(h.tagName, 'BUTTON', 'the handle is a native button (Enter and Space activate it)');
+        t.ok(getComputedStyle(panel()).display !== 'none' && near(p.bottom, win.innerHeight) && near(p.width, win.innerWidth), 'the strip is pinned to the bottom edge across the viewport');
+        t.ok(p.height >= 44 && p.height < 90, `the strip is a touch target tall, not a sheet (${Math.round(p.height)}px)`);
+        t.ok(getComputedStyle(launcher()).display === 'none', 'no floating launcher in peek mode');
+        t.eq(h.getAttribute('aria-expanded'), 'false'); t.eq(h.getAttribute('aria-label'), 'Open tools');
+        t.ok(tray.part('body').inert, 'the collapsed body is inert');
+        t.ok(rect(doc.querySelector('#main-action')).width > 0, 'the peek slot is visible');
+    }],
+    ['tray launcher-variant="peek" (#2253): the handle expands it to the size, focus stays on the handle, Escape collapses back to it, a veto keeps it open', async t => {
+        const { doc, win, tray, panel } = await frame(t, PAGE + PEEK('size="small"'), 400, 700);
+        const h = tray.part('handle'), seen = [];
+        tray.addEventListener('pk-open', e => seen.push('open:' + e.detail.reason)); tray.addEventListener('pk-close', e => seen.push('close:' + e.detail.reason));
+        h.focus(); h.click(); await wait(300); await landed(doc);
+        t.eq(tray.open, true); t.eq(h.getAttribute('aria-expanded'), 'true'); t.ok(!tray.part('body').inert, 'the body is reachable once open');
+        t.ok(near(rect(panel()).height, 0.25 * win.innerHeight, 3), `the panel is the small size (${Math.round(rect(panel()).height)}px of ${win.innerHeight})`);
+        t.ok(near(rect(panel()).bottom, win.innerHeight), 'still on the bottom edge');
+        t.eq(tray.shadowRoot.activeElement, h, 'focus stays on the handle');
+        t.eq(doc.elementFromPoint(20, 20)?.id, 'page-btn', 'no backdrop: the page behind receives the pointer'); t.ok(!doc.querySelector('[inert]'), 'nothing else is inert');
+        let veto = true; tray.addEventListener('pk-close', e => { if (veto) e.preventDefault(); });
+        tray.part('body').querySelector('slot').assignedElements()[0].focus?.();
+        panel().dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, composed: true })); await wait(60);
+        t.eq(tray.open, true, 'a vetoed close keeps it open');
+        veto = false;
+        panel().dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, composed: true })); await wait(300);
+        t.eq(tray.open, false); t.eq(tray.shadowRoot.activeElement, h, 'Escape returns focus to the handle'); t.ok(tray.part('body').inert);
+        t.ok(seen.includes('open:handle') && seen.includes('close:escape'), 'events carry the reasons: ' + seen.join());
+    }],
+    ['tray launcher-variant="peek" (#2253): the peek slot action does not toggle; right-to-left keeps the strip full width; another edge is ignored', async t => {
+        const { doc, tray } = await frame(t, PAGE + PEEK(), 400, 700, 'rtl');
+        let clicks = 0; doc.querySelector('#main-action').addEventListener('click', () => clicks++);
+        doc.querySelector('#main-action').click(); await wait(80);
+        t.eq(clicks, 1); t.eq(tray.open, false, 'the action is outside the handle');
+        const p = rect(tray.part('panel')), v = doc.defaultView.innerWidth;
+        t.ok(near(p.left, 0) && near(p.right, v), 'full width in rtl');
+        const g = rect(tray.part('grip')); t.ok(g.left > v / 2, 'the grip sits at the inline start, the right side in rtl');
+        const other = await frame(t, PAGE + TRAY('launcher-variant="peek" edge="end"'), 400, 700);
+        t.ok(getComputedStyle(other.panel()).display === 'none' && getComputedStyle(other.launcher()).display !== 'none', 'peek needs the bottom edge: with edge=end it behaves as the default tray');
+    }],
 ];
