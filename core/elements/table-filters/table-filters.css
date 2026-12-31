@@ -15,6 +15,7 @@
 /* placement="start" (the flyout): the panel leaves the toolbar flow and overlays the table area, from the toolbar's bottom edge down (the data table's toolbar is the containing block). */
 :host(:is([placement="start"], [placement="end"])) [part="panel"] { position: absolute; z-index: 1; inset-block-start: calc(100% + var(--space-3)); inset-inline: var(--_in, 0 auto); inline-size: min(var(--pk-table-filters-w, 22rem), 100%); flex-basis: auto; margin: 0; box-shadow: var(--shadow-pop); block-size: max(var(--pk-table-filters-max, 60dvh), 15rem); max-block-size: max(var(--pk-table-filters-max, 60dvh), 15rem); }
 /* The flyout fills the list height (the footer stays pinned at the bottom) and stacks its controls one per row at the panel width. */
+:host(:is([placement="start"], [placement="end"])[fit]) [part="panel"] { block-size: auto; }
 :host(:is([placement="start"], [placement="end"])) [part="body"] { flex: 1 1 auto; flex-direction: column; flex-wrap: nowrap; }
 :host([placement="end"]) [part="panel"] { --_in: auto 0; --_from: 1.5rem; }
 :host([placement="end"]) [part="panel"]:dir(rtl) { --_from: -1.5rem; }
