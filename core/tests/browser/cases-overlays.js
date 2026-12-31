@@ -792,6 +792,7 @@ export const overlaysCases = [
 
     ['app-bar-search: a pill that grows to the room it is given, and compact keeps the icon button at any width', async t => {
         const row = await t.mount('<div><pk-app-bar-search label="Search" placeholder="Search products, orders"></pk-app-bar-search></div>');
+        await Promise.all(['pk-button', 'pk-input'].map(n => customElements.whenDefined(n))); await t.settle(); // the element loads the pk-button and pk-input in its shadow tree itself, not awaited by t.load: wait for them (#2311)
         row.style.display = 'flex'; row.style.width = '900px';
         const el = row.firstElementChild, box = el.part('box'), r = box.getBoundingClientRect();
         t.ok(r.width > 300 && r.width <= 34 * 16 + 1, 'the field fills the row up to 34rem, not a fixed 14rem');
