@@ -26,7 +26,12 @@ import { TIERS } from './element-api.mjs';
 const RANK = Object.fromEntries(TIERS.map((t, i) => [t, i]));
 
 // Comments name elements too ("like pk-tool-page's run"), so they are dropped before the references are read.
-export const stripComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+// Block and html comments are removed until none is left (a comment cut in half by the removal of another is joined again); then // lines.
+export const stripComments = text => {
+    let out = text, prev;
+    do { prev = out; out = out.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, ''); } while (out !== prev);
+    return out.replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+};
 
 const refs = text => new Set([...stripComments(text).matchAll(/\bpk-[a-z][a-z0-9-]*/g)].map(m => m[0]));
 
