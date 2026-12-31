@@ -92,6 +92,7 @@ export default Base => class extends Base {
         this.part('body').inert = peek && !this.open; // a collapsed sheet keeps its controls out of the tab order and the reading order
         this.part('handle').pressed = this.open;
         this.syncViewport();
+        if (peek) this.$sw ??= import('../../js/tray-swipe.js').then(m => m.swipe(this, this.part('peek')), error => this.log.error('the swipe part did not load', { error })); // lazy: only a peek tray pays for it
         if (this.launcherVariant === 'peek' && !peek) this.warnOnce('peekEdge', 'launcher-variant="peek" needs edge="bottom": it is ignored on another edge', { edge: this.edge });
         this.syncControls();
         if (!this.label) this.warnOnce('label', 'has no label: the panel has no accessible name');
