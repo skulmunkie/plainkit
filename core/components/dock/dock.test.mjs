@@ -45,7 +45,7 @@ class Node {
     // A tiny querySelector: matches tag, .class and [attr=value] (any order, all optional but at least one), depth-first.
     querySelector(sel) {
         let tag = '', cls = null, attr = null, want;
-        const m = /^([a-z-]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:=(?:"[^"]*"|[^\]]*))?\])*)$/.exec(sel.trim());
+        const m = /^([a-z-]*)((?:\.[\w-]+)*)((?:\[[\w-]+(?:=(?:"[^"]*"|(?:[^"\]][^\]]*)?))?\])*)$/.exec(sel.trim());
         if (!m) return null;
         [, tag, ] = m;
         const clsM = m[2] && [...m[2].matchAll(/\.([\w-]+)/g)].map(x => x[1]);

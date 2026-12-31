@@ -109,7 +109,7 @@ test('theme and breakpoints are independent: each alone, and together', async ()
     assert.deepEqual(changedPaths(files, c), [...new Set([...changedPaths(files, a), ...changedPaths(files, b)])].sort());
     assert.match(text(c, 'plainkit.css'), /--pk-bp-phone:700px[\s\S]*--color-accent: #123456;/);
     for (const p of [...files.keys()].filter(p => !['plainkit.css', 'plainkit.min.css', 'manifest.json', 'manifest.extras.json'].includes(p))) assert.ok(same(c.get(p), a.get(p)), `${p} in both equals breakpoints only`);
-    assert.equal(text(c, 'plainkit.css').replace(text(a, 'plainkit.css'), ''), text(b, 'plainkit.css').replace(text(files, 'plainkit.css'), '').replace(/^/, ''), 'the theme block added is the same one');
+    assert.equal(text(c, 'plainkit.css').replace(text(a, 'plainkit.css'), ''), text(b, 'plainkit.css').replace(text(files, 'plainkit.css'), ''), 'the theme block added is the same one');
     // the theme keeps the file's line endings
     assert.ok(!/[^\r]\n/.test(text(b, 'plainkit.css').slice(text(files, 'plainkit.css').length)), 'the appended block is CRLF like the file');
 });

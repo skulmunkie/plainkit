@@ -79,7 +79,7 @@ test('core/VERSION is a SemVer version and every place it is stamped agrees with
     const version = readVersion();
     assert.ok(parseVersion(version), `core/VERSION is "${version}"`);
     assert.deepEqual(versionMismatches(), []);
-    assert.match(read('js/version.js'), new RegExp(`PK_VERSION = '${version.replace(/[.+-]/g, '\\$&')}'`));
+    assert.match(read('js/version.js'), new RegExp(`PK_VERSION = '${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
     assert.equal(JSON.parse(read('dist/manifest.json')).version, version);
     assert.match(fs.readFileSync(path.join(root, '..', 'Directory.Build.props'), 'utf8'), /ReadAllText\(.*core\/VERSION/, 'MSBuild reads the version from core/VERSION, not a second literal');
 });

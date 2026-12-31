@@ -1,6 +1,7 @@
 // Browser cases for pk-markdown-editor (#1486, spec docs/superpowers/specs/2026-10-16-rich-text-editor-design.md section 9): selection kept on wrap and unwrap, lists, the link
 // refusal, one-step undo, the roving toolbar and its names, the hostile preview, the value round trip with form reset and FormData, IME, layout at 375 and 1000 px, and
 // disabled / readonly / maxlength. Same shape as cases.js: [name, async (t) => void].
+const BAD_SCHEME = /^(?:java|vb)script:|^data:/i;
 const JS = 'java' + 'script:'; // a script address, built so the source scan does not flag this file
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (fn, what) => { for (let i = 0; i < 200; i++) { const v = fn(); if (v) return v; await wait(30); } throw new Error(`timed out waiting for ${what}`); };
@@ -94,7 +95,7 @@ export const markdownEditorCases = [
         const pv = el.part('preview');
         await until(() => !pv.hidden && pv.querySelector('strong'), 'the preview');
         t.ok(!pv.querySelector('script'), 'no script element'); t.ok(!pv.querySelector('img'), 'no image');
-        t.ok(![...pv.querySelectorAll('a')].some(a => (a.getAttribute('href') ?? '').trim().toLowerCase().startsWith(JS)), 'no script-scheme href');
+        t.ok(![...pv.querySelectorAll('a')].some(a => (a.getAttribute('href') ?? '').trim().toLowerCase().match(BAD_SCHEME)), 'no script-scheme href');
         t.ok(![...pv.querySelectorAll('*')].some(n => [...n.attributes].some(a => /^on|^style$/i.test(a.name))), 'no on* or style attribute');
         t.ok(pv.textContent.includes('<script>alert(1)</script>'), 'raw HTML is shown as text');
         t.ok(el.part('write').hidden, 'the writing pane is hidden in preview'); t.eq(pv.getAttribute('role'), 'region');

@@ -24,7 +24,7 @@ const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/
 
 // The text of `name(...) { ... }` (a method or a function) by brace matching; '' when there is none.
 function bodyOf(text, name) {
-    const re = new RegExp(`(?:^|[\\s.])(?:async\\s+)?${name.replace(/\$/g, '\\$')}\\s*\\([^)]*\\)\\s*\\{`, 'm');
+    const re = new RegExp(`(?:^|[\\s.])(?:async\\s+)?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\([^)]*\\)\\s*\\{`, 'm');
     const m = re.exec(text);
     if (!m) return '';
     let depth = 0;

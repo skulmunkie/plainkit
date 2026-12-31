@@ -67,7 +67,7 @@ test('audit holds the CLI, its rules and the strict engine, runs on its own from
     await write({ outDir: dir });
     const r = spawnSync(process.execPath, [path.join(dir, 'plainkit.audit', 'audit.mjs'), '--version'], { encoding: 'utf8', cwd: dir });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, new RegExp(version.replace(/\./g, '\.')));
+    assert.match(r.stdout, new RegExp(version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
 test('canvas holds pk-canvas, its viewport and logic helpers and the SVG toolkit, and core holds none of them', () => {
