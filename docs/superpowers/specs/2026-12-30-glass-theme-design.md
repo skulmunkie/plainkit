@@ -1,4 +1,4 @@
-# Atomm theme (#2273)
+# Glass theme (#2273)
 
 ## Mechanism check
 
@@ -7,12 +7,12 @@
 - Primary button fill: `pk-button` reads `--pk-button-bg`, else `--color-accent-fill` with `--btn-primary-fg`. Setting `--color-accent-fill` to the ink colour needs no element change. (It also fills pressed buttons and other accent fills, which is the wanted look.)
 - Card: no surface-token support, but `--pk-card-bg` and `--pk-card-radius` hooks exist; a theme sets them on `pk-card`.
 
-Decision: add `core/tokens/themes/atomm.css`. No new package, no `packages.json` change, no element change, no API change, no Blazor change.
+Decision: add `core/tokens/themes/glass.css`. No new package, no `packages.json` change, no element change, no API change, no Blazor change.
 
 ## Design
 
 - Colour, shadow, radius and surface tokens are set under `[data-theme="light"]` (same specificity as the base block, so the later link wins). Dark is out of scope and keeps the default tokens (glass stays off there).
-- Canvas: class `atomm-canvas` on the page root gives `--color-bg` plus a `radial-gradient` dot (`--atomm-dot`, 1px) at 22px. A class works from Shopify Liquid and from `mountApp` alike. Dropped under `prefers-contrast: more`.
+- Canvas: class `glass-canvas` on the page root gives `--color-bg` plus a `radial-gradient` dot (`--glass-dot`, 1px) at 22px. A class works from Shopify Liquid and from `mountApp` alike. Dropped under `prefers-contrast: more`.
 - Card: tinted with `--surface-tint` (no blur: a card has no blurring part) and solid `--color-panel` under reduced transparency and more contrast. These two media conditions already exist in element CSS; the theme file is not scanned by the media-conditions fixture, so no fixture entry is needed.
 - Literal colours appear only in the theme file.
 
@@ -29,7 +29,7 @@ Decision: add `core/tokens/themes/atomm.css`. No new package, no `packages.json`
 
 ## Proof
 
-Scenario `core/tests/review/scenarios/atomm-theme.js` (cards, primary and secondary buttons, a dialog; light, desktop and phone) and `core/tests/theme-atomm.test.mjs`.
+Scenario `core/tests/review/scenarios/glass-theme.js` (cards, primary and secondary buttons, a dialog; light, desktop and phone) and `core/tests/theme-glass.test.mjs`.
 
 ## Honest limit
 
