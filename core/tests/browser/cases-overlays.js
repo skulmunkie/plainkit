@@ -177,6 +177,24 @@ export const overlaysCases = [
         el.querySelector('pk-menu-item').click(); await t.settle(); t.ok(!el.open);
     }],
 
+    ['context menu: a long menu uses the viewport height, moves up to fit and every item is reachable (#2290)', async t => {
+        const vh = document.documentElement.clientHeight;
+        for (const n of [14, 60]) {
+            const items = Array.from({ length: n }, (_, i) => '<pk-menu-item slot="menu">Item ' + i + '</pk-menu-item>').join('');
+            const el = await t.mount('<pk-context-menu><div>Area</div>' + items + '</pk-context-menu>');
+            el.showAt(40, vh - 30, true); await t.settle(); await wait(50);
+            const m = el.part('menu'), r = m.getBoundingClientRect();
+            t.ok(r.top >= 0 && r.bottom <= vh + 1, n + ' items: the menu stays inside the viewport (' + r.top + '..' + r.bottom + ' of ' + vh + ') style=' + m.style.cssText + ' mh=' + getComputedStyle(m).maxHeight);
+            if (n === 14) t.ok(m.scrollHeight <= m.clientHeight + 1 || r.height > 384, '14 items are not cut at the old fixed height (' + r.height + ')');
+            const rows = [...el.querySelectorAll('pk-menu-item')];
+            rows.at(-1).focus(); await t.settle();
+            m.scrollTop = m.scrollHeight; await wait(30);
+            const lr = rows.at(-1).getBoundingClientRect(), mr = m.getBoundingClientRect();
+            t.ok(lr.bottom <= mr.bottom + 1 && lr.top >= mr.top - 1, n + ' items: the last item is reachable');
+            el.hide();
+        }
+    }],
+
     ['context menu: Shift+F10 names data-pk-context, and a synchronous slot swap from the pk-open handler is what gets focused', async t => {
         const el = await t.mount('<pk-context-menu><div data-pk-context="row-2"><button type="button">cell</button></div><pk-menu-item slot="menu">Old</pk-menu-item></pk-context-menu>');
         let opened;

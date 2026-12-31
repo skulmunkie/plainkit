@@ -66,7 +66,7 @@ export default Base => class extends Base {
         if (!this.open) { const a = deepActive(); this.$back = a && a !== document.body && !a.closest?.('[slot="menu"]') ? a : null; }
         this.open = true;
         const menu = this.part('menu');
-        place({ x, y }, menu, { placement: 'bottom-start', offset: 0 });
+        place({ x, y }, menu, { placement: 'bottom-start', offset: 0, fit: true });
         this.stop();
         this.arm();
         // Emit before focusing so a host that synchronously swaps the menu slot's content from its pk-open handler

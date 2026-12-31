@@ -12,7 +12,7 @@
     box-sizing: border-box;
     min-width: 12rem;
     max-width: calc(100vw - 2 * var(--space-4));
-    max-height: min(24rem, calc(100dvh - 2 * var(--space-4)));
+    max-height: calc(100dvh - 2 * var(--space-4));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--space-1);
