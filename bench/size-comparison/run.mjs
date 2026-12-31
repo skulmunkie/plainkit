@@ -4,6 +4,7 @@
 // It reads core/dist (run `node scripts/bootstrap.mjs` in the repository first) and borrows the browser and server plumbing of scripts/bench/lib.mjs.
 // Nothing here is shipped in the npm or NuGet package, and nothing here runs in CI or in scripts/verify.mjs.
 import fs from 'node:fs';
+import { jsLiteral } from '../../scripts/js-literal.mjs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
@@ -98,7 +99,7 @@ export const APPS = [
 
 // ---- measuring ----
 const DEEP = `(() => { const t = []; const walk = n => { if (n.nodeType === 3) t.push(n.data); for (const c of n.childNodes ?? []) walk(c); if (n.shadowRoot) walk(n.shadowRoot); }; walk(document.documentElement); return t.join(' ').replace(/\\s+/g, ' '); })()`;
-const CLICK = label => `(() => { const hit = []; const walk = n => { if (n.nodeType === 1 && /^(button|pk-button|sl-button)$/i.test(n.localName) && n.textContent.trim() === ${JSON.stringify(label)}) hit.push(n); for (const c of n.children ?? []) walk(c); if (n.shadowRoot) walk(n.shadowRoot); }; walk(document.documentElement); if (!hit[0]) return false; hit[0].click(); return true; })()`;
+const CLICK = label => `(() => { const hit = []; const walk = n => { if (n.nodeType === 1 && /^(button|pk-button|sl-button)$/i.test(n.localName) && n.textContent.trim() === ${jsLiteral(label)}) hit.push(n); for (const c of n.children ?? []) walk(c); if (n.shadowRoot) walk(n.shadowRoot); }; walk(document.documentElement); if (!hit[0]) return false; hit[0].click(); return true; })()`;
 
 const kindOf = (file, type) => /\.html?$/.test(file) ? 'html' : /\.m?js$/.test(file) ? 'js' : /\.css$/.test(file) ? 'css' : /\.(woff2?|ttf|otf)$/.test(file) ? 'font' : 'other';
 
@@ -166,7 +167,7 @@ async function measureOn(browser, server, app, shots) {
     let text = '';
     for (let i = 0; i < 200; i++) { text = await page.eval(DEEP); if (expect.every(e => text.includes(e))) break; await new Promise(r => setTimeout(r, 100)); }
     const missing = expect.filter(e => !text.includes(e));
-    if (missing.length) throw new Error(`${app.id}: the page did not show ${JSON.stringify(missing)} (shows: ${text.slice(0, 200)})`);
+    if (missing.length) throw new Error(`${app.id}: the page did not show ${jsLiteral(missing)} (shows: ${text.slice(0, 200)})`);
     await new Promise(r => setTimeout(r, 800)); // anything lazy still in flight
     const logged = server.log.map(e => ({ ...e })); // the cold load ends here; what the click below fetches is not counted
     let paged = null;

@@ -5,6 +5,7 @@
 //   node scripts/bench/blazor.mjs [--only=table|list] [--runs 3] [--json file]
 // It builds nothing: run `dotnet build blazor/samples/PlainKit.Playground -c Release` first (node scripts/bootstrap.mjs before that on a fresh clone).
 import fs from 'node:fs';
+import { jsLiteral } from '../js-literal.mjs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -43,7 +44,7 @@ async function watch(page) {
     });
     return { t, reset: () => Object.assign(t, { recv: 0, sent: 0, recvFrames: 0, sentFrames: 0, largestSent: 0 }) };
 }
-const until = (page, expr, ms = 60000) => page.eval(`await new Promise((res, rej) => { const end = Date.now() + ${ms}; const t = setInterval(() => { try { if (${expr}) { clearInterval(t); res(true); } else if (Date.now() > end) { clearInterval(t); rej(new Error('timed out waiting for: ' + ${JSON.stringify(expr)})); } } catch (e) { clearInterval(t); rej(e); } }, 25); })`);
+const until = (page, expr, ms = 60000) => page.eval(`await new Promise((res, rej) => { const end = Date.now() + ${ms}; const t = setInterval(() => { try { if (${expr}) { clearInterval(t); res(true); } else if (Date.now() > end) { clearInterval(t); rej(new Error('timed out waiting for: ' + ${jsLiteral(expr)})); } } catch (e) { clearInterval(t); rej(e); } }, 25); })`);
 
 async function tableCase(pg, browser, { runs }) {
     const rows = [];
