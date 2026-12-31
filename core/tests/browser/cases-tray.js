@@ -243,6 +243,30 @@ export const trayCases = [
         t.eq(tray.open, false); t.eq(tray.shadowRoot.activeElement, h, 'Escape returns focus to the handle'); t.ok(tray.part('body').inert);
         t.ok(seen.includes('open:handle') && seen.includes('close:escape'), 'events carry the reasons: ' + seen.join());
     }],
+    ['tray launcher-variant="peek" (#2253 step 3): a drag up past the threshold on the strip expands it (reason swipe), a short drag and a horizontal drag do nothing, a drag down collapses it, and the drag does not click the handle', async t => {
+        const { doc, win, tray, panel } = await frame(t, PAGE + PEEK('size="small"'), 400, 700);
+        for (let i = 0; i < 80 && !tray.$sw; i++) await wait(50);
+        await tray.$sw; await wait(60);
+        const strip = tray.part('peek'), seen = [];
+        tray.addEventListener('pk-open', e => seen.push('open:' + e.detail.reason)); tray.addEventListener('pk-close', e => seen.push('close:' + e.detail.reason));
+        const drag = async (dx, dy, ms = 400) => {
+            const r = rect(tray.part('handle')), x = r.left + 40, y = r.top + r.height / 2, at = (type, ex, ey) => strip.dispatchEvent(new win.PointerEvent(type, { pointerId: 7, isPrimary: true, bubbles: true, composed: true, button: 0, clientX: ex, clientY: ey }));
+            at('pointerdown', x, y); at('pointermove', x + dx / 2, y + dy / 2); await wait(ms); at('pointermove', x + dx, y + dy); at('pointerup', x + dx, y + dy);
+            await wait(320); await landed(doc);
+        };
+        const peekH = rect(panel()).height;
+        await drag(0, -20); t.eq(tray.open, false, 'a short drag (20px, slow) does not expand');
+        await drag(80, -10); t.eq(tray.open, false, 'a horizontal drag does not expand');
+        await drag(0, -60); t.eq(tray.open, true, 'a drag up of 60px expands');
+        t.ok(near(rect(panel()).height, 0.25 * win.innerHeight, 3) && rect(panel()).height > peekH + 40, 'to the small size, measured');
+        t.ok(near(rect(panel()).bottom, win.innerHeight), 'still on the bottom edge');
+        await drag(0, 15, 400); t.eq(tray.open, true, 'a short drag down keeps it open');
+        await drag(0, 60); t.eq(tray.open, false, 'a drag down of 60px collapses it');
+        t.ok(near(rect(panel()).height, peekH, 2), 'back to the strip');
+        t.eq(seen.join(), 'open:swipe,close:swipe', 'one open and one close, both with the reason swipe (a drag is not a handle tap)');
+        tray.part('handle').click(); await wait(300);
+        t.eq(tray.open, true, 'a tap on the handle still expands it');
+    }],
     ['tray launcher-variant="peek" (#2253): the peek slot action does not toggle; right-to-left keeps the strip full width; another edge is ignored', async t => {
         const { doc, tray } = await frame(t, PAGE + PEEK(), 400, 700, 'rtl');
         let clicks = 0; doc.querySelector('#main-action').addEventListener('click', () => clicks++);

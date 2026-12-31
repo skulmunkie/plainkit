@@ -100,7 +100,7 @@ Additive: a new enum value, a new slot, new parts. A page that passes an unknown
 
 1. **Peek strip, tap/keyboard only.** `launcher-variant="peek"`, the `peek` slot, `handle` and `peek` parts, aria wiring, inert collapsed body, Escape, safe area, touch-short cap, reduced motion, CSS hooks. Meta docs and gallery example, Blazor mapping, skill workflow line, changelog fragment, browser cases, scenario.
 2. **Open on focus and the keyboard** (`openOnFocus`, visualViewport handling), the app-shell bottom-bar stacking (if #2252 has landed).
-3. **Swipe** as the lazy part `tray-swipe.js`, drag follows the finger, snap by distance or velocity; optionally share the drawer's pure maths.
+3. **Swipe** as the lazy part `core/js/tray-swipe.js` (done, #2253 step 3): the peek strip (`touch-action: pan-x`) answers a vertical drag, axis locked after 8 px; up expands and down collapses when the drag is at least 40 px or a quick flick (0.5 px/ms, at least 10 px), `pk-open`/`pk-close` reason `swipe`; the click that ends a drag is swallowed. The panel does not follow the finger live (owner decision: no shared drawer maths, about 0.9 KB gzip; the sheet's own block-size transition animates the snap and reduced motion removes it); open question 6 is closed as not shared.
 
 ## 12a. Step 1 as built, and step 2
 

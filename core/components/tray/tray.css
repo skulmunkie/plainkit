@@ -44,7 +44,7 @@
 
 :host([launcher-variant="peek"]:not([edge="top"], [edge="start"], [edge="end"]):not([open])) [part="body"] { display: none; }
 
-[part="peek"] { display: flex; flex: none; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); padding-block-end: var(--tray-safe); min-block-size: var(--touch-target); }
+[part="peek"] { touch-action: pan-x; display: flex; flex: none; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); padding-block-end: var(--tray-safe); min-block-size: var(--touch-target); }
 
 :host([open]) [part="peek"] { border-block-end: 1px solid var(--color-border); }
 
