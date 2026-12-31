@@ -57,7 +57,9 @@ export default Base => class extends Base {
             this.shadowRoot.addEventListener('click', e => { if (e.target.closest?.('[data-action="close"]')) this.dismiss('close'); });
             this.addEventListener('click', e => { if (e.target.closest('[slot="action"]')) this.dismiss('action'); });
         }
-        if (this.parentElement?.localName !== 'pk-toast-stack') this.begin();
+        const stack = this.parentElement?.localName === 'pk-toast-stack' ? this.parentElement : null;
+        if (!stack) this.begin();
+        else stack.layout?.(); // upgraded after the stack laid it out (lazy loading): the stack starts the timer now (#2282)
     }
     disconnected() { clearTimeout(this.$t); }
     updated() { this.aria({ role: roleFor(this.kind) }); }

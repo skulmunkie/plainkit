@@ -449,6 +449,17 @@ export const overlaysCases = [
         h.remove();
     }],
 
+    ['toast stack: a toast pushed before pk-toast is upgraded still times out once it upgrades (#2282)', async t => {
+        const st = await t.mount('<pk-toast-stack position="top"></pk-toast-stack>'); await t.load(st); await t.settle();
+        const inert = document.implementation.createHTMLDocument('');
+        const toast = inert.createElement('pk-toast'); toast.setAttribute('duration', '80'); toast.textContent = 'Saved';
+        let reason; toast.addEventListener('pk-dismiss', e => { reason = e.detail.reason; });
+        st.push(document.adoptNode(toast)); // upgrades when it connects, after the stack already ran layout
+        await t.load(toast); await wait(240);
+        t.eq(reason, 'timeout'); t.ok(!toast.isConnected, 'the toast removed itself');
+        st.remove();
+    }],
+
     ['toast stack: shows at most max toasts and reveals the next as one is dismissed', async t => {
         const st = await t.mount('<pk-toast-stack max="2" position="top"><pk-toast duration="0">1</pk-toast><pk-toast duration="0">2</pk-toast><pk-toast duration="0">3</pk-toast></pk-toast-stack>');
         await t.load(st); await t.settle();
