@@ -264,6 +264,18 @@ export const formCases = [
         t.eq(d.valueLow, 80, 'the low thumb stops at the high one'); t.eq(new FormData(host.firstElementChild).getAll('d').join(','), '80,80'); t.eq(d.part('output').textContent, '80 to 80');
     }],
 
+    ['range: orientation=vertical is a tall track with aria-orientation and the fill growing upward; horizontal is unchanged', async t => {
+        const host = t.stage('<div><pk-range id="v" orientation="vertical" label="Size" value="25"></pk-range><pk-range id="h" label="Flat" value="25"></pk-range></div>'); await t.load(host); await t.settle();
+        const v = host.querySelector('#v'), h = host.querySelector('#h');
+        const vi = v.part('control'), vr = vi.getBoundingClientRect(), hr = h.part('control').getBoundingClientRect();
+        t.ok(vr.height > vr.width * 3, 'the vertical track is taller than wide: ' + vr.width + 'x' + vr.height); t.ok(hr.width > hr.height * 3, 'horizontal stays wide');
+        t.eq(vi.getAttribute('aria-orientation'), 'vertical'); t.ok(!h.part('control').hasAttribute('aria-orientation'));
+        t.eq(getComputedStyle(vi).writingMode, 'vertical-lr'); t.eq(getComputedStyle(vi).direction, 'rtl'); t.eq(getComputedStyle(vi).touchAction, 'pan-x');
+        t.ok(getComputedStyle(v.part('track')).backgroundImage.includes('to top'), 'the fill grows from the bottom');
+        v.value = 100; await t.settle(); t.eq(v.style.getPropertyValue('--f'), '1'); v.value = 0; await t.settle(); t.eq(v.style.getPropertyValue('--f'), '0');
+        v.setAttribute('orientation', 'horizontal'); await t.settle(); t.ok(!vi.hasAttribute('aria-orientation'), 'removed again');
+    }],
+
     ['rating: stars are radios, choosing sets value, readonly is an image with a text alternative', async t => {
         const r = await t.mount('<pk-rating label="Score" value="3"></pk-rating>');
         const stars = r.part('group').querySelectorAll('input'); t.eq(stars.length, 5); t.ok(stars[2].checked); t.eq(stars[0].getAttribute('aria-label'), '1 star');
