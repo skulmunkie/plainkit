@@ -49,9 +49,9 @@
       "name": "launcherVariant",
       "type": "enum",
       "default": "default",
-      "values": ["default", "icon", "none"],
+      "values": ["default", "icon", "none", "peek"],
       "reflect": true,
-      "description": "none draws no launcher: open the tray from a control the page already has, `data-toggle=\"#id\"` or `data-open=\"#id\"` as on pk-drawer (that control gets aria-expanded, aria-controls when the tray has an id, and the hotkey in its title), or with the open property. icon turns the launcher into a bare circle around one icon (put a pk-icon in the launcher slot; launcher-label stays its accessible name): no border, transparent while the tray is closed, filled while it is open, a padding of --pk-tray-launcher-padding. On a phone it keeps the 44px touch target. default is the labelled secondary button."
+      "description": "none draws no launcher: open the tray from a control the page already has, `data-toggle=\"#id\"` or `data-open=\"#id\"` as on pk-drawer (that control gets aria-expanded, aria-controls when the tray has an id, and the hotkey in its title), or with the open property. icon turns the launcher into a bare circle around one icon (put a pk-icon in the launcher slot; launcher-label stays its accessible name): no border, transparent while the tray is closed, filled while it is open, a padding of --pk-tray-launcher-padding. On a phone it keeps the 44px touch target. peek (bottom edge only, a no-op elsewhere with a warning) replaces the launcher with a strip on the bottom edge that stays visible while the tray is closed: a grab handle button (named by launcher-label, aria-expanded, a tap or Enter or Space expands the panel to its size and back) and the peek slot for a title, the screen's main action or a field; no backdrop, no focus trap, the page stays usable, and the collapsed body is inert. The built-in size choice and the trailing slot are not drawn in peek mode (the strip is the header). default is the labelled secondary button."
     },
     {
       "name": "hotkey",
@@ -77,6 +77,10 @@
     {
       "name": "trailing",
       "description": "Extra controls in the header, beside the size choice and Close."
+    },
+    {
+      "name": "peek",
+      "description": "launcher-variant=\"peek\": what stays visible in the strip beside the handle, such as the screen's main action. It is outside the handle button, so using it does not expand the tray."
     },
     {
       "name": "launcher",
@@ -107,7 +111,11 @@
     { "name": "sizes", "description": "The built-in size choice (a pk-button-group)" },
     { "name": "close", "description": "The Close button" },
     { "name": "body", "description": "The scrolling content area" },
-    { "name": "launcher", "description": "The floating launcher button" }
+    { "name": "launcher", "description": "The floating launcher button" },
+    { "name": "peek", "description": "launcher-variant=peek: the strip on the bottom edge (handle and peek slot)" },
+    { "name": "handle", "description": "launcher-variant=peek: the grab handle button that expands and collapses the tray" },
+    { "name": "grip", "description": "The grab bar drawn inside the handle" },
+    { "name": "peek-title", "description": "The label as the handle's visible title" }
   ],
   "cssProperties": [
     { "name": "--pk-tray-height", "description": "The panel height at the bottom and top edges; overrides the size choice", "default": "set from size" },
@@ -119,6 +127,9 @@
     { "name": "--pk-tray-launcher-inset-block-end", "description": "Distance of the launcher from the bottom edge of the viewport", "default": "var(--space-3)" },
     { "name": "--pk-tray-launcher-inset-inline-end", "description": "Distance of the launcher from the inline end edge (the start edge with edge=\"start\")", "default": "var(--space-3)" },
     { "name": "--pk-tray-launcher-padding", "description": "Padding around the icon of launcher-variant=\"icon\"", "default": "var(--space-1)" },
+    { "name": "--pk-tray-peek-height", "description": "Height of the strip while collapsed (launcher-variant=peek)", "default": "var(--touch-target) plus the bottom safe-area inset" },
+    { "name": "--pk-tray-peek-handle-width", "description": "Width of the grab bar", "default": "var(--space-8)" },
+    { "name": "--pk-tray-peek-handle-height", "description": "Thickness of the grab bar", "default": "var(--space-1)" },
     { "name": "--pk-tray-launcher-z", "description": "Stacking level of the launcher, above the open panel", "default": "var(--z-pop)" }
   ],
   "methods": [
@@ -127,7 +138,7 @@
     { "name": "toggle()", "description": "Opens it when closed, closes it when open (no event)" }
   ],
   "a11y": "The panel is a labelled complementary landmark; nothing else on the page is made inert and focus is never trapped. The launcher is a real toggle button (aria-pressed) that stays reachable above the open panel; opening it by the launcher moves focus to the first control in the panel, closing by the launcher, Close or Escape returns focus to the launcher, and closing by the hotkey leaves focus where it is unless it was inside the panel. Escape closes only while focus is inside the panel, so a page-level Escape is not taken. The size choice is a labelled single-select button group. The hotkey is named in the launcher's title and aria-keyshortcuts.",
-  "mobile": "On a phone the bottom and top panels take at most the viewport height minus the launcher, and the start and end panels fill the width and stop above the launcher, so the launcher always stays reachable.",
+  "mobile": "launcher-variant=peek is the phone bottom sheet: the strip adds the bottom safe-area inset and the expanded panel never exceeds the viewport. On a phone the bottom and top panels take at most the viewport height minus the launcher, and the start and end panels fill the width and stop above the launcher, so the launcher always stays reachable.",
   "examples": [
     {
       "title": "Tool tray at the bottom with a size choice",
@@ -136,6 +147,10 @@
     {
       "title": "Tray at the end edge",
       "html": "<pk-button data-open=\"#inspector-tray\" variant=\"secondary\">Open the inspector</pk-button>\n<pk-tray id=\"inspector-tray\" label=\"Inspector\" launcher-label=\"Inspector\" edge=\"end\" size=\"small\"><p>Properties go here.</p></pk-tray>"
+    },
+    {
+      "title": "Peek strip: launcher-variant=\"peek\" keeps a handle and the main action on the bottom edge",
+      "html": "<pk-tray label=\"Properties\" launcher-label=\"Properties\" launcher-variant=\"peek\" size=\"small\"><pk-button slot=\"peek\" size=\"mini\" variant=\"primary\">Apply</pk-button><p>Properties go here.</p></pk-tray>"
     },
     {
       "title": "A single-icon help launcher: launcher-variant=\"icon\", a pk-icon in the launcher slot",

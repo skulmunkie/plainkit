@@ -20,6 +20,7 @@ export default Base => class extends Base {
             this.$w = true;
             const panel = this.part('panel');
             this.shadowRoot.addEventListener('click', e => { if (e.composedPath().includes(this.part('launcher'))) { this.ask(!this.open, 'launcher'); this.requestUpdate(); } }); // on the root, so it runs after the button flipped its own pressed (a real click runs a microtask checkpoint between listeners on one target, which put pressed back before the flip); a vetoed close puts it back (1924)
+            this.part('handle').addEventListener('click', () => this.ask(!this.open, 'handle')); // the strip's disclosure button (launcher-variant="peek")
             this.part('close').addEventListener('click', () => this.ask(false, 'close'));
             panel.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) this.ask(false, 'escape'); });
             // The size choice and the launcher are this element's own buttons: their pk-toggle is not news to the page.
@@ -45,9 +46,11 @@ export default Base => class extends Base {
         this.open = open;
         if (open) {
             this.emit('pk-open', { reason }, { cancelable: false });
-            if (reason === 'launcher') this.part('header').querySelector('pk-button:not([hidden])')?.focus();
-        } else if (inside || reason !== 'hotkey') this.part('launcher').focus();
+            if (reason === 'launcher' && !this.peeks) this.part('header').querySelector('pk-button:not([hidden])')?.focus();
+        } else if (inside || reason !== 'hotkey') this.part(this.peeks ? 'handle' : 'launcher').focus();
     }
+    // The peek strip replaces the launcher on the bottom edge only; another edge keeps the plain tray.
+    get peeks() { return this.launcherVariant === 'peek' && this.edge === 'bottom'; }
     show() { this.open = true; }
     hide() { this.open = false; }
     toggle() { this.open = !this.open; }
@@ -73,6 +76,11 @@ export default Base => class extends Base {
         const icon = this.launcherVariant === 'icon'; launcher.toggleAttribute('icon', icon); if (icon) launcher.setAttribute('label', this.launcherLabel); else launcher.removeAttribute('label'); // an icon launcher is named by launcher-label
         if (this.hotkey) { launcher.setAttribute('title', launcherTitle(this.launcherLabel, this.hotkey)); launcher.setAttribute('aria-keyshortcuts', this.hotkey); }
         else { launcher.removeAttribute('title'); launcher.removeAttribute('aria-keyshortcuts'); }
+        const peek = this.peeks;
+        this.part('peek').hidden = !peek;
+        this.part('body').inert = peek && !this.open; // a collapsed sheet keeps its controls out of the tab order and the reading order
+        this.part('handle').setAttribute('aria-expanded', String(!!this.open));
+        if (this.launcherVariant === 'peek' && !peek) this.warnOnce('peekEdge', 'launcher-variant="peek" needs edge="bottom": it is ignored on another edge', { edge: this.edge });
         this.syncControls();
         if (!this.label) this.warnOnce('label', 'has no label: the panel has no accessible name');
         if (!this.launcherLabel) this.warnOnce('launcherLabel', 'has no launcher-label: the launcher button has no name');
