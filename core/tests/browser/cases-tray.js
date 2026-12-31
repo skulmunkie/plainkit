@@ -224,6 +224,13 @@ export const trayCases = [
         t.ok(tray.part('body').inert, 'the collapsed body is inert');
         t.ok(rect(doc.querySelector('#main-action')).width > 0, 'the peek slot is visible');
     }],
+    ['tray launcher-variant="peek" (#2253): the handle button controls the body (aria-controls resolves to it) (#2305)', async t => {
+        const { tray } = await frame(t, PAGE + PEEK(), 400, 700);
+        const h = tray.part('handle'), body = tray.part('body');
+        t.ok(Array.isArray(h.controls) && h.controls[0] === body, 'the handle controls property is the body');
+        const hc = h.shadowRoot.querySelector('[part=control]');
+        t.ok(hc.ariaControlsElements?.length === 1 && hc.ariaControlsElements[0] === body, 'the inner button aria-controls elements resolve to the body');
+    }],
     ['tray launcher-variant="peek" (#2253): the handle expands it to the size, focus stays on the handle, Escape collapses back to it, a veto keeps it open', async t => {
         const { doc, win, tray, panel } = await frame(t, PAGE + PEEK('size="small"'), 400, 700);
         const h = tray.part('handle'), seen = [];
