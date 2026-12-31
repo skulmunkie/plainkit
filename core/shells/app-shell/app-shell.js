@@ -22,21 +22,28 @@ export default Base => class extends Base {
         this.addEventListener('pk-nav-toggle', e => { if (e.detail?.open && e.target === this) for (const f of this.querySelectorAll('pk-app-bar-search')) f.collapse?.(); });
         // A text field in the body raises the virtual keyboard: the bar goes (hidden, not removed, so nothing moves) while one has focus and returns on blur. Headers and the nav are not the body; a checkbox or a button raises no keyboard.
         const typing = e => { const t = e.composedPath()[0]; return e.type === 'focusin' && !e.target.closest?.('[slot]') && !!t?.matches?.('textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="file"], [type="color"], [type="image"])'); };
-        for (const type of ['focusin', 'focusout']) this.addEventListener(type, e => this.part('bottom-nav')?.toggleAttribute('data-typing', typing(e)));
+        for (const type of ['focusin', 'focusout']) this.addEventListener(type, e => { this.part('bottom-nav')?.toggleAttribute('data-typing', typing(e)); this.syncReserve(); });
         this.addEventListener('pk-close', e => { if (e.target === this.nav && !e.defaultPrevented) this.navOpen = false; });
         this.addEventListener('pk-open', e => { if (e.target === this.nav) this.navOpen = true; });
         for (const slot of ['header', 'footer']) this.watchSlot(slot, () => this.requestUpdate());
         this.watchSlot('nav', () => { this.restoreNav(); this.syncBar(); });
     }
-    disconnected() { for (const q of this.$mqs ?? []) q.removeEventListener('change', this.$mqf); this.$mqs = null; this.$bnw?.disconnect(); this.$bnw = null; }
+    disconnected() { for (const q of this.$mqs ?? []) q.removeEventListener('change', this.$mqf); this.$mqs = null; this.$bnw?.disconnect(); this.$bnw = null; this.$bro?.disconnect(); this.$bro = null; }
     // The bottom bar (#2252): below the wide breakpoint, with bottom-nav on, a floating bar is drawn from the side nav's rows by the lazy part js/bottom-nav.js (not fetched while it is off or the screen is wide). The rows are watched on the nav (outside this shadow tree), so the watch is added here and dropped in disconnected().
-    clearBar() { const bar = this.part('bottom-nav'); if (bar) { bar.hidden = true; bar.replaceChildren(); } }
+    clearBar() { const bar = this.part('bottom-nav'); if (bar) { bar.hidden = true; bar.replaceChildren(); } this.$bro?.disconnect(); this.syncReserve(); }
+    // How much of the bottom edge the bar covers (its height and the gap under it), published on the body part as --pk-app-shell-bottom-nav-reserved: a fixed panel in the body (pk-tray peek, #2253) stacks above the bar. 0 (the property removed) while the bar is off or hidden for a keyboard.
+    syncReserve() {
+        const bar = this.part('bottom-nav'), body = this.part('body'), name = '--pk-app-shell-bottom-nav-reserved';
+        if (!bar || !body) return;
+        const shown = !bar.hidden && !bar.hasAttribute('data-typing') && bar.childElementCount;
+        if (shown) body.style.setProperty(name, Math.max(0, Math.round(this.ownerDocument.defaultView.innerHeight - bar.getBoundingClientRect().top)) + 'px'); else body.style.removeProperty(name);
+    }
     syncBar() {
         const bar = this.part('bottom-nav'), on = this.bottomNav !== 'off' && mediaBelow('tablet').matches && this.isConnected, nav = this.nav;
         if (!on || !nav) { this.$bnw?.disconnect(); this.$bnw = null; this.clearBar(); return; }
         this.$bnw ??= new MutationObserver(() => this.syncBar());
         this.$bnw.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['current', 'href', 'label', 'data-bar'], characterData: true });
-        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary', (k, msg, d) => this.warnOnce(k, msg, d), this.bottomNavOverflow); }, error => this.log.error('the bottom navigation could not load', error));
+        (this.$bnp ??= import('../../js/bottom-nav.js')).then(m => { if (this.isConnected && this.bottomNav !== 'off') m.drawBar(bar, m.readRows(this.nav), this.bottomNav, 'Primary', (k, msg, d) => this.warnOnce(k, msg, d), this.bottomNavOverflow); this.$bro ??= new ResizeObserver(() => this.syncReserve()); this.$bro.disconnect(); this.$bro.observe(bar); this.$bro.observe(this); this.syncReserve(); }, error => this.log.error('the bottom navigation could not load', error));
     }
     // Not slotted('nav')[0]: a host framework's own wrapper element (Blazor's generated <span slot="nav"> for a multi-root RenderFragment,
     // issue 212) is the assigned element, not the pk-side-nav inside it, so the unfiltered first assigned element would silently be a span

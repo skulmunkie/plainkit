@@ -1,5 +1,5 @@
 /* pk-tray: a viewport-fixed, non-modal tool panel and its floating launcher. The host is display: contents, so the fixed boxes pin to the viewport wherever it sits. */
-:host { display: contents; --tray-from: translateY(100%); --tray-dir: 1; --tray-h: var(--pk-tray-medium-h, var(--tray-medium-h)); --tray-w: var(--tray-medium-w); }
+:host { display: contents; --tray-safe: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--pk-app-shell-bottom-nav-reserved, 0px))); --tray-from: translateY(100%); --tray-dir: 1; --tray-h: var(--pk-tray-medium-h, var(--tray-medium-h)); --tray-w: var(--tray-medium-w); }
 
 :host([size="small"]) { --tray-h: var(--pk-tray-small-h, var(--tray-small-h)); --tray-w: var(--tray-small-w); }
 
@@ -34,7 +34,7 @@
 :host(:not([open])) [part="panel"] { display: none; }
 
 /* launcher-variant="peek" (bottom edge): the closed tray is a strip on the bottom edge (a handle button and the peek slot); opening grows the same panel. */
-:host([launcher-variant="peek"]:not([edge="top"], [edge="start"], [edge="end"])) [part="panel"] { display: flex; block-size: var(--pk-tray-peek-height, calc(var(--touch-target) + env(safe-area-inset-bottom, 0px))); max-block-size: calc(100dvh - var(--space-3)); }
+:host([launcher-variant="peek"]:not([edge="top"], [edge="start"], [edge="end"])) [part="panel"] { --tray-lift: max(var(--pk-app-shell-bottom-nav-reserved, 0px), var(--tray-kb, 0px)); display: flex; block-size: var(--pk-tray-peek-height, calc(var(--touch-target) + var(--tray-safe))); inset-block-end: var(--tray-lift); max-block-size: calc(100dvh - var(--space-3) - var(--tray-lift)); }
 
 :host([launcher-variant="peek"]:not([edge="top"], [edge="start"], [edge="end"])[open]) [part="panel"] { block-size: var(--pk-tray-height, var(--tray-h)); }
 
@@ -44,7 +44,7 @@
 
 :host([launcher-variant="peek"]:not([edge="top"], [edge="start"], [edge="end"]):not([open])) [part="body"] { display: none; }
 
-[part="peek"] { display: flex; flex: none; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); padding-block-end: env(safe-area-inset-bottom, 0px); min-block-size: var(--touch-target); }
+[part="peek"] { display: flex; flex: none; align-items: center; gap: var(--space-2); padding-inline: var(--space-3); padding-block-end: var(--tray-safe); min-block-size: var(--touch-target); }
 
 :host([open]) [part="peek"] { border-block-end: 1px solid var(--color-border); }
 
