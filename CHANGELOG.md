@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-30
+
+### Added
+
+- The bottom navigation bar of `pk-app-shell` opens a child menu from a nav row that has children (the same upward menu as More), mirrors a row's badge on its bar item, hides while a text field in the page has focus (so it never rides over the virtual keyboard, and nothing moves) and returns on blur, moves focus along the bar with the arrow, Home and End keys, and says once in the console when a row has no icon and so lands under More. The new `bottom-nav-overflow="scroll"` keeps every row on the bar (a sideways-scrolling pill with the next item half cut, the current row scrolled into view) instead of the default More menu, and bar items now line up on one icon line and one label line, with a long label clamped to one line. (#2252)
+- `mountApp` takes `bottomNav` (`off` by default, `labels` or `icons`) and `bottomNavOverflow` (`more` or `scroll`) in its config and sets them on the app shell, so an app turns on the floating bottom navigation bar (below 1024px) in one line; a module cannot change them. Blazor's `PkAppShell` gets `BottomNav` and `BottomNavOverflow` parameters. The build-an-app guide and the SDK skill describe the bar; it stays off by default until a later release. (#2252)
+- `pk-app-shell` has an opt-in `bottom-nav` (`labels` or `icons`; default `off`): below 1024px a floating glass bar of the side nav's top-level rows, the first four with an icon and the rest under More, a centred capsule on a tablet, loaded lazily and solid under forced colors or reduced transparency. A later release makes it the default on phones and tablets, with `bottom-nav="off"` to opt out. (#2252)
+- `pk-card` can be a selectable picture tile: `selectable` makes the whole card one toggle button (aria-pressed), `selected` draws an accent ring and `pk-card-select` reports the user's toggle, `fit="contain"` or `cover` sets how the media fills its box and `--pk-card-media-height` fixes its height (Blazor `Selectable`, `Selected`, `SelectedChanged`, `Fit`). (#2266)
+- `pk-button-group` with `orientation="vertical"` shows its one scrolling tool row on a phone held sideways too (a coarse pointer on a short screen, for example 844x390), and `phone="column"` keeps the vertical strip on phones and in landscape. Only this element changes; applying width layouts in landscape in general stays a separate decision. (#2267)
+- The icon set gains `marquee` (a dashed selection rectangle) and `eyedropper` (a colour picker), in the same 24 px outline style. (#2272)
+- The optional `themes/atomm.css` theme gives several apps one shared light look: glass surfaces, ink text, an ink-filled primary button and, with `class="atomm-canvas"` on the page root, a dot-grid canvas. It is one plain CSS file with solid fallbacks under reduced transparency and more contrast. Cards are tinted only, not blurred, so over the flat canvas they look like near-opaque white panels; the navbar, dialog and menus do blur. (#2273)
+- `pk-tabs` takes `variant="pill"` (Blazor `Variant`): no underline, rounded tabs, and the selected tab raised as a surface with a border and a small shadow, so the selection does not rest on colour alone. It works with every overflow, with `orientation="vertical"`, in right-to-left and in dark theme, and the tabs keep the 44px touch height. The default `line` is unchanged. (#2274)
+
 ## [0.44.0] - 2026-12-30
 
 ### Added
