@@ -1216,15 +1216,25 @@ layoutCases.push(
             fr.remove();
         }
     }],
-    ['scrollbars (#2280): a scroller in a rounded panel gets a thin arrowless bar, in the page and inside a shadow tree', async t => {
+    ['scrollbars (#2280, #2295): a scroller in a rounded panel gets a thin arrowless bar, in the page and inside a shadow tree', async t => {
         const host = t.stage('<div id="panel" style="width:14rem;border-radius:1rem;overflow:hidden;border:1px solid var(--color-border)"><div id="sc" style="height:6rem;overflow-y:auto"><div style="height:30rem">tall</div></div></div><pk-log id="lg"></pk-log>');
         const sc = host.querySelector('#sc'), cs = getComputedStyle(sc);
-        t.eq(cs.scrollbarWidth, 'thin', 'a page scroller has scrollbar-width: thin');
-        t.ok(cs.scrollbarColor !== 'auto', `a page scroller has a themed scrollbar-color (${cs.scrollbarColor})`);
+        const webkit = CSS.supports('selector(::-webkit-scrollbar)');
+        if (webkit) {
+            // Chromium keeps the arrow buttons with scrollbar-width: thin, so the buttons themselves must be hidden (this fails while arrows exist).
+            t.eq(getComputedStyle(sc, '::-webkit-scrollbar-button').display, 'none', 'a page scroller hides the scrollbar arrow buttons');
+            t.ok(getComputedStyle(sc, '::-webkit-scrollbar-thumb').borderRadius !== '0px', 'the thumb is rounded');
+        } else {
+            t.eq(cs.scrollbarWidth, 'thin', 'a page scroller has scrollbar-width: thin');
+            t.ok(cs.scrollbarColor !== 'auto', `a page scroller has a themed scrollbar-color (${cs.scrollbarColor})`);
+        }
         t.ok(sc.offsetWidth - sc.clientWidth < 12, `the bar takes under 12px (${sc.offsetWidth - sc.clientWidth}px), so no arrow buttons`);
         const lg = host.querySelector('#lg'); await t.load(host);
         const inner = lg.shadowRoot.querySelector('.scroller');
-        t.eq(getComputedStyle(inner).scrollbarWidth, 'thin', 'a scroller inside a shadow tree is thin too');
-        t.ok(getComputedStyle(inner).scrollbarColor !== 'auto', 'and inherits the themed scrollbar-color');
+        if (webkit) t.eq(getComputedStyle(inner, '::-webkit-scrollbar-button').display, 'none', 'a scroller inside a shadow tree hides the arrow buttons too');
+        else {
+            t.eq(getComputedStyle(inner).scrollbarWidth, 'thin', 'a scroller inside a shadow tree is thin too');
+            t.ok(getComputedStyle(inner).scrollbarColor !== 'auto', 'and inherits the themed scrollbar-color');
+        }
     }],
 );

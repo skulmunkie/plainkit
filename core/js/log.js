@@ -198,3 +198,7 @@ try {
     globalThis.PkLog ??= { createLogger, setLogLevel, getLogLevel, configureLogging, getLoggingConfig, resetLogging, getLogBuffer, clearLogBuffer, addLogSink, registerLogOutput, getLogOutputs };
 } catch (err) { early ??= err; }
 if (early) internal('debug', 'log setup failed', early);
+
+// Shadow-root RESET (js/element.js) with base.css's scrollbar rules (#2295); here as element.js is size-budgeted.
+const SB = '::-webkit-scrollbar';
+export const RESET = `:host{display:inline-block}:host([hidden]){display:none}*,*::before,*::after{box-sizing:border-box}@supports selector(${SB}){${SB}{width:var(--space-2);height:var(--space-2)}${SB}-button{display:none}${SB}-thumb{background:color-mix(in srgb,var(--color-muted) 55%,transparent);border-radius:var(--radius-lg)}}@supports not selector(${SB}){*{scrollbar-width:thin}}[hidden]{display:none!important}`;

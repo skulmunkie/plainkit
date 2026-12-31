@@ -4,11 +4,21 @@
     box-sizing: border-box;
 }
 
-/* Scrollbars (#2280): thin and arrowless everywhere (the arrow buttons of the Windows bar clip at rounded corners). scrollbar-width does not inherit, so the shadow trees get the
-   same line from RESET in js/element.js; the colour inherits from here. A rule that hides the bar (scrollbar-width: none) is more specific and still wins. */
-* {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-muted) 55%, transparent) transparent;
+/* Scrollbars (#2280, #2295): thin and arrowless everywhere (the arrow buttons of the Windows bar clip at rounded corners). Chromium keeps the arrow buttons with
+   scrollbar-width: thin and lets ::-webkit-scrollbar override the standard properties, so each engine gets one method: the ::-webkit-scrollbar family where it exists
+   (buttons hidden, rounded thumb), scrollbar-width and scrollbar-color elsewhere (Firefox). Custom properties inherit into the shadow trees; the same rules sit in RESET
+   in js/element.js. A rule that hides the bar (scrollbar-width: none) is more specific and still wins. */
+@supports selector(::-webkit-scrollbar) {
+    *::-webkit-scrollbar { width: var(--space-2); height: var(--space-2); }
+    *::-webkit-scrollbar-button { display: none; }
+    *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-muted) 55%, transparent); border-radius: var(--radius-lg); }
+}
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--color-muted) 55%, transparent) transparent;
+    }
 }
 
 html, body {
