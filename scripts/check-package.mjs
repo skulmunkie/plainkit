@@ -24,7 +24,7 @@ export const REQUIRED = [
     [/^staticwebassets\/plainkit\/plainkit\.css$/, 'staticwebassets/plainkit/plainkit.css'],
     // The dev tools (dock, theme editor, log viewer, layout builder) are the modules unit, dist/modules/ with its own manifest: the wrappers import them from here.
     [/^staticwebassets\/plainkit\/modules\/manifest\.json$/, 'the modules unit manifest (staticwebassets/plainkit/modules/manifest.json)'],
-    ...['devtools/devtools.js', 'theme-editor/theme-editor.js', 'logs/logs.js', 'layout-builder/layout-builder.js', 'scorecard/scorecard.js'].map(f => [new RegExp(`^staticwebassets/plainkit/modules/${f.replace(/[.]/g, '\\.')}$`), `the ${f.split('/')[0]} module (staticwebassets/plainkit/modules/${f})`]),
+    ...['devtools/devtools.js', 'theme-editor/theme-editor.js', 'logs/logs.js', 'layout-builder/layout-builder.js', 'scorecard/scorecard.js'].map(f => [new RegExp(`^staticwebassets/plainkit/modules/${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), `the ${f.split('/')[0]} module (staticwebassets/plainkit/modules/${f})`]),
     // #768: the tier namespaces and the old-name aliases as <Using> items (generated into Generated/PlainKit.Blazor.targets; see PlainKit.Blazor.csproj). buildTransitive only: both folders would import two copies.
     // #1656: the PKB001 analyzer, which reports a component whose extra the project did not declare
     [/^analyzers\/dotnet\/cs\/PlainKit\.Blazor\.Analyzers\.dll$/, 'the PKB001 analyzer (analyzers/dotnet/cs/PlainKit.Blazor.Analyzers.dll; see the ProjectReference and None Include in PlainKit.Blazor.csproj)'],
@@ -40,7 +40,7 @@ export const FORBIDDEN = [
     // separately as skills/dist release assets (#36), but nothing at runtime (no Blazor component, PkRuntime or dev tool) ever fetches them, so
     // scripts/publish-dist.mjs excludes them from the wwwroot/plainkit copy entirely; they must never come back as static web assets here.
     ...['custom-elements.json', 'web-types.json', 'vscode.html-custom-data.json', 'elements.d.ts', 'elements.vue.d.ts', 'AGENTS.md', 'llms.txt', 'llms-full.txt', 'descriptions.json', 'elements/api.full.json']
-        .map(f => [new RegExp(`^staticwebassets/plainkit/${f.replace(/[.]/g, '\\.')}$`), `staticwebassets/plainkit/${f} (design-time/editor file, must be excluded by scripts/publish-dist.mjs; see #186)`]),
+        .map(f => [new RegExp(`^staticwebassets/plainkit/${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), `staticwebassets/plainkit/${f} (design-time/editor file, must be excluded by scripts/publish-dist.mjs; see #186)`]),
     // The `plainkit audit` CLI is a Node program shipped through npm's `bin` entry (core/package.json); the design
     // (2026-09-28-conformance-audit-cli-design.md, "Blazor package") says the NuGet package does not ship it - the Blazor skill
     // documents `npx plainkit audit` instead. scripts/publish-dist.mjs excludes dist/tools/** from wwwroot/plainkit for this (#518 A-10a).
