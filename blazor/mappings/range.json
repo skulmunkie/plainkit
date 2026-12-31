@@ -37,6 +37,11 @@
       "type": "bool"
     },
     {
+      "name": "Orientation",
+      "prop": "orientation",
+      "type": "RangeOrientation"
+    },
+    {
       "name": "Label",
       "prop": "label",
       "type": "string"

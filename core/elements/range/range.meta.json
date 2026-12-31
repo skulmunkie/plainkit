@@ -66,6 +66,17 @@
       "description": "Two thumbs: a low and a high value; the low thumb never passes the high one."
     },
     {
+      "name": "orientation",
+      "type": "enum",
+      "default": "horizontal",
+      "values": [
+        "horizontal",
+        "vertical"
+      ],
+      "reflect": true,
+      "description": "Direction of the track. vertical runs bottom (min) to top (max), Up and Down change the value, and the host height is --pk-range-length (default 10rem); size it with block-size."
+    },
+    {
       "name": "label",
       "type": "string",
       "default": "",
@@ -141,6 +152,11 @@
   ],
   "cssProperties": [
     {
+      "name": "--pk-range-length",
+      "description": "Vertical orientation: the track length (host block size).",
+      "default": "10rem"
+    },
+    {
       "name": "--pk-range-thumb",
       "description": "Thumb size.",
       "default": "1.25rem"
@@ -166,7 +182,7 @@
   "examples": [
     {
       "title": "Single and dual",
-      "html": "<pk-range label=\"Volume\" value=\"40\" output></pk-range>\n<pk-range label=\"Price range\" dual value-low=\"20\" value-high=\"80\" output></pk-range>"
+      "html": "<pk-range label=\"Volume\" value=\"40\" output></pk-range>\n<pk-range label=\"Price range\" dual value-low=\"20\" value-high=\"80\" output></pk-range>\n<pk-range label=\"Brush size\" orientation=\"vertical\" value=\"40\"></pk-range>"
     }
   ]
 }
