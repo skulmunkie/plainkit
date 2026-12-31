@@ -1,5 +1,6 @@
 // pk-tray launcher-variant="peek" (#2253): a strip on the bottom edge (handle, title, main action) that expands over the page when the handle is tapped.
 const H = '#tray >>> [part=handle]';
+const HC = '#tray >>> [part=handle] >>> [part=control]';
 const P = '#tray >>> [part=panel]';
 
 export default {
@@ -23,6 +24,6 @@ export default {
         t.ok(Math.abs(v.height - (p.y + p.height)) <= 1 && Math.abs(p.width - v.width) <= 1, 'the sheet is pinned to the bottom edge across the viewport');
         if (t.shot === 'open') t.ok(p.height > 90, `open it is a sheet (${Math.round(p.height)}px)`);
         else t.ok(p.height < 90, `at rest it is only the strip (${Math.round(p.height)}px)`);
-        t.ok(t.attr(H, 'aria-expanded') === (t.shot === 'open' ? 'true' : 'false'), 'the handle reports the state');
+        t.ok(t.attr(HC, 'aria-expanded') === (t.shot === 'open' ? 'true' : 'false'), 'the handle reports the state');
     },
 };

@@ -216,11 +216,11 @@ export const trayCases = [
     ['tray launcher-variant="peek" (#2253): closed it is a strip on the bottom edge (handle, peek slot), the body is inert, no launcher', async t => {
         const { doc, win, tray, panel, launcher } = await frame(t, PAGE + PEEK(), 400, 700);
         const h = tray.part('handle'), p = rect(panel());
-        t.eq(h.tagName, 'BUTTON', 'the handle is a native button (Enter and Space activate it)');
+        const hc = h.shadowRoot.querySelector('[part=control]'); t.eq(hc.tagName, 'BUTTON', 'the handle control is a native button (Enter and Space activate it)');
         t.ok(getComputedStyle(panel()).display !== 'none' && near(p.bottom, win.innerHeight) && near(p.width, win.innerWidth), 'the strip is pinned to the bottom edge across the viewport');
         t.ok(p.height >= 44 && p.height < 90, `the strip is a touch target tall, not a sheet (${Math.round(p.height)}px)`);
         t.ok(getComputedStyle(launcher()).display === 'none', 'no floating launcher in peek mode');
-        t.eq(h.getAttribute('aria-expanded'), 'false'); t.eq(h.getAttribute('aria-label'), 'Open tools');
+        t.eq(hc.getAttribute('aria-expanded'), 'false'); t.eq(hc.getAttribute('aria-label'), 'Open tools');
         t.ok(tray.part('body').inert, 'the collapsed body is inert');
         t.ok(rect(doc.querySelector('#main-action')).width > 0, 'the peek slot is visible');
     }],
@@ -229,7 +229,7 @@ export const trayCases = [
         const h = tray.part('handle'), seen = [];
         tray.addEventListener('pk-open', e => seen.push('open:' + e.detail.reason)); tray.addEventListener('pk-close', e => seen.push('close:' + e.detail.reason));
         h.focus(); h.click(); await wait(300); await landed(doc);
-        t.eq(tray.open, true); t.eq(h.getAttribute('aria-expanded'), 'true'); t.ok(!tray.part('body').inert, 'the body is reachable once open');
+        t.eq(tray.open, true); t.eq(h.shadowRoot.querySelector('[part=control]').getAttribute('aria-expanded'), 'true'); t.ok(!tray.part('body').inert, 'the body is reachable once open');
         t.ok(near(rect(panel()).height, 0.25 * win.innerHeight, 3), `the panel is the small size (${Math.round(rect(panel()).height)}px of ${win.innerHeight})`);
         t.ok(near(rect(panel()).bottom, win.innerHeight), 'still on the bottom edge');
         t.eq(tray.shadowRoot.activeElement, h, 'focus stays on the handle');
