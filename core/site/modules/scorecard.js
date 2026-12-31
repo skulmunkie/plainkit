@@ -2,8 +2,7 @@
 // Address: #/scorecard (?concurrency=2 renders fewer frames at once on a slow machine; ?shard=2/4 runs the second of four disjoint parts of the elements, for CI). `mounted` is the running card ({ run, results, report, ready }) so a headless runner
 // (scripts/scorecard-sweep.mjs) can drive the same run the button does.
 import { defineModule } from '../../js/app.js';
-import { startScorecard } from '../scorecard/scorecard.js';
-import { parseShard } from '../scorecard/shard.js';
+import { startScorecard } from '../scorecard/scorecard.js'; import { parseShard } from '../scorecard/shard.js';
 
 export let mounted = null;
 

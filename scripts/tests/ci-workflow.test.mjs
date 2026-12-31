@@ -25,8 +25,10 @@ test('the job table of ci-report.mjs, the groups of verify.mjs and ci.yml agree'
     assert.deepEqual(Object.keys(JOBS).sort(), [...GROUPS].filter(g => g !== 'browser' && g !== 'blazor-browser').sort());
     for (const [id, meta] of Object.entries(JOBS)) {
         assert.ok(job(id).includes(`    name: ${meta.name}\n`), `job ${id} is named "${meta.name}"`);
-        assert.ok(job(id).includes(`node scripts/verify.mjs --only ${id}`), `job ${id} runs its verify group`);
-        assert.ok(job(id).includes(`node scripts/verify.mjs --budget ${id}`), `job ${id} reports its time budget`);
+        // the scorecard runs as six shard jobs (#2286); the job named after it only aggregates them
+        const runner = id === 'scorecard' ? job('scorecard-shard') : job(id);
+        assert.ok(runner.includes(`node scripts/verify.mjs --only ${id}`), `job ${id} runs its verify group`);
+        assert.ok(runner.includes(`node scripts/verify.mjs --budget ${id}`), `job ${id} reports its time budget`);
     }
     assert.ok(job('ci-summary').includes(`    name: ${SUMMARY_JOB}\n`));
 });
@@ -85,7 +87,9 @@ test('there is no browser CI job any more (issue #451)', () => {
 });
 
 test('the scorecard job gates on the same paths as the browser suite, uses Chrome, is not required', () => {
-    const s = job('scorecard');
+    const s = job('scorecard-shard');
+    assert.ok(job('scorecard').includes('needs: [scorecard-shard]'), 'the check named Scorecard (quality) aggregates the shards');
+    assert.ok(s.includes('PK_SCORECARD_SHARD: ${{ matrix.shard }}/6'), 'six shards');
     assert.ok(s.includes('node scripts/ci-changes.mjs browser'), 'gates on the browser area (same paths it measures)');
     assert.ok(s.indexOf('ci-changes.mjs') < s.indexOf('scripts/verify.mjs --only scorecard'), 'gate first');
     assert.ok(s.includes('steps.gate.outputs.run'));
@@ -153,7 +157,7 @@ test('ordinary pull requests and feature-branch pushes run the targeted plan; fu
 });
 
 test('the heavy jobs are gated by changed files (or the full-ci label) and still exist in every run, so required checks never hang', () => {
-    for (const id of ['node', 'dotnet', 'pack', 'scorecard']) {
+    for (const id of ['node', 'dotnet', 'pack', 'scorecard-shard']) {
         const j = job(id);
         assert.match(j, /ci-changes\.mjs (node|dotnet|pack|browser)/, `${id}: gate step`);
         assert.ok(j.includes('CI_FULL:') && j.includes("'full-ci'"), `${id}: the gate sees the full-ci label`);

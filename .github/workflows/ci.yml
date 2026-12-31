@@ -317,13 +317,20 @@ jobs:
   # The SDK Scorecard's own quality run (core/site/scorecard, core/js/quality.js): every gallery example through the accessibility, layout, spacing,
   # touch target, focus and contrast checks, headless. Not required yet (issues #404, #405, #406 track the findings already on main); promote it once
   # those are clear. Gated on the same paths as the browser suite (scripts/ci-changes.mjs browser): an element, module or js change is what it measures.
-  scorecard:
-    name: Scorecard (quality)
+  # The run is split into six disjoint shards of the elements (scripts/scorecard-sweep.mjs --shard k/n, core/site/scorecard/shard.js, #2286), one matrix job each,
+  # so every shard fits the 60 s budget; the job `scorecard` below is the one check named "Scorecard (quality)" and fails when any shard failed.
+  scorecard-shard:
+    name: Scorecard (quality shard ${{ matrix.shard }}/6)
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       PK_CHROME: /usr/bin/google-chrome
+      PK_SCORECARD_SHARD: ${{ matrix.shard }}/6
     outputs:
       failures: ${{ steps.verify.outputs.failures }}
     steps:
@@ -358,6 +365,23 @@ jobs:
       - name: Time budget
         if: always() && steps.gate.outputs.run == 'true'
         run: node scripts/verify.mjs --budget scorecard
+
+  # The one check named "Scorecard (quality)" (the name the release gate and the summary know): green only when every shard job was green or skipped.
+  scorecard:
+    name: Scorecard (quality)
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+    needs: [scorecard-shard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      failures: ${{ needs.scorecard-shard.outputs.failures }}
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.scorecard-shard.result }}
+        run: |
+          echo "scorecard shards: $RESULT"
+          [ "$RESULT" = success ] || [ "$RESULT" = skipped ]
 
   # The in-browser element suite (core/tests/browser/, about 3 minutes, node scripts/verify.mjs --only browser) on a RELEASE pull request only: head branch
   # release/X.Y.Z (CONTRIBUTING.md, "Versioning and releases"). On any other pull request this job is skipped, and a skipped required check counts as passed.
