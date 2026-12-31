@@ -13,7 +13,7 @@
 
 const sheets = new Map();
 export const sheetFor = css => sheets.get(css) ?? (s => (s.replaceSync(css), sheets.set(css, s), s))(new CSSStyleSheet());
-export const RESET = ':host{display:inline-block}:host([hidden]){display:none}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}';
+export const RESET = ':host{display:inline-block}:host([hidden]){display:none}*,*::before,*::after{box-sizing:border-box}*{scrollbar-width:thin}[hidden]{display:none!important}';
 
 import { kebab, camel, coerce, parseBindings, bindValue } from './element-core.js';
 import { createLogger, isLogEnabled } from './log.js';

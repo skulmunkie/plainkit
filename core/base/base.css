@@ -4,6 +4,13 @@
     box-sizing: border-box;
 }
 
+/* Scrollbars (#2280): thin and arrowless everywhere (the arrow buttons of the Windows bar clip at rounded corners). scrollbar-width does not inherit, so the shadow trees get the
+   same line from RESET in js/element.js; the colour inherits from here. A rule that hides the bar (scrollbar-width: none) is more specific and still wins. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-muted) 55%, transparent) transparent;
+}
+
 html, body {
     margin: 0;
     padding: 0;
