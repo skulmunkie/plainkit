@@ -9,8 +9,9 @@ import { renderElement } from './elements-view.js';
 import { FOUNDATIONS, blocks } from './gallery-views.js';
 
 // The page column: a pk-container (centred, capped), the views' content in a pk-stack inside it.
-const column = doc => {
-    const out = h(doc, 'pk-container', { size: 'lg', padding: 'none' }), stack = h(doc, 'pk-stack');
+const column = (doc, index = false) => {
+    // An index (cards in a grid) fills the view's width from its left edge, like the Display/Details strip above it (#2314); every other page keeps the centred, capped reading column.
+    const out = h(doc, 'pk-container', index ? { size: 'full', padding: 'none', align: 'start' } : { size: 'lg', padding: 'none' }), stack = h(doc, 'pk-stack');
     out.append(stack);
     return { out, stack };
 };
@@ -31,8 +32,8 @@ function elementSlot(ctx, tag, live, hold) {
 }
 
 // One page of the column: `fill({ out, stack, put, hold }, config, ctx)` draws it. put(node) fills the stack with the view's DOM; hold(fn) registers a cleanup.
-const inColumn = fill => (host, config, ctx) => {
-    const { out, stack } = column(ctx.doc), stops = [];
+const inColumn = (fill, index = false) => (host, config, ctx) => {
+    const { out, stack } = column(ctx.doc, index), stops = [];
     ctx.watchFrames();
     const put = node => { stack.replaceChildren(node); applyDynamic(out); return out; };
     fill({ out, stack, put, hold: fn => { stops.push(fn); } }, config, ctx);
@@ -68,12 +69,12 @@ export const PAGE_TYPES = {
     // A bare embed filtered to some elements lists them one after another.
     'gx-collection': inColumn(({ stack, hold }, ids, ctx) => { for (const id of ids) stack.append(elementSlot(ctx, id, false, hold)); }),
     'gx-nothing': inColumn(({ put }, _, ctx) => { put(blocks(ctx.doc).nothing()); }),
-    'gx-overview': inColumn(({ put }, _, ctx) => { put(ctx.views.overview()); }),
-    'gx-foundations': inColumn(({ put }, { id }, ctx) => { put(id ? ctx.views.viewFoundation(id) : foundationsIndex(ctx)); }),
-    'gx-elements': inColumn(({ put }, _, ctx) => { put(elementsIndex(ctx)); }),
+    'gx-overview': inColumn(({ put }, _, ctx) => { put(ctx.views.overview()); }, true),
+    'gx-foundations': inColumn(({ put }, { id }, ctx) => { put(id ? ctx.views.viewFoundation(id) : foundationsIndex(ctx)); }, true),
+    'gx-elements': inColumn(({ put }, _, ctx) => { put(elementsIndex(ctx)); }, true),
     // an address that names no element shows the index
     'gx-element': inColumn(({ stack, put, hold }, { tag }, ctx) => { if (ELEMENTS.some(e => e.tag === tag)) stack.append(elementSlot(ctx, tag, true, hold)); else put(elementsIndex(ctx)); }),
-    'gx-samples': inColumn(({ out, put }, { a, b }, ctx) => { ctx.views.samplesView(out, put, a, b); }),
+    'gx-samples': inColumn(({ out, put }, { a, b }, ctx) => { ctx.views.samplesView(out, put, a, b); }, true),
     'gx-not-found': inColumn(({ put }, _, ctx) => { put(blocks(ctx.doc).notFound('Not found')); }),
 };
 
