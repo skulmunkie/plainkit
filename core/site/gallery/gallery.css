@@ -168,3 +168,6 @@ pk-stack#gx-shell[data-full] { min-block-size: var(--_gx-sample-min-h); }
 
     #gx-resize { display: none; }
 }
+
+/* The Elements index and the other index pages (#2314): a tile's description is clamped to three lines (the full text is its title attribute). */
+[data-gx~="tile-text"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
