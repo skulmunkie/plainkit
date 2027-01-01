@@ -61,12 +61,6 @@ export default Base => class extends Base {
         const columns = this.list('columns'), rows = V.view(this), ids = rowIds(rows, this.rowKey), chosen = this.chosen(ids), box = boxState(ids.filter(i => chosen.has(i)), rows.length);
         if (this.expandable || this.clickable || this.rowHrefTemplate) this.lz('$m', () => import('../../js/table-expand.js'));
         if (this.total) this.lz('$s', () => import('../../js/table-scope.js'));
-        // Issue 2341: the cards rules are a lazy sheet; nothing is drawn until it is adopted, so no row paints unstyled (a failed load leaves the table plain, logged once).
-        if (this.cards) {
-            this.lz('$cd', () => import('../../js/table-cards.js').catch(e => { this.$cd = { cards() { } }; throw e; }));
-            if (!this.$cd) return;
-            this.$cd.cards(this);
-        }
         if (this.editable) this.lz('$e', () => import('../../js/table-edit.js'));
         if (this.resizable || this.reorderable) this.lz('$cx', () => import('../../js/table-cols.js'));
         if (columns.some(c => c.type === 'media' || c.shed && ![1, 2, 3].includes(+c.shed) || c.pin)) this.lz('$sd', () => import('../../js/table-shed.js'));

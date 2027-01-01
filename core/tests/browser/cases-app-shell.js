@@ -146,6 +146,9 @@ export const appShellCases = [
         const o = await demo(t, 1280, { hash: '#/orders' }); await wait(600);
         t.ok(!o.d.querySelector('pk-app-shell').hasAttribute('nav-hidden') && o.nav().getBoundingClientRect().width > 100, 'hint absent: the rail stays');
         const b = await cls(o.win); t.ok(b < 0.01, `cold #/orders shifted ${b.toFixed(4)} (expected < 0.01)`);
+        // Issue 2371: the orders list is a cards table, and on a phone its layout rules apply, so it must draw with them at once.
+        const p = await demo(t, 375, { hash: '#/orders' }); await wait(600);
+        const c = await cls(p.win); t.ok(c < 0.01, `cold #/orders on a phone shifted ${c.toFixed(4)} (expected < 0.01)`);
         const host = t.stage(''), f = document.createElement('iframe');
         f.style.cssText = 'width:1280px;height:600px;border:0;display:block';
         f.srcdoc = '<!doctype html><link rel="stylesheet" href="' + new URL('../../plainkit.css', import.meta.url).href + '"><div id="app"></div>';
