@@ -1,6 +1,7 @@
 // pk-markdown-editor behaviour: the value is Markdown text in a real textarea. Buttons and Ctrl/Cmd+B, I, K run the pure editing commands of js/markdown/commands.js
 // and write the result back through the browser's own editing path (one undo step). The parser and the preview renderer are imported on first use, never statically.
 import { loadElements } from '../../js/loader.js';
+import { stepIndex, navigable } from '../../js/roving.js';
 
 /** The commands the toolbar can offer: the label (the accessible name), what the button shows, and the Ctrl/Cmd key. */
 export const COMMANDS = {
@@ -112,15 +113,15 @@ export default Base => class extends Base {
         if (bs.some(b => typeof b.part !== 'function')) this.$bw ??= customElements.whenDefined('pk-button').then(() => this.syncRove());
     }
     rove(e) {
-        const bs = [...this.part('commands').children].filter(b => !b.disabled);
+        const bs = navigable([...this.part('commands').children]);
         if (e.key === 'Escape') { e.preventDefault(); this.focus(); return; }
         const i = bs.indexOf(e.target.closest?.('pk-button')), rtl = getComputedStyle(this).direction === 'rtl';
         if (i < 0) return;
-        const to = { ArrowRight: rtl ? i - 1 : i + 1, ArrowLeft: rtl ? i + 1 : i - 1, Home: 0, End: bs.length - 1 }[e.key];
+        const to = stepIndex(e.key, i, bs.length, { horizontal: true, rtl, wrap: true });
         if (to === undefined) return;
         e.preventDefault();
-        this.$ri = [...this.part('commands').children].indexOf(bs[(to + bs.length) % bs.length]);
-        this.syncRove(); bs[(to + bs.length) % bs.length].focus();
+        this.$ri = [...this.part('commands').children].indexOf(bs[to]);
+        this.syncRove(); bs[to].focus();
     }
     // Enter in a list and a pasted address over a selection run synchronously on the loaded commands module (the first focus starts the load); until it is there the browser's own behaviour stands.
     edit(e, pick, ...x) { const t = this.ta, r = this.$m && t && this.editable && !this.$comp && pick(this.$m)(t.value, t.selectionStart, t.selectionEnd, ...x); if (r) { e.preventDefault(); this.apply(r); } }
