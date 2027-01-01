@@ -321,6 +321,7 @@ export const galleryAppCases = [
     // #1297: the site's own modules contribute widgets to the Overview, the way the framework asks every app to.
     ['site Overview (#1297): the home route composes the cards the modules contribute, in order, shared rows on a wide screen and one column on a phone, each ready with a value', async t => {
         for (const width of [1280, 375]) {
+            window.scrollTo(0, 0); // cards start only near the viewport, and an earlier case may have left the page scrolled (#2362)
             const { d } = await openApp(t, '#/overview', width);
             const page = await until(() => d.querySelector('pk-dashboard-page'), 'the Overview dashboard');
             const cards = () => [...page.shadowRoot.querySelectorAll('pk-card')];

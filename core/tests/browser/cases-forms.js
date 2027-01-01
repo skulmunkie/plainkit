@@ -99,7 +99,8 @@ export const formCases = [
         const c = await t.mount('<pk-input clearable value="x"></pk-input>');
         t.ok(c.hasAttribute('has-value')); c.part('clear').click(); await t.settle(); t.eq(c.value, ''); t.ok(!c.hasAttribute('has-value'));
         const p = await t.mount('<pk-input type="password" reveal value="s3"></pk-input>');
-        t.eq(p.part('control').type, 'password'); p.part('reveal').click(); await t.settle(); t.eq(p.part('control').type, 'text'); t.eq(p.part('reveal').getAttribute('aria-pressed'), 'true');
+        t.eq(p.part('control').type, 'password'); p.part('reveal').click(); for (let i = 0; i < 100 && p.part('control').type !== 'text'; i++) await new Promise(r => setTimeout(r, 10)); await t.settle(); // the reveal code is a lazy part (#2362)
+        t.eq(p.part('control').type, 'text'); t.eq(p.part('reveal').getAttribute('aria-pressed'), 'true');
         p.part('reveal').click(); await t.settle(); t.eq(p.part('control').type, 'password');
         const n = await t.mount('<pk-input type="number" stepper min="0" max="2" value="1"></pk-input>');
         n.part('step-up').click(); await t.settle(); t.eq(n.value, '2'); t.ok(n.part('step-up').disabled, 'disabled at the maximum');
