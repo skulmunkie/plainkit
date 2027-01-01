@@ -35,6 +35,7 @@ export default Base => class extends Base {
         const has = this.slotted().length > 0;
         this.part('trigger').hidden = !has;
         drawIcon(this.part('trigger-icon').firstChild, 'filter', (k, m, d) => this.warnOnce(k, m, d));
+        this.part('trigger').title = this.iconOnly ? this.part('trigger-label').textContent : ''; // the tooltip of the icon-only trigger; the word stays the accessible name
         this.part('trigger').setAttribute('aria-expanded', String(!!this.open));
         this.part('count').hidden = !this.filterCount;
         this.part('count').textContent = String(this.filterCount ?? 0);

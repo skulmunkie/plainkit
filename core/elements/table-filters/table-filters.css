@@ -36,6 +36,10 @@
 [part="clear"]:hover { background: var(--color-surface-alt); }
 [part="clear"]:focus-visible { outline: var(--focus-ring); }
 [part="trigger-icon"] { inline-size: 1.25em; block-size: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* icon-only (any width): the same fold a phone gets, see the phone block. */
+:host([icon-only]) [part="trigger"] { min-inline-size: var(--touch-target); min-block-size: var(--touch-target); justify-content: center; padding-inline: 0; gap: 0; }
+:host([icon-only]) [part="trigger-label"] { font-size: 0; line-height: 0; }
+:host([icon-only]) [part="count"] { position: absolute; inset-block-start: 0; inset-inline-end: 0; transform: translateY(-35%); }
 @media (--phone) {
     /* the flyout is a sheet over the table area on a phone */
     :host(:is([placement="start"], [placement="end"])) [part="panel"] { inline-size: 100%; }
