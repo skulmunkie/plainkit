@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 - The icon sprite gains editor icons: `align-left`, `align-center`, `align-right`, `align-top`, `align-middle`, `align-bottom`, `distribute-horizontal`, `distribute-vertical`, `group`, `ungroup` and `perspective` (a corner-crop mark). (#2334)
 - `pk-table-filters` takes `icon-only` (Blazor `IconOnly`): the Filters trigger shows only its icon at every width, with the word kept as its accessible name and tooltip and the active-count badge still on the corner. (#2337)
 - The icon sprite gains image editor icons: `opacity`, `brightness`, `contrast`, `droplet` (colour and saturation), `hue`, `temperature`, `black-and-white`, `sepia`, `sharpen`, `blur`, `round-corners`, `tint`, `shadow-size`, `shadow-x`, `shadow-y`, `glow`, `outline`, `letter-spacing`, `line-spacing`, `effects` (#2349), `unite`, `subtract-front`, `intersect`, `exclude-overlap` (#2350), `center-in-frame`, `clip-to-below` and `adjustment-layer` (#2351). (#2342)
+- The Icon maker can download a merged `icons.svg` (built-in icons plus yours), edit search tags, and download a zip of SDK icon sources with their `tags.json` and `icons.json` entries (#2346, #2347). Resized icons keep a 2px line, and filled shapes are flagged (#2348). An icon cannot take a built-in name: exports stay off until it is renamed.
 
 ### Changed
 

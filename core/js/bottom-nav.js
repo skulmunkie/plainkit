@@ -3,6 +3,40 @@
 // fetches it. DOM APIs and textContent only; the rows are the app's data (hrefs were validated when the nav was painted, and are checked again here).
 import { loadElements } from './loader.js';
 import { safeHref } from './safe-url.js';
+import { adoptStyle } from './adopt-style.js';
+
+// The bar's rules (they were in app-shell.css, which every page loads though the bar defaults to off), adopted into the shell's shadow root when the bar is first drawn. Tokens only.
+const STYLE = `
+[part="bottom-nav"]:not([hidden]) {
+    --surface-tint: var(--_bn-tint); --surface-blur: var(--space-3); /* glass by default for this bar; the tokens keep their meaning for the fallbacks below */
+    display: flex; flex: none; align-items: stretch; gap: var(--space-1); box-sizing: border-box; position: sticky; z-index: 1; margin-block-start: auto; margin-inline: auto;
+    inset-block-end: 0; margin-block-end: env(safe-area-inset-bottom); inline-size: min(calc(100% - 2 * var(--space-3)), var(--_bn-max)); padding: var(--space-1);
+    border: 1px solid var(--color-border); border-radius: var(--radius-pill); box-shadow: inset 0 1px var(--surface-border-highlight), var(--shadow-pop); color: var(--color-text);
+}
+/* The glass is a layer behind the content, not a filter on the bar: a backdrop-filter on the bar would make it the containing block of the More menu's fixed position. */
+[part="bottom-nav"]:not([hidden])::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--surface-tint, var(--color-panel)); backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate)); }
+[part="body"][data-footer] > [part="bottom-nav"] { margin-block-end: 0; } /* the footer below already carries the bottom inset */
+[part="bottom-nav"] pk-dropdown { flex: 1 1 0; min-width: 0; display: flex; }
+[part="bottom-nav"] a, [part="bottom-nav"] button { flex: 1 1 0; min-width: var(--touch-target); min-height: var(--touch-target); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-muted); font: inherit; font-size: var(--text-meta); line-height: 1.2; text-decoration: none; cursor: pointer; }
+[part="bottom-nav"][data-typing] { visibility: hidden; } /* a field has focus and the keyboard is up: hidden in place, so nothing moves */
+[part="bottom-nav"] a, [part="bottom-nav"] button { position: relative; }
+[part="bottom-nav"] [data-badge] { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-2); min-inline-size: var(--space-4); padding: 0 var(--space-1); box-sizing: border-box; border-radius: var(--radius-pill); background: var(--chip-bg); color: var(--chip-fg); font-size: var(--text-meta); line-height: 1.2; text-align: center; }
+[part="bottom-nav"][data-overflow]:not([hidden]) { padding: 0; }
+[part="bottom-nav"] [data-track] { flex: 1; min-inline-size: 0; display: flex; gap: var(--space-1); padding: var(--space-1); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--space-1); scrollbar-width: none; border-radius: inherit; } /* one pill, the strip scrolls inside it: the glass layer stays still. Padding keeps the focus rings inside the clip. */
+[part="bottom-nav"] [data-track]::-webkit-scrollbar { display: none; }
+[part="bottom-nav"] [data-track] > :is(a, pk-dropdown) { flex: 0 0 calc((100% - 3.5 * var(--space-1)) / 4.5); scroll-snap-align: start; } /* 4.5 across, so the fifth is cut in half and reads as more */
+[part="bottom-nav"][data-mode="labels"] :is(a, button) { justify-content: flex-start; padding-block-start: var(--space-2); } /* the icon on one line and the label directly under it on one line, whatever the item holds */
+[part="bottom-nav"] [data-initial] { inline-size: 1.25em; block-size: 1.25em; line-height: 1.25em; text-align: center; font-weight: 600; }
+[part="bottom-nav"] span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[part="bottom-nav"] a:hover, [part="bottom-nav"] button:hover { background: var(--color-surface-alt); color: var(--color-text); }
+[part="bottom-nav"] a[aria-current], [part="bottom-nav"] button[aria-current] { color: var(--color-text); font-weight: 600; background: var(--color-surface-alt); }
+[part="bottom-nav"] :is(a, button):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+/* A solid surface where glass cannot be trusted (forced colors already replaces the colours): no backdrop-filter, more contrast, reduced transparency. */
+@supports not (backdrop-filter: blur(1px)) { [part="bottom-nav"]::before { background: var(--color-panel); } }
+@media (prefers-reduced-transparency: reduce) { [part="bottom-nav"]::before { background: var(--color-panel); backdrop-filter: none; } }
+@media (prefers-contrast: more) { [part="bottom-nav"]::before { background: var(--color-panel); backdrop-filter: none; } }
+/* a phone held sideways has too little height for a bar: the drawer serves it (the same condition as --touch-short) */
+@media (pointer: coarse) and (max-height: 500px) { [part="bottom-nav"]:not([hidden]) { display: none; } }`;
 
 export const MAX_BAR = 5, MAX_WITH_MORE = 4;
 
@@ -54,6 +88,7 @@ const wire = bar => {
 export function drawBar(bar, rows, mode, name, warn, overflow) {
     const doc = bar.ownerDocument;
     if (mode === 'off' || rows.length < 2) { bar.hidden = true; bar.replaceChildren(); return; }
+    adoptStyle(bar.getRootNode().host, 'bottom-nav', STYLE); // before the bar is shown, so it never paints unstyled
     const scroll = overflow === 'scroll' && rows.length > MAX_BAR, { bar: shown, more } = scroll ? { bar: rows, more: [] } : plan(rows), icons = mode === 'icons', current = more.some(r => r.current);
     bar.setAttribute('aria-label', name); bar.dataset.mode = mode;
     const kids = shown.map(r => r.kids.length && !r.href ? menu(doc, r, icons, r.kids, r.current) : item(doc, r, icons));
