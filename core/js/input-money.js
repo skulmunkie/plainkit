@@ -16,6 +16,11 @@ export function moneyProblem(n, text, min, max) {
     if (max !== null && n > max) return `At most ${formatMoney(max)}.`;
     return '';
 }
+import { adoptStyle } from './adopt-style.js';
+
+/** The rules of the money format: the currency sign shows and the digits are right-aligned. */
+export const adopt = host => adoptStyle(host, 'input-money', ':host([format="money"]) .cur { display: block; }\n:host([format="money"]) input { text-align: end; font-variant-numeric: tabular-nums; }');
+
 // The currency symbol in front of the field.
 export function symbol(el) {
     if (!el.money()) return;
