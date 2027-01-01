@@ -101,7 +101,7 @@ const minifyCssReal = code => transformSync(code, { loader: 'css', minify: true 
 export function elementModule(el, { coreImport, minifyCss = false }) {
     // A behaviour file imports shared modules as '../../js/x.js' (its source location; a static import or a lazy import('../../js/x.js')); the generated module lives elsewhere in dist.
     const jsBase = coreImport.replace(/element\.js$/, '');
-    const prep = (src, name) => src.replace(/^[ \t]*\/\/.*\r?\n/gm, '').replace(/(from '|import\(')\.\.\/\.\.\/js\//g, `$1${jsBase}`).replace(/^export default /m, `const ${name} = `).trimEnd().replace(/;?$/, ';');
+    const prep = (src, name) => src.replace(/^[ \t]*\/\/.*\r?\n/gm, '').replace(/^export .*; \/\/ source-only.*\r?\n/gm, '').replace(/(from '|import\(')\.\.\/\.\.\/js\//g, `$1${jsBase}`).replace(/^export default /m, `const ${name} = `).trimEnd().replace(/;?$/, ';');
     // An element that extends another (meta.extends, #1929) inlines the parent's behaviour first, as behaviour0; an import both files make is written once.
     const parentBeh = el.parentBehaviour ? prep(el.parentBehaviour, 'behaviour0') : '';
     const seen = new Set(parentBeh.match(/^import .*;$/gm));

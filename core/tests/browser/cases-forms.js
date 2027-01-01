@@ -106,6 +106,14 @@ export const formCases = [
         n.part('step-down').click(); n.part('step-down').click(); await t.settle(); t.eq(n.value, '0'); t.ok(n.part('step-down').disabled);
     }],
 
+    ['input: the money and reveal parts load on demand without showing a raw amount or losing a first click (#2340)', async t => {
+        const el = await t.mount('<pk-input label="Cost" format="money" value="1234.5"></pk-input>'), seen = new Set();
+        for (let i = 0; i < 20 && el.part('control').value !== '1,234.50'; i++) { seen.add(el.part('control').value); await new Promise(r => setTimeout(r, 10)); }
+        t.eq(el.part('control').value, '1,234.50'); t.ok(!seen.has('1234.5'), 'the plain number never shows while loading');
+        const p = await t.mount('<pk-input type="password" reveal value="s3"></pk-input>'); p.part('reveal').click(); await new Promise(r => setTimeout(r, 200)); await t.settle();
+        t.eq(p.part('control').type, 'text', 'the first click reveals');
+    }],
+
     ['input: select-on-focus selects the value on focus and keeps it through the mouse-up', async t => {
         const el = await t.mount('<pk-input label="Qty" type="number" select-on-focus value="12345"></pk-input>'); const i = el.part('control');
         i.focus(); await t.settle();
