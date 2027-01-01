@@ -70,6 +70,10 @@
   "(prefers-contrast: more)",
   "(max-width: 640px)"
  ],
+ "curve": [
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
+  "(prefers-reduced-motion: reduce)"
+ ],
  "data-table": [
   "(min-width: 641px)",
   "(max-width: 640px)"
