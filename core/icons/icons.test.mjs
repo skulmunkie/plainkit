@@ -121,3 +121,12 @@ test('checkCatalogue fails a duplicate name, a duplicate geometry and an over-li
     assert.match(checkCatalogue([a, { name: 'c', text: svg('M1  1L2 2').replace('<svg', '<svg') }]).join(), /same geometry as a/);
     assert.match(checkCatalogue([a, { name: 'big', text: svg('M' + '1 '.repeat(MAX_ICON_BYTES)) }]).join(), /over the per-icon limit/);
 });
+
+// The image-editor batch: adjustment settings, effects, boolean shape operations and layer actions (#2342, #2349, #2350, #2351).
+test('the sprite has the image-editor icons', () => {
+    const have = new Set(build().names);
+    const want = ['opacity', 'brightness', 'contrast', 'droplet', 'hue', 'temperature', 'black-and-white', 'sepia', 'sharpen', 'blur',
+        'round-corners', 'tint', 'shadow-size', 'shadow-x', 'shadow-y', 'glow', 'outline', 'letter-spacing', 'line-spacing',
+        'effects', 'unite', 'subtract-front', 'intersect', 'exclude-overlap', 'center-in-frame', 'clip-to-below', 'adjustment-layer'];
+    assert.deepEqual(want.filter(n => !have.has(n)), []);
+});
