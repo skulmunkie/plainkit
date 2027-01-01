@@ -390,6 +390,7 @@ import { heatMapCases } from './cases-heat-map.js'; cases.push(...heatMapCases);
 import { curveCases } from './cases-curve.js'; cases.push(...curveCases);
 import { extrasCases } from './cases-extras.js'; cases.push(...extrasCases);
 import { guidesAppCases } from './cases-guides.js'; cases.push(...guidesAppCases);
+import { iconMakerCases } from './cases-icon-maker.js'; cases.push(...iconMakerCases);
 import { landingCases } from './cases-landing.js'; cases.push(...landingCases);
 import { appCases } from './cases-app.js'; cases.push(...appCases);
 import { navbarCases } from './cases-navbar.js'; cases.push(...navbarCases);
