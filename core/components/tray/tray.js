@@ -1,6 +1,7 @@
 import { loadElements } from '../../js/loader.js';
 import { matchesHotkey } from '../../js/hotkey.js';
 import { initInvokers } from '../../js/invokers.js';
+let swipePart = null; // js/tray-swipe.js (the strip's swipe and its rules) once the first peek tray has loaded it
 
 // Tray logic. Pure, so it can be tested without a DOM.
 export const SIZES = ['small', 'medium', 'large'];
@@ -93,7 +94,7 @@ export default Base => class extends Base {
         this.part('body').inert = peek && !this.open; // a collapsed sheet keeps its controls out of the tab order and the reading order
         this.part('handle').pressed = this.open;
         this.syncViewport();
-        if (peek) this.$sw ??= import('../../js/tray-swipe.js').then(m => m.swipe(this, this.part('peek')), error => this.log.error('the swipe part did not load', { error })); // lazy: only a peek tray pays for it
+        if (peek) { if (swipePart) swipePart.swipe(this, this.part('peek')); else this.$sw ??= import('../../js/tray-swipe.js').then(m => { swipePart = m; m.swipe(this, this.part('peek')); }, error => this.log.error('the swipe part did not load', { error })); } // lazy: only a peek tray pays for it; once loaded, the next tray adopts its strip rules in the same update
         if (this.launcherVariant === 'peek' && !peek) this.warnOnce('peekEdge', 'launcher-variant="peek" needs edge="bottom": it is ignored on another edge', { edge: this.edge });
         this.syncControls();
         if (!this.label) this.warnOnce('label', 'has no label: the panel has no accessible name');
