@@ -1,11 +1,14 @@
 // pk-tray swipe: the peek strip answers a vertical swipe (up expands, down collapses). Lazy part, loaded only by a tray with launcher-variant="peek".
 // Pure: the call is by the tray. Tap and keyboard stay on the handle button; a swipe cancels the click it would otherwise end with.
+import { adoptStyle } from './adopt-style.js';
+import { PEEK_STYLE } from './tray-peek-style.js';
 const LOCK = 8, DIST = 40, FLICK = 0.5, MIN = 10; // px before the axis locks, px that commit, px per ms that commits, px a flick needs at least
 
 // The direction a finished drag asks for: 1 expand (up), -1 collapse (down), 0 none. Distance or speed commits.
 export const swipeDirection = (dy, ms) => (Math.abs(dy) >= DIST || (Math.abs(dy) >= MIN && Math.abs(dy) / Math.max(ms, 1) >= FLICK) ? (dy < 0 ? 1 : -1) : 0);
 
 export function swipe(tray, strip) {
+    adoptStyle(tray, 'tray-peek', PEEK_STYLE); // the strip's rules (issue 2339), adopted the first time a tray peeks
     if (strip.$swipe) return;
     strip.$swipe = true;
     let g = null, swallow = -1e3;
