@@ -1,0 +1,15 @@
+{
+  "component": "PkCurve",
+  "params": [
+    { "name": "Value", "prop": "value", "type": "string" },
+    { "name": "Label", "prop": "label", "type": "string" },
+    { "name": "Disabled", "prop": "disabled", "type": "bool" },
+    { "name": "Name", "prop": "name", "type": "string" },
+    { "name": "OnInput", "event": "input", "type": "EventCallback<ChangeEventArgs>" },
+    { "name": "OnChange", "event": "change", "type": "EventCallback<ChangeEventArgs>" }
+  ],
+  "model": { "prop": "value", "event": "pk-curve", "key": "value", "type": "string", "field": true },
+  "methods": [
+    { "name": "FocusAsync", "method": "focus" }
+  ]
+}

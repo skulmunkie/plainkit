@@ -1,0 +1,116 @@
+{
+  "tag": "pk-curve",
+  "a11yRequires": ["label"],
+  "title": "Curve",
+  "group": "Form controls",
+  "tier": "element",
+  "summary": "A tone curve editor: draggable points on a square graph joined by a smooth monotone line that never leaves the 0 to 1 range. Press the graph to add a point, double-click or press Delete to remove one, arrow keys move the focused point.",
+  "formAssociated": true,
+  "props": [
+    {
+      "name": "name",
+      "type": "string",
+      "default": "",
+      "reflect": true,
+      "description": "The form field name."
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "default": "[[0,0],[1,1]]",
+      "reflect": false,
+      "commit": "pk-curve",
+      "description": "The points as a JSON list of [x, y] pairs, both 0 to 1 with y up: [[0,0],[0.4,0.55],[1,1]]. The first point is always at x=0 and the last at x=1 (only their y moves, they cannot be removed); points are kept sorted by x and at least 0.02 apart. An invalid value shows the straight line. A form reset sets it back to its initial value silently."
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "default": "",
+      "reflect": true,
+      "description": "The accessible name of the graph (aria-label). pk-field fills it from its own label when this is empty."
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Blocks interaction; also set by a disabled fieldset."
+    }
+  ],
+  "slots": [],
+  "events": [
+    {
+      "name": "input",
+      "detail": "native Event",
+      "description": "The points changed while the user drags, adds or removes one (native, composed). Read event.target.value."
+    },
+    {
+      "name": "change",
+      "detail": "native Event",
+      "description": "The user finished a change: pointer released, key pressed or point removed (composed)."
+    },
+    {
+      "name": "pk-curve",
+      "detail": "{ points: number[][], value: string }",
+      "detailProps": {
+        "points": "number[][]",
+        "value": "string"
+      },
+      "description": "The user finished a change, with the points and the JSON value."
+    }
+  ],
+  "parts": [
+    {
+      "name": "plot",
+      "description": "The square graph area (the points are its children)."
+    },
+    {
+      "name": "grid",
+      "description": "The quarter grid lines."
+    },
+    {
+      "name": "line",
+      "description": "The curve."
+    }
+  ],
+  "cssProperties": [
+    {
+      "name": "--pk-curve-size",
+      "description": "Width of the square graph (the host is never wider than its container).",
+      "default": "16rem"
+    },
+    {
+      "name": "--pk-curve-line",
+      "description": "Colour of the curve.",
+      "default": "var(--color-accent)"
+    },
+    {
+      "name": "--pk-curve-point",
+      "description": "Colour of the points.",
+      "default": "var(--color-accent)"
+    },
+    {
+      "name": "--pk-curve-grid",
+      "description": "Colour of the grid lines.",
+      "default": "var(--color-border)"
+    },
+    {
+      "name": "--pk-curve-background",
+      "description": "Background of the graph.",
+      "default": "var(--color-input)"
+    }
+  ],
+  "methods": [
+    {
+      "name": "focus()",
+      "description": "Focuses the first point."
+    }
+  ],
+  "a11y": "The graph is a group named by the label; each point is a slider (output as its value, input and output as its text, named \"Point 2 of 3\"). Arrow keys move the focused point by 1 percent (Shift: 5 percent; the end points ignore Left and Right, they stay at x=0 and x=1), Delete or Backspace removes an inner point. Pointer events with touch-action none; the points have a 44px hit area on a phone. Motion respects reduced motion.",
+  "examples": [
+    {
+      "title": "Tone curve",
+      "html": "<pk-curve label=\"Tone curve\" name=\"tone\" value=\"[[0,0],[0.3,0.2],[0.7,0.85],[1,1]]\"></pk-curve>"
+    }
+  ]
+}
