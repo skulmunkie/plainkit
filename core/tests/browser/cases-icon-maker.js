@@ -30,5 +30,24 @@ export const iconMakerCases = [
         t.ok(/document\.body\.prepend\(document\.importNode/.test(text), 'the script adds the sprite to the page');
         t.ok(!d.querySelector('[data-im=download-sprite]').hasAttribute('disabled'), 'the sprite download is enabled');
         await until(() => !d.querySelector('[data-im=previews]').hidden, 'the previews');
+
+        const button = id => d.querySelector(`[data-im=${id}]`), off = id => button(id).hasAttribute('disabled');
+        // the SDK zip needs tags on every icon
+        t.ok(off('download-sdk'), 'the SDK download waits for tags');
+        const edit = (id, key, value) => table.dispatchEvent(new win.CustomEvent('pk-cell-edit', { detail: { id, key, value }, cancelable: true }));
+        for (const row of table.rows) edit(row.id, 'tags', 'shape, test');
+        await until(() => !off('download-sdk'), 'the SDK download after tagging');
+        // a built-in name cannot be typed in
+        t.eq(edit(table.rows[0].id, 'name', 'search'), false, 'renaming to a built-in name is refused');
+        // and an uploaded one blocks every export until it is renamed
+        const more = new win.DataTransfer();
+        more.items.add(new win.File(['<svg viewBox="0 0 24 24"><path d="M2 2L9 9"/></svg>'], 'search.svg', { type: 'image/svg+xml' }));
+        input.files = more.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
+        await until(() => table.rows?.length === 3, 'the third icon');
+        t.ok(/Built-in name/.test(table.rows[2].notes), 'the clash is named on its row');
+        for (const id of ['download-sprite', 'download-merged', 'download-sdk', 'copy']) t.ok(off(id), `${id} is off while a name clashes`);
+        t.eq(d.querySelector('[data-im=snippet]').value, '', 'no script is offered either');
+        edit(table.rows[2].id, 'name', 'my-search');
+        await until(() => !off('download-merged'), 'exports after the rename');
     }],
 ];
