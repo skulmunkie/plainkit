@@ -24,10 +24,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 ### Changed
 
 - The generated per-element gallery data chunks are written as compact JSON, so the optional packages (plainkit.markdown, plainkit.dock, plainkit.canvas) are several KB smaller unpacked; the gallery reads them the same. (#2332)
+- `pk-app-shell` loads the bottom navigation bar styles only when the bar is first shown, so apps without a bottom bar download about 700 bytes less. (#2338)
+- pk-tray loads the launcher-variant="peek" strip styles with its lazy swipe part, so a tray that does not peek no longer carries them (about 430 bytes gzip less in the tray stylesheet). (#2339)
+- pk-input loads the rules of the money format and the floating label as lazy sheets, only when that attribute is on; the field looks and behaves the same, and the base element is smaller. (#2340)
 
 ### Fixed
 
 - `pk-page-header` with `actions-overflow` keeps a menu item's warning, danger and disabled states in the overflow menu when the header loads before `pk-menu-item`. (#2354)
+- On touch screens a tapped button or row no longer keeps its hover style: every hover style in the elements and the page layer applies only where the pointer can hover (`@media (hover: hover)`). (#2358)
 
 ### Notes
 
