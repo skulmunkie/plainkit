@@ -387,6 +387,7 @@ import { menuBarCases } from './cases-menu-bar.js'; cases.push(...menuBarCases);
 import { designSurfaceCases } from './cases-design-surface.js'; cases.push(...designSurfaceCases);
 import { canvasCases } from './cases-canvas.js'; cases.push(...canvasCases);
 import { heatMapCases } from './cases-heat-map.js'; cases.push(...heatMapCases);
+import { curveCases } from './cases-curve.js'; cases.push(...curveCases);
 import { extrasCases } from './cases-extras.js'; cases.push(...extrasCases);
 import { guidesAppCases } from './cases-guides.js'; cases.push(...guidesAppCases);
 import { landingCases } from './cases-landing.js'; cases.push(...landingCases);

@@ -1,0 +1,15 @@
+:host { display: block; box-sizing: border-box; padding: calc(var(--_dot) / 2); inline-size: var(--pk-curve-size, 16rem); max-inline-size: 100%; --_pt: 1.5rem; --_dot: 0.75rem; }
+.plot { position: relative; inline-size: 100%; aspect-ratio: 1; box-sizing: border-box; direction: ltr; touch-action: none; user-select: none; cursor: crosshair; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--pk-curve-background, var(--color-input)); }
+.svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
+.svg path { fill: none; vector-effect: non-scaling-stroke; }
+.grid { stroke: var(--pk-curve-grid, var(--color-border)); stroke-width: 1; opacity: 0.6; }
+.ref { stroke: var(--color-muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; }
+.line { stroke: var(--pk-curve-line, var(--color-accent)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pt { position: absolute; left: calc(var(--x) * 100%); bottom: calc(var(--y) * 100%); inline-size: var(--_pt); block-size: var(--_pt); translate: -50% 50%; display: grid; place-items: center; cursor: grab; outline: none; }
+.pt::before { content: ""; inline-size: var(--_dot); block-size: var(--_dot); box-sizing: border-box; border: 2px solid var(--color-panel); border-radius: var(--radius-round); background: var(--pk-curve-point, var(--color-accent)); box-shadow: var(--shadow-card); transition: scale var(--duration-fast); }
+.pt:hover::before { scale: 1.25; }
+.pt:focus-visible::before { outline: var(--focus-ring); outline-offset: 2px; }
+.plot[aria-disabled] { opacity: 0.5; cursor: not-allowed; }
+.plot[aria-disabled] .pt { cursor: not-allowed; }
+@media (--phone), (--touch-short) { :host { --_pt: var(--touch-target); } }
+@media (prefers-reduced-motion: reduce) { .pt::before { transition: none; } }
