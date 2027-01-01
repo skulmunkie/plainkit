@@ -349,6 +349,16 @@ export const headerCases = [
         const item = document.createElement('pk-menu-item'); item.textContent = 'Archive'; o.querySelector('pk-dropdown').append(item); await t.settle(); await t.settle();
         t.ok(ow() > 0, 'an item that appears later draws the overflow button');
     }],
+    ['page-header (#2354): the overflow menu keeps warning and disabled when the header upgrades before pk-menu-item does', async t => {
+        const host = t.stage(''), f = document.createElement('iframe');
+        f.title = 'late menu items'; f.src = new URL('./page-header-frame.html?late-items', import.meta.url).href;
+        await new Promise(resolve => { f.addEventListener('load', resolve, { once: true }); host.append(f); });
+        const win = f.contentWindow;
+        await win.customElements.whenDefined('pk-menu-item'); await new Promise(r => setTimeout(r, 100));
+        const item = win.document.querySelector('#ph').shadowRoot.querySelector('[part="overflow"] pk-menu-item');
+        t.ok(item?.hasAttribute('warning'), 'the overflow item keeps the warning state'); t.ok(item.hasAttribute('disabled'), 'and the disabled state');
+    }],
+
     ['menu-item warning: coloured with --field-warn, danger wins over it, and the header overflow keeps it when it flattens a menu (#1773)', async t => {
         const h = await t.mount('<pk-page-header heading="Record" actions-overflow="always"><pk-dropdown slot="actions"><pk-button slot="trigger" label="More actions"></pk-button><pk-menu-item value="close" warning>Close period</pk-menu-item><pk-menu-item value="both" warning danger>Both</pk-menu-item></pk-dropdown></pk-page-header>'); await t.settle(); await t.settle();
         const [w, d] = h.querySelectorAll('pk-menu-item'), probe = document.createElement('span'); probe.style.color = 'var(--field-warn)'; document.body.append(probe);
