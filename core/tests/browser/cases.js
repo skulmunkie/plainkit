@@ -370,7 +370,7 @@ import { pageActionsCases, pageActionsPhase2Cases } from './cases-page-actions.j
 import { pageStaleCases } from "./cases-page-stale.js"; cases.push(...pageStaleCases);
 import { fieldGroupCases } from './cases-field-group.js'; cases.push(...fieldGroupCases);
 import { recordFormCases } from './cases-record-form.js'; cases.push(...recordFormCases);
-import { moduleMountCases, zeroGapCases, markdownInBuilderCases } from './cases-modules-mount.js'; cases.push(...moduleMountCases, ...zeroGapCases, ...markdownInBuilderCases);
+import { moduleMountCases, zeroGapCases, markdownInBuilderCases, examplesInBuilderCases } from './cases-modules-mount.js'; cases.push(...moduleMountCases, ...zeroGapCases, ...markdownInBuilderCases, ...examplesInBuilderCases);
 import { auditDashboardCases } from './cases-audit-dashboard.js'; cases.push(...auditDashboardCases);
 import { auditScreensCases } from './cases-audit-screens.js'; cases.push(...auditScreensCases);
 import { tabsVerticalCases } from "./cases-tabs-vertical.js"; cases.push(...tabsVerticalCases);

@@ -7,7 +7,7 @@
 //
 // Options: registry (the element API: an array, or a URL of api.json; default ../elements/api.json next to the module), model (a starting document, or its JSON text;
 // default an empty page), html (a starting page as markup instead: sanitised, what is refused is logged; setHtml(markup) loads one later), onchange({ model, reason }) (every edit, undo, redo and load; reason: insert, move, remove, duplicate, wrap, prop, text, slot, undo, redo, load),
-// onsave({ model, html }) (adds a File menu with Save; a returned promise is awaited, a failure is logged and shown), exporters ({ name: (model, helpers) => text }: extra export
+// onsave({ model, html }) (adds a File menu with Save; the Examples menu always holds Load example (#2328: a picker of the SDK's own element, component, page type, template and layout examples, loaded lazily from examples.js); a returned promise is awaited, a failure is logged and shown), exporters ({ name: (model, helpers) => text }: extra export
 // formats a host contributes, for example Razor from the Blazor side; used by exportAs(name)), height (any CSS length; default 40rem), theme ('dark' | 'light').
 // Returns { element, getModel(), setModel(model) -> { ok, problems }, setHtml(markup) -> { ok, problems }, toHtml(options), exportAs(name), select(id), selection(), preview(on?) -> boolean, insert(tag), undo(), redo(), on(event, fn) -> off, destroy() };
 // events: change ({ model, reason }), select ({ id }), problem ({ message }).
@@ -98,7 +98,7 @@ export async function mountLayoutBuilder(container, options = {}) {
     const nodeItems = () => [item('duplicate', 'Duplicate'), item('wrap', 'Wrap in a stack'), item('remove', 'Delete', { danger: true }), divider(),
         item('up', 'Move up'), item('down', 'Move down'), item('out', 'Move out'), item('in', 'Move in')];
     const menu = (name, ...items) => h(doc, 'pk-dropdown', { slot: 'toolbar-start', 'data-menu': name.toLowerCase() }, h(doc, 'pk-button', { slot: 'trigger', variant: 'ghost', size: 'mini' }, name), ...items);
-    const menus = [...(options.onsave ? [menu('File', item('save', 'Save'))] : []), menu('Edit', item('undo', 'Undo'), item('redo', 'Redo'), divider(), ...nodeItems()), menu('View', item('bottom', 'Hide bottom panel'))];
+    const menus = [...(options.onsave ? [menu('File', item('save', 'Save'))] : []), menu('Edit', item('undo', 'Undo'), item('redo', 'Redo'), divider(), ...nodeItems()), menu('View', item('bottom', 'Hide bottom panel')), menu('Examples', item('examples', 'Load example...'))];
     const status = h(doc, 'p', { class: 'lb-status', role: 'status' });
     const hint = h(doc, 'p', { class: 'lb-hint muted' }, 'Arrows select. Alt+arrows move. Delete removes. Ctrl+Z undoes. Right-click an element for its menu.');
 
@@ -323,7 +323,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         const sel = state.selected;
         const can = { undo: history.canUndo, redo: history.canRedo, duplicate: Boolean(sel), remove: Boolean(sel), wrap: Boolean(sel) };
         for (const dir of ['up', 'down', 'out', 'in']) can[dir] = Boolean(sel && L.moveTarget(d, sel, dir));
-        for (const i of actionItems()) i.toggleAttribute('disabled', !['save', 'bottom'].includes(i.dataset.action) && !can[i.dataset.action]);
+        for (const i of actionItems()) i.toggleAttribute('disabled', !['save', 'examples', 'bottom'].includes(i.dataset.action) && !can[i.dataset.action]);
     }
 
     // The properties form is rebuilt when the selection or the page changed from outside it; an edit made in the form leaves it alone (so typing keeps its focus).
@@ -600,6 +600,9 @@ export async function mountLayoutBuilder(container, options = {}) {
         else if (action === 'trash') { selectNode(id); remove(); }
     });
     // A menu choice runs the same function as its keyboard shortcut (the keydown handler below).
+    // Examples > Load example (#2328): the picker and its catalog are imported on first use.
+    const registryUrl = typeof options.registry === 'string' ? options.registry : runtimeUrl(DEFAULT_API, import.meta.url);
+    const openExamples = () => import('./examples.js').then(m => m.openExamples({ doc, root, registryUrl, check: markup => M.fromHtml(markup, { registry }).doc?.nodes.length ?? 0, load: markup => loadHtml(markup, true), say })).catch(error => { log.error('the examples picker could not be opened', error); say('The examples could not be opened (see the Console tab).', 'warn'); });
     // Hide or show the bottom panel: its three tabs are closed or reopened together (the dock's own Panels menu still reopens them one by one).
     let bottomHidden = false, arranged = null;   // arranged: the layout before hiding, so the tabs return to the bottom group (a reopened panel alone has no memory of its group)
     function toggleBottom() {
@@ -610,7 +613,7 @@ export async function mountLayoutBuilder(container, options = {}) {
         root.querySelector('pk-menu-item[data-action=bottom]').textContent = bottomHidden ? 'Show bottom panel' : 'Hide bottom panel';
         say(bottomHidden ? 'Bottom panel hidden' : 'Bottom panel shown');
     }
-    const run = action => ({ undo, redo, duplicate, wrap, remove, save, bottom: toggleBottom, up: () => move('up'), down: () => move('down'), out: () => move('out'), in: () => move('in') })[action]?.();
+    const run = action => ({ undo, redo, duplicate, wrap, remove, save, examples: openExamples, bottom: toggleBottom, up: () => move('up'), down: () => move('down'), out: () => move('out'), in: () => move('in') })[action]?.();
     for (const m of [...menus, canvasMenu]) on(m, 'pk-select', e => { if (e.target.localName === 'pk-menu-item' && !e.target.disabled) run(e.target.dataset.action); });
     // A right click on the canvas selects the element under the pointer first, so its menu acts on that element (Shift+F10 acts on the selection).
     on(canvas, 'contextmenu', e => selectNode(hit(e.clientX, e.clientY)));
