@@ -1287,6 +1287,18 @@
           "lookup-picker.js",
           3748
         ]
+      ],
+      "acknowledged": [
+        {
+          "metric": "pkg.plainkit.markdown.zip",
+          "approvedBy": "owner (2027-01-01)",
+          "reason": "markdown features added since 0.30.0 (acknowledged at 0.40.0, slightly smaller than 0.46.0); a streamlining analysis is filed"
+        },
+        {
+          "metric": "elements.above3_5kb",
+          "approvedBy": "owner (2027-01-01)",
+          "reason": "unchanged since 0.46.0; a streamlining analysis is filed"
+        }
       ]
     }
   ]
