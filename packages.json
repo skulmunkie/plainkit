@@ -8,8 +8,8 @@
       "built": true,
       "requires": [],
       "blazorOption": null,
-      "maxPackedBytes": 325779,
-      "maxUnpackedBytes": 1063620
+      "maxPackedBytes": 329019,
+      "maxUnpackedBytes": 1070516
     },
     {
       "id": "plainkit.tools",
@@ -59,8 +59,8 @@
         "zip-store.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 903057,
-      "maxZipBytes": 287482,
+      "maxUnpackedBytes": 898664,
+      "maxZipBytes": 286832,
       "files": [
         "breakpoints.report.json",
         "elements/api.json",
@@ -136,8 +136,8 @@
         "gallery/elements/markdown-editor.data.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 38664,
-      "maxZipBytes": 16882
+      "maxUnpackedBytes": 38708,
+      "maxZipBytes": 16907
     },
     {
       "id": "plainkit.dock",
@@ -195,8 +195,8 @@
         "gallery/elements/heat-map.data.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 116510,
-      "maxZipBytes": 49619
+      "maxUnpackedBytes": 116532,
+      "maxZipBytes": 49629
     },
     {
       "id": "plainkit.blazor",
