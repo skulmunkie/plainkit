@@ -18,7 +18,7 @@
       "default": false,
       "reflect": true,
       "commit": "pk-nav-toggle",
-      "description": "Above the drawer breakpoint (1024px) the side nav is hidden and the body takes the full width; the nav toggle flips it and the nav comes back in its previous expanded or icon-rail state. Remembered under the nav's persist key plus \":nav-hidden\". On a phone or tablet the nav is the drawer (navOpen) and this has no effect."
+      "description": "Above the drawer breakpoint (1024px) the side nav is hidden and the body takes the full width; the nav toggle flips it and the nav comes back in its previous expanded or icon-rail state. Remembered under the nav's persist key plus \":nav-hidden\". The body slides to its new place; layout shift is 0 only when toggles are at least one slide duration (--duration-fast, 150 ms) apart, because interrupting a slide can shift right-anchored content (for example a header picker). Keep route changes that toggle this further apart than that, or accept the shift. On a phone or tablet the nav is the drawer (navOpen) and this has no effect."
     },
     {
       "name": "bottomNav",
