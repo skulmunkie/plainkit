@@ -1,6 +1,6 @@
 @* The whole frame: PkApp draws the chrome from the module catalog, PkModuleBoundary keeps a failing page (or a failed module download) from taking the frame down, PkRouteGuard is the UX guard.
    AuthorizeRouteView is what makes [Authorize] pages (/secure/audit) real. *@
-<PkApp>
+<PkApp BottomNav="labels">
     <PkModuleBoundary>
         <PkRouteGuard>
             <Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(PkAssets).Assembly }">
