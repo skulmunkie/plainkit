@@ -96,3 +96,28 @@ export const markdownInBuilderCases = [
         handle?.destroy?.();
     }],
 ];
+
+// #2328: Examples > Load example opens a picker of the SDK's own examples; choosing a layout example fills the structure tree and the canvas.
+export const examplesInBuilderCases = [
+    ['layout builder: Examples > Load example lists the kinds and loading a layout example populates the tree and canvas (#2328)', async t => {
+        const host = t.stage('');
+        const m = await load('layout-builder'); const handle = await m.mountLayoutBuilder(host, {}); await wait(300);
+        t.ok(!host.querySelector('pk-tree pk-tree-item'), 'the page starts empty');
+        const item = host.querySelector('pk-menu-item[data-action="examples"]'); t.ok(item, 'the Examples menu has Load example');
+        await t.settle(); item.click();
+        let dialog = null; for (let i = 0; i < 40 && !dialog; i++) { await wait(100); dialog = host.querySelector('pk-dialog[data-role="examples"]'); }
+        t.ok(dialog, 'the picker opened'); if (!dialog) return;
+        const kind = dialog.querySelector('[data-role="example-kind"]'), pick = dialog.querySelector('[data-role="example-item"]');
+        t.ok([...kind.querySelectorAll('option')].length === 5, 'five kinds are listed');
+        kind.value = 'layout'; kind.dispatchEvent(new CustomEvent('pk-value-change', { bubbles: true })); await wait(50);
+        t.ok(pick.querySelectorAll('option').length > 0, 'the layout kind lists examples');
+        await t.settle(); await wait(300); const box = kind.getBoundingClientRect(); t.ok(box.width > 0 && box.left >= 0 && box.right <= innerWidth + 1, 'the picker fits the viewport');
+        dialog.querySelector('[data-role="example-load"]').click();
+        for (let i = 0; i < 40 && dialog.isConnected; i++) await wait(100);
+        await t.settle(); await wait(300);
+        t.ok(!dialog.isConnected, 'the picker closed after loading');
+        t.ok(host.querySelectorAll('pk-tree-item').length > 0, 'the structure tree has rows');
+        t.ok(handle.getModel().nodes.length > 0, 'the model holds the loaded example');
+        handle?.destroy?.();
+    }],
+];
