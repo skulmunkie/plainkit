@@ -5,6 +5,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.47.0] - 2027-01-01
+
+### Breaking
+
+- `pk-input` is smaller: the money format and the password reveal and copy code load only when a field uses them. `parseMoney`, `formatMoney` and `moneyProblem` are now exported by `js/input-money.js`, no longer by the built `elements/input.js`. (#2340)
+
+### Added
+
+- `pk-curve` is a tone curve editor: draggable points on a square graph joined by a smooth monotone line that never leaves the 0 to 1 range. Press the graph to add a point, double-click or press Delete to remove one, and arrow keys move the focused point. It is form-associated (the value is a JSON list of points), works by touch, and Blazor has `PkCurve`. (#2308)
+- The layout builder's Examples menu has Load example: a picker of the SDK's own element, component, page type, template and layout examples; choosing one replaces the page with its structure so it can be inspected and changed. The catalog loads only when the picker is opened. (#2328)
+- The site has an Icon maker (`#/icon-maker`): drop one or several SVG files, see them converted to 24 grid, currentColor icons (scripts, event handlers, external references, colours and styles removed), rename them, and download a sprite file or an inline script that registers them with no asset files. Raster images are not converted. (#2330)
+- The icon sprite gains editor icons: `align-left`, `align-center`, `align-right`, `align-top`, `align-middle`, `align-bottom`, `distribute-horizontal`, `distribute-vertical`, `group`, `ungroup` and `perspective` (a corner-crop mark). (#2334)
+- `pk-table-filters` takes `icon-only` (Blazor `IconOnly`): the Filters trigger shows only its icon at every width, with the word kept as its accessible name and tooltip and the active-count badge still on the corner. (#2337)
+- The icon sprite gains image editor icons: `opacity`, `brightness`, `contrast`, `droplet` (colour and saturation), `hue`, `temperature`, `black-and-white`, `sepia`, `sharpen`, `blur`, `round-corners`, `tint`, `shadow-size`, `shadow-x`, `shadow-y`, `glow`, `outline`, `letter-spacing`, `line-spacing`, `effects` (#2349), `unite`, `subtract-front`, `intersect`, `exclude-overlap` (#2350), `center-in-frame`, `clip-to-below` and `adjustment-layer` (#2351). (#2342)
+
+### Changed
+
+- The generated per-element gallery data chunks are written as compact JSON, so the optional packages (plainkit.markdown, plainkit.dock, plainkit.canvas) are several KB smaller unpacked; the gallery reads them the same. (#2332)
+
+### Fixed
+
+- `pk-page-header` with `actions-overflow` keeps a menu item's warning, danger and disabled states in the overflow menu when the header loads before `pk-menu-item`. (#2354)
+
+### Notes
+
+- The app shell's nav-hidden slide keeps layout shift at 0 only when toggles are at least one slide duration (150 ms) apart; interrupting a slide can shift right-anchored content such as a header picker. Space route changes that toggle it further apart, or accept the shift. (#2233)
+
 ## [0.46.0] - 2026-12-31
 
 ### Breaking

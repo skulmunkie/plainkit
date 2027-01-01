@@ -1182,6 +1182,112 @@
           "reason": "bottom bar, tray peek and swipe work this cycle; a streamlining analysis is filed"
         }
       ]
+    },
+    {
+      "version": "0.47.0",
+      "date": "2027-01-01",
+      "tree": "58130aceaea8b8316774cd01a3e36a9c37b32ef6+dirty-e98b1a6a7a92",
+      "exceptions": 0,
+      "metrics": {
+        "page.button.requests": 12,
+        "page.button.gzip": 18775,
+        "page.button.brotli": 16201,
+        "page.form.requests": 16,
+        "page.form.gzip": 28643,
+        "page.form.brotli": 24795,
+        "page.table.requests": 12,
+        "page.table.gzip": 20768,
+        "page.table.brotli": 18097,
+        "app.entryGz": 23220,
+        "core.packed": 310265,
+        "core.unpacked": 1012971,
+        "pkg.plainkit.zip": 2045226,
+        "pkg.plainkit.unpacked": 6367771,
+        "pkg.plainkit.tools.zip": 273792,
+        "pkg.plainkit.tools.unpacked": 860054,
+        "pkg.plainkit.builder.zip": 52141,
+        "pkg.plainkit.builder.unpacked": 116569,
+        "pkg.plainkit.audit.zip": 53051,
+        "pkg.plainkit.audit.unpacked": 134714,
+        "pkg.plainkit.markdown.zip": 16078,
+        "pkg.plainkit.markdown.unpacked": 36822,
+        "pkg.plainkit.dock.zip": 23758,
+        "pkg.plainkit.dock.unpacked": 59786,
+        "pkg.plainkit.canvas.zip": 47256,
+        "pkg.plainkit.canvas.unpacked": 110961,
+        "pkg.plainkit.blazor.zip": 1925,
+        "pkg.plainkit.blazor.unpacked": 3307,
+        "pkg.plainkit.ide.zip": 209750,
+        "pkg.plainkit.ide.unpacked": 988454,
+        "pkg.plainkit.icons.zip": 8354,
+        "pkg.plainkit.icons.unpacked": 34966,
+        "elements.totalGz": 271352,
+        "elements.count": 142,
+        "elements.above3_5kb": 16,
+        "elements.above4kb": 4
+      },
+      "topElements": [
+        [
+          "combobox.js",
+          4214
+        ],
+        [
+          "app-shell.js",
+          4189
+        ],
+        [
+          "table.js",
+          4146
+        ],
+        [
+          "page-header.js",
+          4138
+        ],
+        [
+          "markdown-editor.js",
+          4087
+        ],
+        [
+          "field-group.js",
+          4016
+        ],
+        [
+          "data-table.js",
+          4015
+        ],
+        [
+          "heat-map.js",
+          3962
+        ],
+        [
+          "dock.js",
+          3878
+        ],
+        [
+          "doc-page.js",
+          3873
+        ],
+        [
+          "canvas.js",
+          3847
+        ],
+        [
+          "record-page.js",
+          3826
+        ],
+        [
+          "input.js",
+          3816
+        ],
+        [
+          "tray.js",
+          3798
+        ],
+        [
+          "lookup-picker.js",
+          3748
+        ]
+      ]
     }
   ]
 }
