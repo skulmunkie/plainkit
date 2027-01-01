@@ -1331,7 +1331,6 @@
   "js/svg/snap.js:snapTargets",
   "js/tab-param.js:paramGet",
   "js/tab-param.js:paramKeep",
-  "js/table-cards.js:cards",
   "js/table-cols.js:after",
   "js/table-cols.js:cols",
   "js/table-data.js:filterRows",

@@ -8,8 +8,8 @@
       "built": true,
       "requires": [],
       "blazorOption": null,
-      "maxPackedBytes": 329019,
-      "maxUnpackedBytes": 1070516
+      "maxPackedBytes": 328449,
+      "maxUnpackedBytes": 1069672
     },
     {
       "id": "plainkit.tools",
@@ -59,8 +59,8 @@
         "zip-store.js"
       ],
       "maxPackedBytes": null,
-      "maxUnpackedBytes": 898664,
-      "maxZipBytes": 286832,
+      "maxUnpackedBytes": 900233,
+      "maxZipBytes": 287080,
       "files": [
         "breakpoints.report.json",
         "elements/api.json",

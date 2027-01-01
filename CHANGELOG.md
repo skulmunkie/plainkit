@@ -27,7 +27,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 - `pk-app-shell` loads the bottom navigation bar styles only when the bar is first shown, so apps without a bottom bar download about 700 bytes less. (#2338)
 - pk-tray loads the launcher-variant="peek" strip styles with its lazy swipe part, so a tray that does not peek no longer carries them (about 430 bytes gzip less in the tray stylesheet). (#2339)
 - pk-input loads the rules of the money format and the floating label as lazy sheets, only when that attribute is on; the field looks and behaves the same, and the base element is smaller. (#2340)
-- `pk-table` loads the cards layout styles only when `cards` is set, so tables without cards download about 500 bytes less. (#2341)
 
 ### Fixed
 
