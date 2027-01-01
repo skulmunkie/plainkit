@@ -10,7 +10,7 @@
 @inject PkBusyState Busy
 
 @* Hand-written (#364): the module catalog and where the reader is (PkNavModel) go into pk-app-frame's data; the page is the body; links are plain hrefs, so the only handlers are search and theme. *@
-<PkAppFrame Brand="@Catalog.Brand" BrandHref="@Url("/")" Nav="@Json(Rows(_active?.Manifest.Nav))" CurrentId="@(_loc?.Current ?? "")" Trail="@Json(_loc?.Ids ?? [])"
+<PkAppFrame BottomNav="@BottomNav" BottomNavOverflow="@BottomNavOverflow" Brand="@Catalog.Brand" BrandHref="@Url("/")" Nav="@Json(Rows(_active?.Manifest.Nav))" CurrentId="@(_loc?.Current ?? "")" Trail="@Json(_loc?.Ids ?? [])"
             Modules="@Json(Catalog.Modules.Select(m => new { id = m.Manifest.Id, title = m.Manifest.Title, href = Url("/" + m.Manifest.Id) }))"
             ModuleTitle="@(_active?.Manifest.Title ?? "")" Crumbs="@Json(_loc?.Crumbs.Select(c => new { label = c.Label, href = c.Href is null ? null : Url(c.Href) }) ?? [])"
             Busy="@Busy.IsBusy" BusyLabel="@Busy.Label" Search="true" SearchItems="@Json(_found)" OnQuery="Search" OnSelect="Go" OnThemeToggle="ToggleTheme">
@@ -25,7 +25,7 @@
     private IPkModule? _active;
     private IEnumerable<object> _found = []; private bool _moved;
     /// <summary>The page: the router's body.</summary>
-    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; } [Parameter] public string BottomNav { get; set; } = "off"; [Parameter] public string BottomNavOverflow { get; set; } = "more"; // the floating bottom bar (#2252), passed to pk-app-frame; off by default
     protected override void OnInitialized() { Where(); Nav.LocationChanged += OnLocationChanged; Busy.Changed += Repaint; }
     protected override async Task OnAfterRenderAsync(bool firstRender) { if (firstRender) { await Theme.InitializeAsync(); await Runtime.StartReconnectAsync(); } else if (_moved) await RouteChangedAsync(); }
 

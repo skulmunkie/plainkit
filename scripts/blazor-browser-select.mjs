@@ -50,7 +50,7 @@ const ROWS = [
     [['reconnect-banner'], ['Overview'], ['reconnect']],
     [['table-edit-columns', 'table-column-resize-reorder'], ['LabTableEdit'], []],
     [['theme-toggle'], ['Overview'], ['shell']],
-    [['app-search-query-and-select', 'phone-touch-drawer-navigates', 'phone-touch-drawer-closes-after-navigation'], ['OrdersList'], ['shell']],
+    [['app-search-query-and-select', 'phone-touch-drawer-navigates', 'phone-touch-drawer-closes-after-navigation', 'phone-touch-bottom-bar-navigates'], ['OrdersList'], ['shell']],
     [['extras-undeclared-tag-is-reported-once'], ['Overview'], ['extras']],
     [['combobox-search-cancels-superseded-query'], ['LabSearch'], []],
     [['phone-touch-list-and-record'], ['LabTickets', 'LabTicket'], []],

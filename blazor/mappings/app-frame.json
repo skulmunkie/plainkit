@@ -5,6 +5,8 @@
     { "name": "BrandHref", "type": "string", "default": "", "map": "prop", "prop": "brandHref" },
     { "name": "NavLabel", "type": "string", "default": "Main", "map": "prop", "prop": "navLabel" },
     { "name": "Nav", "type": "string?", "map": "prop", "prop": "nav", "note": "JSON text, [{ id, title, href, icon, badge, children }]. PkApp serialises its PkNavModel into it; a typed record follows with PkApp." },
+    { "name": "BottomNav", "type": "string", "default": "off", "map": "prop", "prop": "bottomNav", "note": "off, labels or icons: the floating bottom bar of the nav rows (pk-app-shell bottom-nav)." },
+    { "name": "BottomNavOverflow", "type": "string", "default": "more", "map": "prop", "prop": "bottomNavOverflow", "note": "more or scroll." },
     { "name": "CurrentId", "type": "string", "default": "", "map": "prop", "prop": "currentId" },
     { "name": "Trail", "type": "string?", "map": "prop", "prop": "trail", "note": "JSON text, the ids of the branches to open." },
     { "name": "Modules", "type": "string?", "map": "prop", "prop": "modules", "note": "JSON text, [{ id, title, href }]." },

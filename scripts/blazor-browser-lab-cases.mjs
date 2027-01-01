@@ -572,6 +572,28 @@ export const LAB_CASES = [
         ctx.ok((await text()).includes('Calls: 2') && (await text()).includes('finished: 1'), `unexpected counters: ${await text()}`);
         await ctx.noErrors(ctx.openMark, BENIGN);
       } },
+    // #2252: the sample opts in to the floating bottom bar (PkApp BottomNav="labels"); on a phone it is drawn from the same rows as the drawer, sits on the bottom edge and a tap navigates without a reload.
+    { name: 'phone-touch-bottom-bar-navigates',
+      async run(ctx) {
+        const BAR = `window.__deep.all('[part=bottom-nav]')[0]`;
+        await onPhone(ctx, async () => {
+            await ctx.open('/orders');
+            await ctx.waitFor(`(() => { const b = ${BAR}; return !!b && !b.hidden && b.querySelectorAll('a[href], [slot=trigger]').length >= 2; })()`, 'the bottom bar to be drawn');
+            const m = await ctx.eval(`(() => { const b = ${BAR}.getBoundingClientRect(), links = [...${BAR}.querySelectorAll('a[href]')].map(a => { const r = a.getBoundingClientRect(); return { h: r.height, w: r.width, path: new URL(a.href).pathname }; }); return { bottom: b.bottom, vh: innerHeight, links, name: ${BAR}.getAttribute('aria-label'), sx: document.documentElement.scrollWidth }; })()`);
+            ctx.ok(m.bottom <= m.vh + 1 && m.bottom >= m.vh - 90, `the bar rests at the bottom, above the footer strip (bottom ${m.bottom}, viewport ${m.vh})`);
+            ctx.ok(m.links.length > 0 && m.links.every(l => l.h >= 44 && l.w >= 44), `every bar link is at least 44 x 44 (${JSON.stringify(m.links)})`);
+            ctx.ok(m.name === 'Primary' && m.sx <= 375, `the bar is the Primary landmark and the page does not scroll sideways (${m.name}, ${m.sx})`);
+            const target = m.links.find(l => l.path !== '/orders');
+            ctx.ok(!!target, 'a second bar link to tap');
+            await ctx.eval(`window.__pkMark = 'same'`);
+            await ctx.tap(`[part=bottom-nav] a[href$="${target.path}"]`);
+            await ctx.waitFor(`location.pathname === '${target.path}'`, 'a tap on a bar link to navigate');
+            await ctx.sleep(600);
+            ctx.ok(await ctx.eval(`window.__pkMark === 'same'`), 'a tap on a bar link reloaded the document');
+            ctx.ok(await ctx.eval(`${BAR}.querySelector('a[aria-current="page"]')?.pathname === '${target.path}'`), 'the tapped link is now the current one');
+            await ctx.noErrors(ctx.openMark, BENIGN);
+        });
+      } },
     { name: 'phone-touch-list-and-record',
       async run(ctx) {
         await onPhone(ctx, async () => {
@@ -599,6 +621,7 @@ export async function onPhone(ctx, fn) {
 
 /** Screenshots of the lab pages, for the same viewports and themes as the plan in blazor-browser-cases.mjs. */
 export const LAB_SHOTS = [
+    async (ctx, vp, theme) => { await ctx.open('/orders'); await ctx.sleep(800); await ctx.shot('lab-bottom-bar', vp, theme); }, // #2252: the opt-in bar on the sample (drawn below 1024px only)
     async (ctx, vp, theme) => { await ctx.open('/lab/fields'); await ctx.sleep(500); await ctx.shot('lab-fields', vp, theme); },
     async (ctx, vp, theme) => { await ctx.open('/lab/tickets'); await ctx.sleep(800); await ctx.shot('lab-list', vp, theme); },
     async (ctx, vp, theme) => { await ctx.open('/lab/url-state?q=Ticket+3'); await ctx.sleep(1000); await ctx.shot('lab-url-state', vp, theme); }, // #1946: the view restored from the address
