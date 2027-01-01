@@ -5,6 +5,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-31
+
+### Breaking
+
+- The optional theme file `themes/atomm.css` (0.45.0) is renamed `themes/glass.css`, and its page-root class `atomm-canvas` is now `glass-canvas` (the private dot token `--atomm-dot` is `--glass-dot`). There is no alias for the old name: update the `<link>` and the class. Nothing else changes. (#2287)
+
+### Added
+
+- `PkApp` takes `BottomNav` (`off`, `labels`, `icons`) and `BottomNavOverflow` (`more`, `scroll`), passed through `PkAppFrame` to the shell's floating bottom bar; the app sample turns it on. Off by default. (#2252)
+- `pk-tray` `launcher-variant="peek"` grows three behaviours: `open-on-focus` opens the collapsed sheet when a text field in the `peek` slot takes focus (the focus stays on the field); the strip and the sheet ride above the on-screen keyboard when it shrinks the visual viewport; and inside a `pk-app-shell` with the bottom bar they stack above it (the shell publishes `--pk-app-shell-bottom-nav-reserved`). Blazor: `PkTray` gets `OpenOnFocus`. (#2253)
+- `pk-tray` gains `launcher-variant="peek"`: on the bottom edge the closed tray stays a strip with a grab handle button and a `peek` slot (a title, the main action), and a tap, Enter or Space on the handle expands it over the page. Non-modal: no backdrop, no focus trap, and the collapsed body is inert. Blazor: `LauncherVariant` takes `Peek` and `PkTray` has a `PeekContent` slot. (#2253)
+- `pk-tray` `launcher-variant="peek"`: swipe the strip up to expand the sheet and down to collapse it (`pk-open` / `pk-close` with reason `swipe`); a tap, Enter and Space on the handle work as before. The swipe is a small lazy part loaded only by a peek tray, so other trays and the base runtime do not grow. (#2253)
+- The icon set has `bucket` (paint bucket), `gradient`, `hand` (pan) and `hand-grab` (grabbing) icons for drawing and image-editing tool strips (also #2291). (#2279)
+- `pk-table-filters` gains `fit`: with `placement="start"` or `"end"` the flyout is as tall as its fields need, still capped at `--pk-table-filters-max` with the body scrolling past that, so a header that uses the filters outside a table has no empty space above Clear filters. Filling the area under a table toolbar stays the default. Blazor: `PkTableFilters.Fit`. (#2306)
+- `pk-range` takes `orientation="vertical"` (Blazor `Orientation`): a vertical track with the minimum at the bottom and the maximum at the top, Up and Down keys (and the usual Home, End and Page keys), drag that does not scroll the page, `aria-orientation`, and a length set with `block-size` or `--pk-range-length` (default 10rem). (#2307)
+
+### Changed
+
+- Scrollbars are thin and arrowless by default, in the page and inside every element, with a subtle thumb from the muted colour token, so the arrow buttons no longer clip at rounded panel corners. (#2280)
+
+### Fixed
+
+- The theme editor reads pasted CSS and token lengths in linear time, so a long malformed paste can no longer stall the page.
+- A toast shown before `pk-toast` is defined (only `pk-toast-stack` loaded, as with lazy loading) now times out as soon as the toast upgrades, instead of staying on screen forever. (#2282)
+- The loading skeleton of a data table and of a list page sits directly under the toolbar, where the rows appear, and narrows beside an open filter panel instead of sitting below the content and under the panel. (#2283)
+- A pk-context-menu with a long list is no longer cut off at a fixed height: it uses the room the viewport has, opens upward when it is low on the screen, and scrolls inside that room, so every item can be reached. (#2290)
+- Scrollbars in Chrome and Edge on Windows show no arrow buttons: the bar is a thin rounded thumb (the ::-webkit-scrollbar family with the buttons hidden), in the page and inside shadow trees; Firefox keeps scrollbar-width and scrollbar-color. (#2295)
+- The empty and no-results content slotted into a data table sits directly under the toolbar and narrows beside an open filter panel instead of sitting below the content and under the panel. (#2298)
+- pk-tray with launcher-variant="peek" gives its strip handle aria-controls pointing at the tray body; the assignment had been swallowed by a comment. (#2305)
+
 ## [0.45.0] - 2026-12-30
 
 ### Added
