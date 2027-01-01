@@ -34,3 +34,13 @@ test('no built stylesheet or element has a hover style outside (hover: hover)', 
         assert.equal(flat(hoverOnly(css)), flat(css), path.basename(file));
     }
 });
+
+// The lazy parts hold their CSS in a script, which the build does not rewrite: those strings carry the guard themselves. `:not(:hover)` is not a hover style.
+test('no stylesheet held in a script has a hover style outside (hover: hover)', () => {
+    const js = path.join(dist, '..', 'js'), bad = [];
+    for (const file of fs.readdirSync(js, { recursive: true }).filter(f => f.endsWith('.js'))) {
+        const text = fs.readFileSync(path.join(js, file), 'utf8').replace(/@media \(hover: ?hover\) ?\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
+        if (/(?<!:not\():hover[^{};'`\n]*\{/.test(text)) bad.push(file);
+    }
+    assert.deepEqual(bad, []);
+});

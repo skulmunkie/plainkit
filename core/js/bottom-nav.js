@@ -28,7 +28,7 @@ const STYLE = `
 [part="bottom-nav"][data-mode="labels"] :is(a, button) { justify-content: flex-start; padding-block-start: var(--space-2); } /* the icon on one line and the label directly under it on one line, whatever the item holds */
 [part="bottom-nav"] [data-initial] { inline-size: 1.25em; block-size: 1.25em; line-height: 1.25em; text-align: center; font-weight: 600; }
 [part="bottom-nav"] span { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-[part="bottom-nav"] a:hover, [part="bottom-nav"] button:hover { background: var(--color-surface-alt); color: var(--color-text); }
+@media (hover: hover) { [part="bottom-nav"] a:hover, [part="bottom-nav"] button:hover { background: var(--color-surface-alt); color: var(--color-text); } }
 [part="bottom-nav"] a[aria-current], [part="bottom-nav"] button[aria-current] { color: var(--color-text); font-weight: 600; background: var(--color-surface-alt); }
 [part="bottom-nav"] :is(a, button):focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 /* A solid surface where glass cannot be trusted (forced colors already replaces the colours): no backdrop-filter, more contrast, reduced transparency. */

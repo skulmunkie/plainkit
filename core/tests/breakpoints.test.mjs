@@ -98,7 +98,8 @@ test('the built element modules and page layer carry exactly the media condition
     // dist/elements/*.js is now real-minified (esbuild, issue #600), which drops the space after a `:` inside a media condition
     // ((max-width: 640px) -> (max-width:640px)) -- a formatting change, not a different query -- so it is normalized back in before
     // comparing to the baseline, the same way runs of whitespace already were.
-    const conditions = text => [...text.matchAll(/@media\s*([^{]*)\{/g)].map(m => m[1].trim().replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': '));
+    // The hover guard the build adds to every :hover rule (#2358) is not a breakpoint; hover-media.test.mjs checks it.
+    const conditions = text => [...text.matchAll(/@media\s*([^{]*)\{/g)].map(m => m[1].trim().replace(/\s+/g, ' ').replace(/\s*:\s*/g, ': ')).filter(c => c !== '(hover: hover)');
     const built = {};
     for (const f of fs.readdirSync(core + 'dist/elements').filter(x => x.endsWith('.js') && x !== 'registry.js').sort()) {
         const c = conditions(read(`dist/elements/${f}`));
