@@ -55,6 +55,7 @@ export default Base => class extends Base {
         else if (name === 'navHidden' && !this.$measuring) { this.slideMain(); this.saveNav(); }
     }
     // The nav column appearing or going changes the main column's x at once (a layout shift, #2215). Play the move back as a transform instead: measure the inline-start edge with the old and the new state (the attribute is flipped back for one forced layout, changed() ignores the echo while $measuring), then slide from the old to the new place. No slide before the first draw, on a drawer (no delta), under reduced motion, or when the host is not laid out.
+    // Known limit (#2233): the slide moves the column rigidly, but its layout width flips with the nav, so CLS is 0 only when toggles are at least one slide duration (--duration-fast) apart; interrupting a slide can shift right-anchored content.
     slideMain() {
         const main = this.part('main'), v = this.navHidden;
         if (!this.isConnected || !this.$w || !main?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
