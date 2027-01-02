@@ -22,3 +22,8 @@ input, textarea, select { flex: 1; align-self: stretch; min-width: 0; padding: v
 .px:hover { background: color-mix(in srgb, var(--btn-primary-fg) 25%, transparent); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (--phone) { .box { min-height: var(--touch-target); } input, textarea, select { min-height: var(--touch-target); font-size: 16px; } .px { width: var(--touch-target); height: var(--touch-target); margin-block: calc((1.05rem - var(--touch-target)) / 2); background: transparent; } .px:hover { background: radial-gradient(circle, color-mix(in srgb, var(--btn-primary-fg) 30%, transparent) 0.52rem, transparent 0.54rem); } }
+@media (--touch-short) {
+    .box { min-height: var(--touch-target); }
+    input, textarea, select { min-height: var(--touch-target); }
+    .px { width: var(--touch-target); height: var(--touch-target); margin-block: calc((1.05rem - var(--touch-target)) / 2); }
+}

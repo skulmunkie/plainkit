@@ -60,8 +60,11 @@ export function findChrome(options = {}, exists = fs.existsSync) {
 }
 
 // The flags that worked on this repository: the new headless mode, no GPU, no first-run pages, a throwaway profile, a desktop-sized window.
+// A headless browser reports no hover and no fine pointer, so the rules behind @media (hover: hover) would never apply (#2376). Touch emulation still turns both off.
+const MOUSE = '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4';
+
 export function chromeArgs({ profile, url, width = 1280, height = 900, extra = '' }) {
-    return ['--headless=new', '--disable-gpu', '--no-first-run', `--user-data-dir=${profile}`, `--window-size=${width},${height}`, ...String(extra).split(/\s+/).filter(Boolean), url];
+    return ['--headless=new', '--disable-gpu', '--no-first-run', MOUSE, `--user-data-dir=${profile}`, `--window-size=${width},${height}`, ...String(extra).split(/\s+/).filter(Boolean), url];
 }
 
 // { passed, failed, total, ran, ok } from a parsed report.json (null when it is not a report).

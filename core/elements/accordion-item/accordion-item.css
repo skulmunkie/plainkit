@@ -16,4 +16,4 @@ details[open] [part="chevron"] { transform: rotate(-135deg); }
 [part="actions"] { position: absolute; inset-block-start: 0; inset-inline-end: calc(var(--space-4) + var(--space-3) + 0.5em); z-index: 1; display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch-target); pointer-events: none; }
 ::slotted([slot="actions"]) { pointer-events: auto; }
 /* A phone: an action control grows to the 44px touch target (button.css); the row gets extra block-size so it never fills the row edge to edge against the card borders. */
-@media (--phone) { summary { min-block-size: calc(var(--touch-target) + 2 * var(--space-2)); } }
+@media (--phone), (--touch-short) { summary { min-block-size: calc(var(--touch-target) + 2 * var(--space-2)); } }

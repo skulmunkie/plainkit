@@ -48,3 +48,6 @@
    under the 44px tap-target width even once its height clears it. Below tablet, pad the hit area out to the
    target width without changing the visible label. */
 @media (--phone) { ::slotted(a), [part="more"] { min-height: var(--touch-target); min-width: var(--touch-target); justify-content: center; } }
+@media (--touch-short) {
+    ::slotted(a), [part="more"] { min-height: var(--touch-target); min-width: var(--touch-target); }
+}

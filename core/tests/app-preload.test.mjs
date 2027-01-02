@@ -7,6 +7,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+// Applied until nothing changes, so a removal cannot join the halves of another match.
+const stable = (text, re) => { let out = text, prev; do { prev = out; out = out.replace(re, ''); } while (out !== prev); return out; };
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,7 +61,7 @@ test('every element the shell loads at first paint is preloaded, with what it dr
     assert.ok(fs.existsSync(registryFile), 'FIX: run node scripts/bootstrap.mjs (elements/registry.js is generated)');
     const registry = {};
     for (const m of fs.readFileSync(registryFile, 'utf8').matchAll(/"(pk-[a-z0-9-]+)":\s*"([^"]+)"/g)) registry[m[1]] = path.posix.join('elements', m[2]);
-    const tagsIn = src => [...src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '').matchAll(/\bpk-[a-z][a-z0-9-]*/g)].map(m => m[0]).filter(t => registry[t]);
+    const tagsIn = src => [...stable(stable(src, /\/\*[\s\S]*?\*\//g), /<!--[\s\S]*?-->/g).replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '').matchAll(/\bpk-[a-z][a-z0-9-]*/g)].map(m => m[0]).filter(t => registry[t]);
     const tags = new Set();
     const need = new Set();
     const reached = new Set();

@@ -67,7 +67,7 @@ test('audit holds the CLI, its rules and the strict engine, runs on its own from
     await write({ outDir: dir });
     const r = spawnSync(process.execPath, [path.join(dir, 'plainkit.audit', 'audit.mjs'), '--version'], { encoding: 'utf8', cwd: dir });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, new RegExp(version.replace(/\./g, '\.')));
+    assert.match(r.stdout, new RegExp(version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
 test('canvas holds pk-canvas, its viewport and logic helpers and the SVG toolkit, and core holds none of them', () => {
@@ -135,7 +135,8 @@ test('a build is reproducible: the same sources give the same zip bytes', () => 
 test('the ceilings of every built package are set and respected (they only go down)', () => {
     for (const r of report) {
         const p = packages.find(x => x.id === r.id);
-        if (r.id !== CORE_ID) { assert.ok(Number.isInteger(p.maxZipBytes) && Number.isInteger(p.maxUnpackedBytes), `${r.id} needs maxZipBytes and maxUnpackedBytes (measured plus 1 percent)`); assert.ok(r.zipBytes <= p.maxZipBytes && r.rawBytes <= p.maxUnpackedBytes, `${r.id} over its ceiling`); }
+        if (r.id === 'plainkit.icons') assert.ok(p.maxZipBytes === null && p.maxUnpackedBytes === null, 'plainkit.icons has no total ceiling (owner directive, #2237): it is limited per icon in core/icons/icons.test.mjs');
+        else if (r.id !== CORE_ID) { assert.ok(Number.isInteger(p.maxZipBytes) && Number.isInteger(p.maxUnpackedBytes), `${r.id} needs maxZipBytes and maxUnpackedBytes (measured plus 1 percent)`); assert.ok(r.zipBytes <= p.maxZipBytes && r.rawBytes <= p.maxUnpackedBytes, `${r.id} over its ceiling`); }
     }
 });
 

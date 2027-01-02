@@ -59,7 +59,11 @@ const AUDIT_TEST_ARGS = ['core/tools/audit/*.test.mjs'];
 // findings only, so a pre-existing, already-tracked warning (see core/tests/review/scenarios/*.js) does not fail a pull request that never touched it.
 function scorecardCmd() {
     const out = makeTempDir('pk-scorecard-ci-');
-    return [NODE, 'scripts/scorecard-sweep.mjs', '--only', 'quality', '--out', out];
+    // In CI (#2286) the run is split into disjoint shards of the elements in parallel processes (--jobs); PK_SCORECARD_SHARD=k/n runs one part, PK_SCORECARD_JOBS=N sets the count
+    // (opt-in: parallel processes on one runner did not speed the run up when measured); a local run is the whole thing in one process.
+    const shard = process.env.PK_SCORECARD_SHARD;
+    const jobs = Number(process.env.PK_SCORECARD_JOBS) || 1;
+    return [NODE, 'scripts/scorecard-sweep.mjs', '--only', 'quality', '--out', out, ...(shard ? ['--shard', shard] : jobs > 1 ? ['--jobs', String(jobs)] : [])];
 }
 
 // The checks, cheap first. `needs`: checks that must have passed. `after`: checks that must have finished first when they are selected, pass or fail

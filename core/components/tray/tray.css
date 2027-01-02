@@ -1,5 +1,5 @@
 /* pk-tray: a viewport-fixed, non-modal tool panel and its floating launcher. The host is display: contents, so the fixed boxes pin to the viewport wherever it sits. */
-:host { display: contents; --tray-from: translateY(100%); --tray-dir: 1; --tray-h: var(--pk-tray-medium-h, var(--tray-medium-h)); --tray-w: var(--tray-medium-w); }
+:host { display: contents; --tray-safe: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--pk-app-shell-bottom-nav-reserved, 0px))); --tray-from: translateY(100%); --tray-dir: 1; --tray-h: var(--pk-tray-medium-h, var(--tray-medium-h)); --tray-w: var(--tray-medium-w); --tray-peek-h: var(--pk-tray-peek-height, calc(var(--touch-target) + var(--tray-safe))); --tray-grip-w: var(--pk-tray-peek-handle-width, var(--space-8)); --tray-grip-h: var(--pk-tray-peek-handle-height, var(--space-1)); }
 
 :host([size="small"]) { --tray-h: var(--pk-tray-small-h, var(--tray-small-h)); --tray-w: var(--tray-small-w); }
 
@@ -45,6 +45,8 @@
 
 [part="title"] { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--color-muted); }
 
+/* The peek strip rules are in js/tray-peek-style.js (issue 2339), adopted when the tray peeks; the hooks are read in :host above. */
+
 /* Room under the last row for the launcher, which floats over the panel's bottom end. */
 [part="body"] { flex: 1; min-block-size: 0; overflow: auto; padding: var(--space-3); padding-block-end: calc(var(--touch-target) + var(--space-3) * 2); }
 
@@ -69,9 +71,13 @@
     :host([edge="start"]) [part="panel"], :host([edge="end"]) [part="panel"] { inset-block-end: calc(var(--touch-target) + var(--space-3) * 2); inline-size: 100vw; }
     :host([edge="start"]) [part="body"], :host([edge="end"]) [part="body"] { padding-block-end: var(--space-3); }
 }
+@media (--touch-short) {
+    :host([edge="start"]) [part="panel"], :host([edge="end"]) [part="panel"] { inset-block-end: calc(var(--touch-target) + var(--space-3) * 2); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
     :host([open]) [part="panel"] { animation: tray-in var(--duration-base) var(--ease); }
+    :host([launcher-variant="peek"]:not([edge="top"], [edge="start"], [edge="end"])) [part="panel"] { animation: none; transition: block-size var(--duration-base) var(--ease); }
 }
 
 @keyframes tray-in { from { transform: var(--tray-from); } }

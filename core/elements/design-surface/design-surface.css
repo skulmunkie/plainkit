@@ -16,4 +16,4 @@
 [part="mark-empty"] { min-block-size: var(--space-6); outline: 1px dashed var(--color-border); outline-offset: var(--surface-empty-offset); }
 [part="chip"] { position: absolute; z-index: var(--pk-design-surface-chip-z, 2); display: flex; gap: var(--space-1); padding: var(--space-1); pointer-events: auto; background: var(--color-panel); border: 1px solid var(--color-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); }
 :host([dragging]) [part="chip"] { display: none; }
-@media (--phone) { [part="chip"] ::slotted(*) { min-inline-size: var(--touch-target); min-block-size: var(--touch-target); } }
+@media (--phone), (--touch-short) { [part="chip"] ::slotted(*) { min-inline-size: var(--touch-target); min-block-size: var(--touch-target); } }

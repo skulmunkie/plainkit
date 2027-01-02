@@ -5,6 +5,109 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.47.0] - 2027-01-01
+
+### Breaking
+
+- `pk-input` is smaller: the money format and the password reveal and copy code load only when a field uses them. `parseMoney`, `formatMoney` and `moneyProblem` are now exported by `js/input-money.js`, no longer by the built `elements/input.js`. (#2340)
+
+### Added
+
+- `pk-curve` is a tone curve editor: draggable points on a square graph joined by a smooth monotone line that never leaves the 0 to 1 range. Press the graph to add a point, double-click or press Delete to remove one, and arrow keys move the focused point. It is form-associated (the value is a JSON list of points), works by touch, and Blazor has `PkCurve`. (#2308)
+- The layout builder's Examples menu has Load example: a picker of the SDK's own element, component, page type, template and layout examples; choosing one replaces the page with its structure so it can be inspected and changed. The catalog loads only when the picker is opened. (#2328)
+- The site has an Icon maker (`#/icon-maker`): drop one or several SVG files, see them converted to 24 grid, currentColor icons (scripts, event handlers, external references, colours and styles removed), rename them, and download a sprite file or an inline script that registers them with no asset files. Raster images are not converted. (#2330)
+- The icon sprite gains editor icons: `align-left`, `align-center`, `align-right`, `align-top`, `align-middle`, `align-bottom`, `distribute-horizontal`, `distribute-vertical`, `group`, `ungroup` and `perspective` (a corner-crop mark). (#2334)
+- `pk-table-filters` takes `icon-only` (Blazor `IconOnly`): the Filters trigger shows only its icon at every width, with the word kept as its accessible name and tooltip and the active-count badge still on the corner. (#2337)
+- The icon sprite gains image editor icons: `opacity`, `brightness`, `contrast`, `droplet` (colour and saturation), `hue`, `temperature`, `black-and-white`, `sepia`, `sharpen`, `blur`, `round-corners`, `tint`, `shadow-size`, `shadow-x`, `shadow-y`, `glow`, `outline`, `letter-spacing`, `line-spacing`, `effects` (#2349), `unite`, `subtract-front`, `intersect`, `exclude-overlap` (#2350), `center-in-frame`, `clip-to-below` and `adjustment-layer` (#2351). (#2342)
+- The Icon maker can download a merged `icons.svg` (built-in icons plus yours), edit search tags, and download a zip of SDK icon sources with their `tags.json` and `icons.json` entries (#2346, #2347). Resized icons keep a 2px line, and filled shapes are flagged (#2348). An icon cannot take a built-in name: exports stay off until it is renamed.
+
+### Changed
+
+- The generated per-element gallery data chunks are written as compact JSON, so the optional packages (plainkit.markdown, plainkit.dock, plainkit.canvas) are several KB smaller unpacked; the gallery reads them the same. (#2332)
+- `pk-app-shell` loads the bottom navigation bar styles only when the bar is first shown, so apps without a bottom bar download about 700 bytes less. (#2338)
+- pk-tray loads the launcher-variant="peek" strip styles with its lazy swipe part, so a tray that does not peek no longer carries them (about 430 bytes gzip less in the tray stylesheet). (#2339)
+- pk-input loads the rules of the money format and the floating label as lazy sheets, only when that attribute is on; the field looks and behaves the same, and the base element is smaller. (#2340)
+
+### Fixed
+
+- `pk-page-header` with `actions-overflow` keeps a menu item's warning, danger and disabled states in the overflow menu when the header loads before `pk-menu-item`. (#2354)
+- On touch screens a tapped button or row no longer keeps its hover style: every hover style in the elements and the page layer applies only where the pointer can hover (`@media (hover: hover)`). (#2358)
+
+### Notes
+
+- The app shell's nav-hidden slide keeps layout shift at 0 only when toggles are at least one slide duration (150 ms) apart; interrupting a slide can shift right-anchored content such as a header picker. Space route changes that toggle it further apart, or accept the shift. (#2233)
+
+## [0.46.0] - 2026-12-31
+
+### Breaking
+
+- The optional theme file `themes/atomm.css` (0.45.0) is renamed `themes/glass.css`, and its page-root class `atomm-canvas` is now `glass-canvas` (the private dot token `--atomm-dot` is `--glass-dot`). There is no alias for the old name: update the `<link>` and the class. Nothing else changes. (#2287)
+
+### Added
+
+- `PkApp` takes `BottomNav` (`off`, `labels`, `icons`) and `BottomNavOverflow` (`more`, `scroll`), passed through `PkAppFrame` to the shell's floating bottom bar; the app sample turns it on. Off by default. (#2252)
+- `pk-tray` `launcher-variant="peek"` grows three behaviours: `open-on-focus` opens the collapsed sheet when a text field in the `peek` slot takes focus (the focus stays on the field); the strip and the sheet ride above the on-screen keyboard when it shrinks the visual viewport; and inside a `pk-app-shell` with the bottom bar they stack above it (the shell publishes `--pk-app-shell-bottom-nav-reserved`). Blazor: `PkTray` gets `OpenOnFocus`. (#2253)
+- `pk-tray` gains `launcher-variant="peek"`: on the bottom edge the closed tray stays a strip with a grab handle button and a `peek` slot (a title, the main action), and a tap, Enter or Space on the handle expands it over the page. Non-modal: no backdrop, no focus trap, and the collapsed body is inert. Blazor: `LauncherVariant` takes `Peek` and `PkTray` has a `PeekContent` slot. (#2253)
+- `pk-tray` `launcher-variant="peek"`: swipe the strip up to expand the sheet and down to collapse it (`pk-open` / `pk-close` with reason `swipe`); a tap, Enter and Space on the handle work as before. The swipe is a small lazy part loaded only by a peek tray, so other trays and the base runtime do not grow. (#2253)
+- The icon set has `bucket` (paint bucket), `gradient`, `hand` (pan) and `hand-grab` (grabbing) icons for drawing and image-editing tool strips (also #2291). (#2279)
+- `pk-table-filters` gains `fit`: with `placement="start"` or `"end"` the flyout is as tall as its fields need, still capped at `--pk-table-filters-max` with the body scrolling past that, so a header that uses the filters outside a table has no empty space above Clear filters. Filling the area under a table toolbar stays the default. Blazor: `PkTableFilters.Fit`. (#2306)
+- `pk-range` takes `orientation="vertical"` (Blazor `Orientation`): a vertical track with the minimum at the bottom and the maximum at the top, Up and Down keys (and the usual Home, End and Page keys), drag that does not scroll the page, `aria-orientation`, and a length set with `block-size` or `--pk-range-length` (default 10rem). (#2307)
+
+### Changed
+
+- Scrollbars are thin and arrowless by default, in the page and inside every element, with a subtle thumb from the muted colour token, so the arrow buttons no longer clip at rounded panel corners. (#2280)
+
+### Fixed
+
+- The theme editor reads pasted CSS and token lengths in linear time, so a long malformed paste can no longer stall the page.
+- A toast shown before `pk-toast` is defined (only `pk-toast-stack` loaded, as with lazy loading) now times out as soon as the toast upgrades, instead of staying on screen forever. (#2282)
+- The loading skeleton of a data table and of a list page sits directly under the toolbar, where the rows appear, and narrows beside an open filter panel instead of sitting below the content and under the panel. (#2283)
+- A pk-context-menu with a long list is no longer cut off at a fixed height: it uses the room the viewport has, opens upward when it is low on the screen, and scrolls inside that room, so every item can be reached. (#2290)
+- Scrollbars in Chrome and Edge on Windows show no arrow buttons: the bar is a thin rounded thumb (the ::-webkit-scrollbar family with the buttons hidden), in the page and inside shadow trees; Firefox keeps scrollbar-width and scrollbar-color. (#2295)
+- The empty and no-results content slotted into a data table sits directly under the toolbar and narrows beside an open filter panel instead of sitting below the content and under the panel. (#2298)
+- pk-tray with launcher-variant="peek" gives its strip handle aria-controls pointing at the tray body; the assignment had been swallowed by a comment. (#2305)
+
+## [0.45.0] - 2026-12-30
+
+### Added
+
+- The bottom navigation bar of `pk-app-shell` opens a child menu from a nav row that has children (the same upward menu as More), mirrors a row's badge on its bar item, hides while a text field in the page has focus (so it never rides over the virtual keyboard, and nothing moves) and returns on blur, moves focus along the bar with the arrow, Home and End keys, and says once in the console when a row has no icon and so lands under More. The new `bottom-nav-overflow="scroll"` keeps every row on the bar (a sideways-scrolling pill with the next item half cut, the current row scrolled into view) instead of the default More menu, and bar items now line up on one icon line and one label line, with a long label clamped to one line. (#2252)
+- `mountApp` takes `bottomNav` (`off` by default, `labels` or `icons`) and `bottomNavOverflow` (`more` or `scroll`) in its config and sets them on the app shell, so an app turns on the floating bottom navigation bar (below 1024px) in one line; a module cannot change them. Blazor's `PkAppShell` gets `BottomNav` and `BottomNavOverflow` parameters. The build-an-app guide and the SDK skill describe the bar; it stays off by default until a later release. (#2252)
+- `pk-app-shell` has an opt-in `bottom-nav` (`labels` or `icons`; default `off`): below 1024px a floating glass bar of the side nav's top-level rows, the first four with an icon and the rest under More, a centred capsule on a tablet, loaded lazily and solid under forced colors or reduced transparency. A later release makes it the default on phones and tablets, with `bottom-nav="off"` to opt out. (#2252)
+- `pk-card` can be a selectable picture tile: `selectable` makes the whole card one toggle button (aria-pressed), `selected` draws an accent ring and `pk-card-select` reports the user's toggle, `fit="contain"` or `cover` sets how the media fills its box and `--pk-card-media-height` fixes its height (Blazor `Selectable`, `Selected`, `SelectedChanged`, `Fit`). (#2266)
+- `pk-button-group` with `orientation="vertical"` shows its one scrolling tool row on a phone held sideways too (a coarse pointer on a short screen, for example 844x390), and `phone="column"` keeps the vertical strip on phones and in landscape. Only this element changes; applying width layouts in landscape in general stays a separate decision. (#2267)
+- The icon set gains `marquee` (a dashed selection rectangle) and `eyedropper` (a colour picker), in the same 24 px outline style. (#2272)
+- The optional `themes/atomm.css` theme gives several apps one shared light look: glass surfaces, ink text, an ink-filled primary button and, with `class="atomm-canvas"` on the page root, a dot-grid canvas. It is one plain CSS file with solid fallbacks under reduced transparency and more contrast. Cards are tinted only, not blurred, so over the flat canvas they look like near-opaque white panels; the navbar, dialog and menus do blur. (#2273)
+- `pk-tabs` takes `variant="pill"` (Blazor `Variant`): no underline, rounded tabs, and the selected tab raised as a surface with a border and a small shadow, so the selection does not rest on colour alone. It works with every overflow, with `orientation="vertical"`, in right-to-left and in dark theme, and the tabs keep the 44px touch height. The default `line` is unchanged. (#2274)
+
+## [0.44.0] - 2026-12-30
+
+### Added
+
+- The icon sprite gains 15 drawing and image-editing icons: `wand`, `pointer`, `brush`, `eraser`, `type`, `square`, `circle`, `line`, `crop`, `rotate`, `flip-horizontal`, `flip-vertical`, `ruler`, `zoom-in` and `zoom-out`, each with search tags in the gallery. (#2237)
+- `pk-button` has a `stacked` option (`PkButton Stacked`) that puts the icon above a short label, for tool strips; in a vertical `pk-button-group` in single mode the pressed button keeps the filled pressed state. (#2238)
+- `pk-tabs` takes `orientation="vertical"` (and `PkTabs` `Orientation`): the tabs stack in a column on the inline-start side with the panel beside it, as in a settings dialog. The tablist reports `aria-orientation="vertical"`, ArrowDown and ArrowUp move between tabs (Home and End as before), and on a phone the list stacks above the panel at full width. (#2239)
+- `pk-menu-bar` ties several `pk-dropdown` menus into an application menu bar (File, Edit, View): a `role="menubar"` row with one tab stop, Left and Right between menus (opening the neighbour while one is open, also on hover), and a single Menu button on a phone. Blazor: `PkMenuBar`. (#2240)
+- `pk-canvas` items can declare `data-r`, a rotation in degrees about their centre: the selection frame and the eight resize handles follow it, and a round rotate handle above the selected item turns it (Shift snaps to 15 degrees; the keys `[` and `]` turn by 15 degrees, `{` and `}` by one) and fires the cancelable `pk-canvas-rotate` event `{ id, r, done }` for the page to write back; `PkCanvas` has `OnRotate`. A rotated item resizes in its own axes, keeping its angle and the opposite side where it is. (#2241)
+- `pk-toast-stack` has a `--pk-toast-stack-offset-block-start` hook that drops a top stack below a persistent header, so it no longer covers the header buttons; for a `pk-app-shell` header set it to `var(--app-header-h)`. Default 0, nothing moves unless it is set. (#2255)
+- A vertical `pk-button-group` of stacked buttons (a tool strip) becomes one horizontally scrolling row on a phone, about 4.5 tools wide so the next one peeks, and choosing a tool scrolls it into view. (#2256)
+
+### Changed
+
+- Switching between a module with a side nav and one without slides the content column to its new place in 150 ms (a transform, so nothing shifts and no scrollbar appears) instead of jumping by the nav width; nothing moves on a phone or tablet, under reduced motion or on the first draw. `pk-app-shell` also clips its own overflow. (#2215)
+- pk-dropdown: on a phone a long menu uses the room between its trigger and the screen edge instead of the 24rem cap, and every menu that scrolls shows a soft shadow at the edge where items are cut off. The arrow keys now scroll the focused item into view. (#2254)
+- Touch-target sizing (the 44px minimums of buttons, inputs, tabs, menu items, table controls and the rest) now also applies on a coarse pointer with a short screen, such as a phone held sideways (844 x 390); the width layout (menu-bar folding, drawers, collapse="phone") is unchanged. A new named media condition, `(--touch-short)`, stands for it in element CSS. (#2257)
+
+### Fixed
+
+- pk-dialog with nothing in its default slot (a confirm without a message) hides its body, so no empty band or extra rule shows between the header and the footer. (#2242)
+- A dashboard page with tabs no longer flashes every tab panel stacked before the tabs load, which pushed the cards down once on a cold load. (#2244)
+- The canvas selection layer hit-tests a turned item (data-r) by its turned shape: a click and a marquee match where it is drawn, and a move snaps to its bounding box. (#2247)
+
+### Notes
+
+- The `plainkit.icons` package no longer has a total size ceiling. Instead every icon must be unique (name and geometry) and each icon source file must be at most 1024 bytes, checked by the icons test. (#2237)
+
 ## [0.43.0] - 2026-12-23
 
 ### Added

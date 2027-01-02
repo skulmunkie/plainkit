@@ -18,7 +18,10 @@ const srcDir = path.join(root, 'src');
 const repoRoot = path.resolve(root, '..', '..');
 
 const NAME_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/; // kebab-case, no leading/trailing/double hyphen
-// No size limit on the sprite or on a single icon source (owner decision 2026-11-23, #111); the design lints below still apply.
+// No size limit on the sprite, the plainkit.icons package or the number of icons (owner decisions 2026-11-23, #111, and #2237). The rules are per icon:
+// every icon is unique (name and geometry) and each source file is at most MAX_ICON_BYTES (checkCatalogue, run by icons.test.mjs).
+// Chosen from the largest icon at the time, settings.svg at 810 bytes, plus about 25 percent headroom, rounded to 1 KiB.
+export const MAX_ICON_BYTES = 1024;
 
 // The search tags: { <icon name>: [synonym, ...] }, hand-written in core/icons/tags.json (every icon has some; the icons test checks).
 export function loadTags(file = path.join(root, 'tags.json')) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
@@ -45,6 +48,21 @@ export function lintOne({ name, file, text }) {
     return problems;
 }
 
+// Pure: sources in, problem strings out. Names are unique (case-insensitively), no two icons have the same geometry (the markup between <svg> and </svg>,
+// whitespace-normalised), and no source is over MAX_ICON_BYTES.
+export function checkCatalogue(sources) {
+    const problems = [], names = new Map(), shapes = new Map();
+    for (const { name, text } of sources) {
+        const key = name.toLowerCase();
+        if (names.has(key)) problems.push(`duplicate icon name "${name}"`); else names.set(key, name);
+        const bytes = Buffer.byteLength(text, 'utf8');
+        if (bytes > MAX_ICON_BYTES) problems.push(`${name}: ${bytes} bytes is over the per-icon limit of ${MAX_ICON_BYTES}. FIX: simplify the paths.`);
+        const geometry = text.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/\s+/g, " ").replace(/> </g, "><").trim();
+        if (shapes.has(geometry)) problems.push(`${name} has the same geometry as ${shapes.get(geometry)}. FIX: every icon is unique; use the existing one.`); else shapes.set(geometry, name);
+    }
+    return problems;
+}
+
 // Pure: sources in, { svg, names } out. Throws with every lint problem (not just the first) when a source is invalid.
 export function build(sources = loadSources(), tagSource = loadTags()) {
     const problems = sources.flatMap(lintOne);
@@ -56,7 +74,8 @@ export function build(sources = loadSources(), tagSource = loadTags()) {
     const symbols = sources // sprite order: filename order (matches the source folder listing, stable across runs)
         .map(({ name, text }) => `  <symbol id="${name}" viewBox="0 0 24 24">${text.trim().replace(/^<svg viewBox="0 0 24 24">/, '').replace(/<\/svg>$/, '')}</symbol>`)
         .join('\n');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols}\n</svg>\n`;
+    const notice = fs.readFileSync(path.join(root, 'NOTICE.txt'), 'utf8').replace(/\r\n/g, '\n'); // third-party licences that must travel with every copy of the sprite (#2367)
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg">\n<!--\n${notice}-->\n${symbols}\n</svg>\n`;
 
     const spriteBytes = Buffer.byteLength(svg.replace(/\n/g, '\r\n'), 'utf8');
 

@@ -65,6 +65,13 @@
       "prop": "hotkey"
     },
     {
+      "name": "OpenOnFocus",
+      "type": "bool",
+      "default": false,
+      "map": "prop",
+      "prop": "openOnFocus"
+    },
+    {
       "name": "Edge",
       "type": "TrayEdge",
       "default": "bottom",
@@ -82,6 +89,12 @@
       "type": "RenderFragment?",
       "map": "slot",
       "slot": "trailing"
+    },
+    {
+      "name": "PeekContent",
+      "type": "RenderFragment?",
+      "map": "slot",
+      "slot": "peek"
     },
     {
       "name": "LauncherContent",

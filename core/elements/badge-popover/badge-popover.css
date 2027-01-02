@@ -29,3 +29,7 @@
     [part="panel"] { width: calc(100vw - 2 * var(--space-4)); }
     ::slotted([slot="actions"]) { min-block-size: var(--touch-target); }
 }
+@media (--touch-short) {
+    [part="trigger"]::before { inset-block: min(0px, calc((100% - var(--touch-target)) / 2)); inset-inline: min(0px, calc((100% - var(--touch-target)) / 2)); }
+    ::slotted([slot="actions"]) { min-block-size: var(--touch-target); }
+}

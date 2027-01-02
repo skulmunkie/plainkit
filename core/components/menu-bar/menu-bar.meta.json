@@ -1,0 +1,45 @@
+{
+  "tag": "pk-menu-bar",
+  "title": "Menu bar",
+  "group": "Navigation",
+  "tier": "component",
+  "summary": "An application menu bar (File, Edit, View): several pk-dropdown menus in one role=menubar row with a single tab stop, Left/Right between menus, and on a phone one Menu button that folds the row.",
+  "props": [
+    {
+      "name": "label",
+      "type": "string",
+      "default": "",
+      "reflect": true,
+      "description": "The accessible name of the menubar."
+    }
+  ],
+  "slots": [
+    {
+      "name": "",
+      "description": "pk-dropdown children. Each one's trigger is a plain button (slot=\"trigger\",)."
+    }
+  ],
+  "events": [],
+  "parts": [
+    {
+      "name": "toggle",
+      "description": "The Menu button shown below the phone breakpoint."
+    },
+    {
+      "name": "bar",
+      "description": "The role=menubar row."
+    }
+  ],
+  "cssProperties": [],
+  "methods": [],
+  "writes": [
+    { "target": "pk-dropdown trigger buttons", "attributes": ["role", "tabindex"], "why": "role=menuitem (the menubar pattern) and the roving tabindex: only the current top-level item is in the Tab order. Kept when the element disconnects." }
+  ],
+  "a11y": "The row has role=menubar and the triggers role=menuitem (aria-haspopup and aria-expanded come from pk-dropdown). Roving tabindex: one tab stop for the whole bar. ArrowLeft/ArrowRight move between the top-level items and wrap (reversed in right-to-left); with a menu open they open the neighbouring menu and close the first, from the trigger or from inside the menu. ArrowDown (pk-dropdown) opens the focused menu on its first item; Escape closes it and returns focus to its top-level item. Hovering another top-level item opens it only while a menu is already open. Below the phone breakpoint a Menu button (aria-expanded) shows and hides the row.",
+  "examples": [
+    {
+      "title": "File, Edit, View",
+      "html": "<pk-menu-bar label=\"Application\">\n  <pk-dropdown>\n    <button slot=\"trigger\">File</button>\n    <pk-menu-item>New<span slot=\"suffix\">Ctrl+N</span></pk-menu-item>\n    <pk-menu-item>Open<span slot=\"suffix\">Ctrl+O</span></pk-menu-item>\n    <pk-menu-item type=\"divider\"></pk-menu-item>\n    <pk-menu-item>Save<span slot=\"suffix\">Ctrl+S</span></pk-menu-item>\n  </pk-dropdown>\n  <pk-dropdown>\n    <button slot=\"trigger\">Edit</button>\n    <pk-menu-item>Undo<span slot=\"suffix\">Ctrl+Z</span></pk-menu-item>\n    <pk-menu-item>Redo<span slot=\"suffix\">Ctrl+Y</span></pk-menu-item>\n  </pk-dropdown>\n  <pk-dropdown>\n    <button slot=\"trigger\">View</button>\n    <pk-menu-item type=\"checkbox\" checked>Grid</pk-menu-item>\n    <pk-menu-item type=\"checkbox\">Rulers</pk-menu-item>\n  </pk-dropdown>\n</pk-menu-bar>"
+    }
+  ]
+}

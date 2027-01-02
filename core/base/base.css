@@ -4,6 +4,23 @@
     box-sizing: border-box;
 }
 
+/* Scrollbars (#2280, #2295): thin and arrowless everywhere (the arrow buttons of the Windows bar clip at rounded corners). Chromium keeps the arrow buttons with
+   scrollbar-width: thin and lets ::-webkit-scrollbar override the standard properties, so each engine gets one method: the ::-webkit-scrollbar family where it exists
+   (buttons hidden, rounded thumb), scrollbar-width and scrollbar-color elsewhere (Firefox). Custom properties inherit into the shadow trees; the same rules sit in RESET
+   in js/element.js. A rule that hides the bar (scrollbar-width: none) is more specific and still wins. */
+@supports selector(::-webkit-scrollbar) {
+    *::-webkit-scrollbar { width: var(--space-2); height: var(--space-2); }
+    *::-webkit-scrollbar-button { display: none; }
+    *::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-muted) 55%, transparent); border-radius: var(--radius-lg); }
+}
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--color-muted) 55%, transparent) transparent;
+    }
+}
+
 html, body {
     margin: 0;
     padding: 0;
@@ -150,3 +167,6 @@ pk-cta-band { padding: var(--space-4); }
 pk-quote > blockquote { display: flow-root; margin: 0 0 var(--space-3); padding-inline-start: var(--space-4); border-inline-start: 3px solid var(--color-accent); font-size: var(--text-lg); }
 pk-quote[size=large] > blockquote { font-size: var(--text-h2); }
 pk-quote:not(:defined) > [slot] { display: block; padding-inline-start: var(--space-4); }
+/* A menu bar title is the author's own button, so it is drawn from here (an outer rule beats ::slotted), the same before and after the element upgrades. */
+pk-menu-bar > pk-dropdown > [slot="trigger"] { font: inherit; color: var(--color-text); background: none; border: 0; border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); min-block-size: var(--nav-item-min-h, 0); min-inline-size: var(--nav-item-min-h, 0); cursor: pointer; }
+pk-menu-bar > pk-dropdown > [slot="trigger"]:hover, pk-menu-bar > pk-dropdown[open] > [slot="trigger"] { background: var(--color-surface-alt); }

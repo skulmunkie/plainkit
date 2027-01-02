@@ -13,11 +13,10 @@
 
 const sheets = new Map();
 export const sheetFor = css => sheets.get(css) ?? (s => (s.replaceSync(css), sheets.set(css, s), s))(new CSSStyleSheet());
-export const RESET = ':host{display:inline-block}:host([hidden]){display:none}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}';
 
 import { kebab, camel, coerce, parseBindings, bindValue } from './element-core.js';
-import { createLogger, isLogEnabled } from './log.js';
-export { kebab, camel, coerce, parseBindings, bindValue };
+import { createLogger, isLogEnabled, RESET } from './log.js';
+export { kebab, camel, coerce, parseBindings, bindValue, RESET };
 
 // One logger per tag (scope = the tag name), so a warning says which element spoke.
 const loggers = {};

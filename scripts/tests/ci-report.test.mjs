@@ -20,7 +20,7 @@ test('a failed job lists its checks, FIX lines, excerpt and log link under the m
 
 test('a job that failed outside the checks says so and points at the log', () => {
     const r = buildReport({ needs: { dotnet: { result: 'failure', outputs: {} } }, jobs: [], runUrl: 'https://example.test/run' });
-    assert.ok(r.body.includes('failed outside them') && r.body.includes('https://example.test/run') && r.body.includes('gh run view'));
+    assert.ok(r.body.includes('failed outside them') && /https:\/\/example\.test\/run/.test(r.body) && r.body.includes('gh run view'));
 });
 
 test('a pack failure is marked not required; a flaky pass is reported', () => {

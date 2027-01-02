@@ -157,7 +157,7 @@ export function compileChangelog(text, fragments, version, date) {
     if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) throw new Error(`"${version}" is not a SemVer version`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`"${date}" is not a date (YYYY-MM-DD)`);
     text = lf(text);
-    if (new RegExp(`^## \\[${version.replace(/[.+]/g, '\\$&')}\\]`, 'm').test(text)) throw new Error(`CHANGELOG.md already has a section for ${version}`);
+    if (new RegExp(`^## \\[${version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]`, 'm').test(text)) throw new Error(`CHANGELOG.md already has a section for ${version}`);
     const start = text.search(/^## \[Unreleased\][^\n]*$/m);
     if (start < 0) throw new Error('CHANGELOG.md has no "## [Unreleased]" heading');
     const afterHeading = text.indexOf('\n', start) + 1;

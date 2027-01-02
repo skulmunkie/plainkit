@@ -99,11 +99,20 @@ export const formCases = [
         const c = await t.mount('<pk-input clearable value="x"></pk-input>');
         t.ok(c.hasAttribute('has-value')); c.part('clear').click(); await t.settle(); t.eq(c.value, ''); t.ok(!c.hasAttribute('has-value'));
         const p = await t.mount('<pk-input type="password" reveal value="s3"></pk-input>');
-        t.eq(p.part('control').type, 'password'); p.part('reveal').click(); await t.settle(); t.eq(p.part('control').type, 'text'); t.eq(p.part('reveal').getAttribute('aria-pressed'), 'true');
+        t.eq(p.part('control').type, 'password'); p.part('reveal').click(); for (let i = 0; i < 100 && p.part('control').type !== 'text'; i++) await new Promise(r => setTimeout(r, 10)); await t.settle(); // the reveal code is a lazy part (#2362)
+        t.eq(p.part('control').type, 'text'); t.eq(p.part('reveal').getAttribute('aria-pressed'), 'true');
         p.part('reveal').click(); await t.settle(); t.eq(p.part('control').type, 'password');
         const n = await t.mount('<pk-input type="number" stepper min="0" max="2" value="1"></pk-input>');
         n.part('step-up').click(); await t.settle(); t.eq(n.value, '2'); t.ok(n.part('step-up').disabled, 'disabled at the maximum');
         n.part('step-down').click(); n.part('step-down').click(); await t.settle(); t.eq(n.value, '0'); t.ok(n.part('step-down').disabled);
+    }],
+
+    ['input: the money and reveal parts load on demand without showing a raw amount or losing a first click (#2340)', async t => {
+        const el = await t.mount('<pk-input label="Cost" format="money" value="1234.5"></pk-input>'), seen = new Set();
+        for (let i = 0; i < 20 && el.part('control').value !== '1,234.50'; i++) { seen.add(el.part('control').value); await new Promise(r => setTimeout(r, 10)); }
+        t.eq(el.part('control').value, '1,234.50'); t.ok(!seen.has('1234.5'), 'the plain number never shows while loading');
+        const p = await t.mount('<pk-input type="password" reveal value="s3"></pk-input>'); p.part('reveal').click(); await new Promise(r => setTimeout(r, 200)); await t.settle();
+        t.eq(p.part('control').type, 'text', 'the first click reveals');
     }],
 
     ['input: select-on-focus selects the value on focus and keeps it through the mouse-up', async t => {
@@ -156,7 +165,8 @@ export const formCases = [
 
     ['input: money shows the plain number while editing and the formatted amount when left, and keeps the number in value', async t => {
         const el = await t.mount('<pk-input format="money" value="1234.5"></pk-input>');
-        const i = el.part('control'); t.eq(i.value, '1,234.50'); t.eq(el.part('currency').textContent, '$');
+        const i = el.part('control'); for (let n = 0; n < 100 && !i.value; n++) await new Promise(r => setTimeout(r, 10)); // the money code is a lazy part (#2375)
+        t.eq(i.value, '1,234.50'); t.eq(el.part('currency').textContent, '$');
         i.dispatchEvent(new Event('focus')); await t.settle(); t.eq(i.value, '1234.5');
         await type(t, i, '$99.999'); t.eq(el.value, '99.999');
         i.dispatchEvent(new Event('blur')); await t.settle(); t.eq(i.value, '100.00'); t.eq(el.value, '99.999');
@@ -262,6 +272,18 @@ export const formCases = [
         t.eq(s.style.getPropertyValue('--f'), '0.25'); s.part('control').value = '60'; s.part('control').dispatchEvent(ev('input')); await t.settle(); t.eq(s.value, 60); t.eq(new FormData(host.firstElementChild).get('s'), '60');
         const lo = d.part('control'); lo.value = '95'; lo.dispatchEvent(ev('input')); await t.settle();
         t.eq(d.valueLow, 80, 'the low thumb stops at the high one'); t.eq(new FormData(host.firstElementChild).getAll('d').join(','), '80,80'); t.eq(d.part('output').textContent, '80 to 80');
+    }],
+
+    ['range: orientation=vertical is a tall track with aria-orientation and the fill growing upward; horizontal is unchanged', async t => {
+        const host = t.stage('<div><pk-range id="v" orientation="vertical" label="Size" value="25"></pk-range><pk-range id="h" label="Flat" value="25"></pk-range></div>'); await t.load(host); await t.settle();
+        const v = host.querySelector('#v'), h = host.querySelector('#h');
+        const vi = v.part('control'), vr = vi.getBoundingClientRect(), hr = h.part('control').getBoundingClientRect();
+        t.ok(vr.height > vr.width * 3, 'the vertical track is taller than wide: ' + vr.width + 'x' + vr.height); t.ok(hr.width > hr.height * 3, 'horizontal stays wide');
+        t.eq(vi.getAttribute('aria-orientation'), 'vertical'); t.ok(!h.part('control').hasAttribute('aria-orientation'));
+        t.eq(getComputedStyle(vi).writingMode, 'vertical-lr'); t.eq(getComputedStyle(vi).direction, 'rtl'); t.eq(getComputedStyle(vi).touchAction, 'pan-x');
+        t.ok(getComputedStyle(v.part('track')).backgroundImage.includes('to top'), 'the fill grows from the bottom');
+        v.value = 100; await t.settle(); t.eq(v.style.getPropertyValue('--f'), '1'); v.value = 0; await t.settle(); t.eq(v.style.getPropertyValue('--f'), '0');
+        v.setAttribute('orientation', 'horizontal'); await t.settle(); t.ok(!vi.hasAttribute('aria-orientation'), 'removed again');
     }],
 
     ['rating: stars are radios, choosing sets value, readonly is an image with a text alternative', async t => {
@@ -491,6 +513,63 @@ export const formCases = [
         const [a, b] = g.querySelectorAll('pk-button'); b.click(); await t.settle(); t.ok(b.pressed && !a.pressed); b.click(); await t.settle(); t.ok(b.pressed, 'the pressed one cannot be released'); t.eq(g.part('group').getAttribute('role'), 'group');
     }],
 
+    ['button stacked: the icon sits above the label, centred, in a vertical single-mode group with a distinct pressed state, a kept name and an unclipped focus ring', async t => {
+        const ic = '<svg slot="start" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>';
+        const g = await t.mount('<pk-button-group orientation="vertical" mode="single" label="Tools"><pk-button stacked toggle pressed variant="plain" block>' + ic + 'Pen</pk-button><pk-button stacked toggle variant="plain" block>' + ic + 'Line</pk-button></pk-button-group>'); await t.load(g);
+        const [a, b] = g.querySelectorAll('pk-button'); await t.load(a); await t.load(b); await t.settle();
+        const ctl = a.part('control'), svg = a.querySelector('svg').getBoundingClientRect(), lbl = a.shadowRoot.querySelector('.lbl').getBoundingClientRect(), box = ctl.getBoundingClientRect();
+        t.ok(svg.bottom <= lbl.top + 0.5, 'the icon is above the label');
+        t.ok(Math.abs((svg.left + svg.width / 2) - (box.left + box.width / 2)) <= 1.5 && Math.abs((lbl.left + lbl.width / 2) - (box.left + box.width / 2)) <= 1.5, 'icon and label are centred');
+        t.ok(box.height >= parseFloat(getComputedStyle(ctl).minHeight) - 0.5 && box.height > svg.height + lbl.height - 1, 'the button is as tall as its icon and label together');
+        const pa = getComputedStyle(ctl).backgroundColor; b.click(); await t.settle();
+        t.ok(b.pressed && !a.pressed, 'single mode moved the pressed state');
+        t.ok(getComputedStyle(b.part('control')).backgroundColor !== getComputedStyle(a.part('control')).backgroundColor && getComputedStyle(b.part('control')).backgroundColor === pa, 'pressed and unpressed look different');
+        t.eq(b.part('control').getAttribute('aria-pressed'), 'true'); t.eq(b.textContent.trim(), 'Line', 'the label text is the name');
+        b.focus(); await t.settle(); t.ok(getComputedStyle(b.part('control')).outlineStyle !== 'none', 'the focus ring shows');
+    }],
+
+    // #2256: a vertical single-mode group is a tool strip on a wide screen and one scrolling row on a phone, the last visible tool cut off.
+    ['button-group tool strip (#2256): vertical at 1280; at 375 one scrolling row with the last visible tool cut off, the chosen tool scrolled into view, aria-pressed kept, also right to left', async t => {
+        const open = async (w, dir) => {
+            const host = t.stage(''), f = document.createElement('iframe');
+            f.title = 'tool strip at ' + w; f.style.cssText = 'width:' + w + 'px;height:400px;border:0;display:block';
+            f.src = new URL('./button-group-frame.html', import.meta.url).href;
+            await new Promise(r => { f.addEventListener('load', r, { once: true }); host.append(f); });
+            const win = f.contentWindow; if (dir) win.document.documentElement.dir = dir;
+            await Promise.all(['pk-button-group', 'pk-button'].map(n => win.customElements.whenDefined(n)));
+            await new Promise(r => setTimeout(r, 300));
+            return win.document.getElementById('g');
+        };
+        const wide = await open(1280), wb = [...wide.querySelectorAll('pk-button')].map(b => b.getBoundingClientRect());
+        t.ok(wb[1].top >= wb[0].bottom - 1 && Math.abs(wb[1].left - wb[0].left) < 1, 'at 1280 the tools stack top to bottom');
+        for (const dir of ['ltr', 'rtl']) {
+            const g = await open(375, dir), row = g.part('group'), bs = [...g.querySelectorAll('pk-button')], rect = row.getBoundingClientRect();
+            const rs = bs.map(b => b.getBoundingClientRect());
+            t.ok(Math.abs(rs[1].top - rs[0].top) < 1, dir + ': at 375 the tools share one row');
+            t.ok(row.scrollWidth > row.clientWidth + 1, dir + ': the row scrolls (' + row.scrollWidth + ' > ' + row.clientWidth + ')');
+            const cut = rs.find(r => dir === 'rtl' ? r.left < rect.left - 1 && r.right > rect.left + 1 : r.right > rect.right + 1 && r.left < rect.right - 1);
+            t.ok(cut, dir + ': the last visible tool is cut by the row edge');
+            t.ok(rs.every(r => r.height >= 43.5 && r.width >= 43.5), dir + ': every tool is at least 44px');
+            t.eq(bs.filter(b => b.part('control').getAttribute('aria-pressed') === 'true').length, 1, dir + ': exactly one tool is pressed');
+            bs[6].click(); await new Promise(r => setTimeout(r, 400));
+            t.ok(bs[6].pressed && !bs[0].pressed, dir + ': choosing the last tool presses it');
+            const r6 = bs[6].getBoundingClientRect(); t.ok(r6.left >= rect.left - 1 && r6.right <= rect.right + 1, dir + ': the chosen tool is scrolled fully into view');
+        }
+    }],
+
+    // #2267: phone="column" keeps the strip a column at phone width too (the row layout also applies to a phone held sideways, which a browser case cannot emulate: the scenario button-group-tool-strip measures it).
+    ['button-group tool strip (#2267): phone="column" keeps the vertical strip at 375 and at 1280', async t => {
+        for (const w of [375, 1280]) {
+            const host = t.stage(''), f = document.createElement('iframe');
+            f.title = 'column strip at ' + w; f.style.cssText = 'width:' + w + 'px;height:400px;border:0;display:block';
+            f.src = new URL('./button-group-frame.html', import.meta.url).href;
+            await new Promise(r => { f.addEventListener('load', r, { once: true }); host.append(f); });
+            const win = f.contentWindow; await Promise.all(['pk-button-group', 'pk-button'].map(n => win.customElements.whenDefined(n)));
+            const g = win.document.getElementById('g'); g.setAttribute('phone', 'column'); await new Promise(r => setTimeout(r, 300));
+            const rs = [...g.querySelectorAll('pk-button')].map(b => b.getBoundingClientRect());
+            t.ok(rs[1].top >= rs[0].bottom - 1 && Math.abs(rs[1].left - rs[0].left) < 1, w + ': the tools stack top to bottom with phone=column');
+        }
+    }],
     ['button-group: single mode works as a segmented control (value per button, pk-toggle bubbles to the group)', async t => {
         const g = await t.mount('<pk-button-group mode="single" label="Theme"><pk-button toggle pressed value="dark">Dark</pk-button><pk-button toggle value="light">Light</pk-button></pk-button-group>'); await t.load(g);
         const [d, l] = g.querySelectorAll('pk-button'); const seen = []; g.addEventListener('pk-toggle', e => { if (e.detail.pressed) seen.push(e.detail.value); });

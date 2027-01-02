@@ -271,6 +271,7 @@ const WIDTH_FIX = 'the emulated viewport was not applied; re-run, and report it 
  */
 async function playScenario(cdp, { port, sc, vp, theme, out, manifest, timeout, phases }) {
     const tag = `scenario-${sc.name}`;
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }); // a { device } step of the scenario before this one must not leak into it
     await cdp.send('Emulation.setEmulatedMedia', mediaParams('')); // a { media } step of the scenario before this one must not leak into it
     // Where the time goes (issue #750): open and ready, fixed waits, settles, measured audit, screenshot; the rest (input events, applying a step) is `steps`, see phasesOf.
     const timed = async (key, fn) => { const t = Date.now(); try { return await fn(); } finally { phases[key] = (phases[key] ?? 0) + Date.now() - t; } };
@@ -304,6 +305,12 @@ async function playScenario(cdp, { port, sc, vp, theme, out, manifest, timeout, 
         } else if ('resize' in step) {
             // A real viewport width (the frame's media queries answer to it); the height stays that of the combination.
             await cdp.send('Emulation.setDeviceMetricsOverride', { width: step.resize, height: vp.height, deviceScaleFactor: 1, mobile: false });
+            await settle();
+        } else if ('device' in step) {
+            // A whole emulated screen: size and, with touch, a coarse pointer and no hover (what a phone reports), so (pointer: coarse) rules answer to it.
+            const d = step.device;
+            await cdp.send('Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: 1, mobile: false });
+            await cdp.send('Emulation.setTouchEmulationEnabled', d.touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
             await settle();
         } else if ('media' in step) {
             await cdp.send('Emulation.setEmulatedMedia', mediaParams(step.media));

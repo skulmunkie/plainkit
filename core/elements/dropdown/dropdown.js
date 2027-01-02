@@ -35,7 +35,7 @@ export default Base => class extends Base {
         const menu = this.part('menu');
         this.stop(); this.aria2();
         if (!this.open) { unplace(menu); return; }
-        const t = this.trigger; const options = { placement: this.placement, offset: 4 };
+        const t = this.trigger; const options = { placement: this.placement, offset: 4, fit: true };
         if (t) { place(t, menu, options); this.$au = autoUpdate(t, menu, options); }
         this.$o = onOutside([this], e => this.request(e.type === 'keydown' ? 'escape' : 'outside'));
         if (this.$kb) rows(this)[0]?.focus({ preventScroll: true });
@@ -51,6 +51,6 @@ export default Base => class extends Base {
         }
         if (!this.open) return;
         if (e.key === 'Tab') { this.request('tab'); return; }
-        moveFocus(e, rows(this), this.$s);
+        moveFocus(e, rows(this), this.$s, undefined, el => { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' }); });
     }
 };

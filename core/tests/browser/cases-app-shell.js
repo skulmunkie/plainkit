@@ -146,6 +146,9 @@ export const appShellCases = [
         const o = await demo(t, 1280, { hash: '#/orders' }); await wait(600);
         t.ok(!o.d.querySelector('pk-app-shell').hasAttribute('nav-hidden') && o.nav().getBoundingClientRect().width > 100, 'hint absent: the rail stays');
         const b = await cls(o.win); t.ok(b < 0.01, `cold #/orders shifted ${b.toFixed(4)} (expected < 0.01)`);
+        // Issue 2371: the orders list is a cards table, and on a phone its layout rules apply, so it must draw with them at once.
+        const p = await demo(t, 375, { hash: '#/orders' }); await wait(600);
+        const c = await cls(p.win); t.ok(c < 0.01, `cold #/orders on a phone shifted ${c.toFixed(4)} (expected < 0.01)`);
         const host = t.stage(''), f = document.createElement('iframe');
         f.style.cssText = 'width:1280px;height:600px;border:0;display:block';
         f.srcdoc = '<!doctype html><link rel="stylesheet" href="' + new URL('../../plainkit.css', import.meta.url).href + '"><div id="app"></div>';
@@ -245,7 +248,7 @@ export const appShellCases = [
         }
     }],
 
-    ['mountApp: the first page needs at most 3 sequential module requests, a loaded module none, chunks stay inside the CPU-scaled 300 ms / 100 ms ceilings, and nothing shifts on first load or across a module switch (CLS 0)', async t => retryCase(async () => {
+    ['mountApp: the first page needs at most 3 sequential module requests, a loaded module none, chunks stay inside the CPU-scaled 300 ms / 100 ms ceilings, and nothing shifts on first load or across a module switch, nav toggles included (CLS 0)', async t => retryCase(async () => {
         // The request depth above is the deterministic protection; the 300 ms and 100 ms budgets are a sanity ceiling that an idle machine must meet and a loaded one gets them stretched by how much slower a fixed workload runs right now (cpu-scale.js, #1247).
         const scale0 = cpuScale();
         const s = await demo(t, 1280, { hash: '#/orders' });
@@ -257,22 +260,17 @@ export const appShellCases = [
         po.observe({ type: 'layout-shift', buffered: true });
         await wait(600);
         const jsCount = () => s.win.performance.getEntriesByType('resource').filter(e => e.initiatorType !== 'fetch' && /\.js(\?|$)/.test(e.name)).length;
-        // Each route change is recorded with the time it began and whether the shell's nav-hidden flipped, so a shift is attributed to its step by its own timestamp (the observer delivers late).
+        // Each route change is recorded with whether the shell's nav-hidden flipped.
         const shell = s.d.querySelector('pk-app-shell'), navShown = () => !shell.hasAttribute('nav-hidden'), steps = [];
         for (const to of ['#/reports', '#/overview', '#/orders/7', '#/reports/exports', '#/orders']) {
-            const before = navShown(), left0 = s.main().getBoundingClientRect().left, t0 = s.win.performance.now();
+            const before = navShown();
             await s.go(to);
-            steps.push({ to, t0, toggled: navShown() !== before, navW: Math.abs(s.main().getBoundingClientRect().left - left0) });
+            steps.push({ to, toggled: navShown() !== before });
         }
         const loaded = jsCount();
-        // Exemption, deliberate and narrow (the nav-toggle follow-up, see #2215): a module switch between a module with a side nav and one without flips nav-hidden, and the page takes or gives back the nav column, so the page content moves sideways by the nav width. Real users' CLS excludes shifts within 500 ms of an input, and this case drives routes by hash, so it would count them. Everything else stays at CLS 0: first load and every switch that keeps the nav state; a toggle step may shift only content that moves horizontally by the nav width (checked below, so any other shift on it still fails).
-        const stepOf = e => [...steps].reverse().find(x => e.startTime >= x.t0);
-        const counted = shifts.filter(e => !e.hadRecentInput), toggleShifts = counted.filter(e => stepOf(e)?.toggled), plain = counted.filter(e => !stepOf(e)?.toggled);
-        const cls = plain.reduce((n, e) => n + e.value, 0);
-        const navToggles = steps.filter(x => x.toggled);
-        t.ok(navToggles.length >= 2, `the route sequence toggles the nav in both directions (${navToggles.map(x => x.to).join(', ')})`);
-        const stray = toggleShifts.flatMap(e => (e.sources || []).filter(x => { const p = x.previousRect, c = x.currentRect, w = stepOf(e).navW; return !(w > 100 && Math.abs(Math.abs(c.left - p.left) - w) <= 1 && Math.abs(c.top - p.top) <= 1 && Math.abs(c.height - p.height) <= 1); }));
-        t.ok(toggleShifts.length > 0 && stray.length === 0, `a nav toggle shifts only the content column, sideways by the nav width (${toggleShifts.length} shifts; stray: ${stray.map(x => `${Math.round(x.previousRect.left)},${Math.round(x.previousRect.top)} ${Math.round(x.previousRect.width)}x${Math.round(x.previousRect.height)} -> ${Math.round(x.currentRect.left)},${Math.round(x.currentRect.top)} ${Math.round(x.currentRect.width)}x${Math.round(x.currentRect.height)}`).join('; ') || 'none'})`);
+        // A nav toggle slides the column (transform, #2215), so every step, a toggle included, shifts nothing.
+        const navToggles = steps.filter(x => x.toggled), cls = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0), plain = shifts.filter(e => !e.hadRecentInput);
+        t.ok(navToggles.length >= 2, `the route sequence toggles the nav in both directions (${navToggles.map(x => x.to).join(", ")})`);
         // The observer is proved live: a deliberate shift is counted.
         const probe = s.d.createElement('div'); probe.textContent = 'x'; s.main().prepend(probe); probe.style.height = '120px';
         // The entry arrives after the next frame: wait for it (a busy machine is late), not a fixed 300 ms.
@@ -294,6 +292,46 @@ export const appShellCases = [
         t.ok(ms('reports')[0] <= first, `the first load of the reports chunk took ${ms('reports')[0]?.toFixed(0)} ms, budget ${first.toFixed(0)}`);
         const warm = [...ms('orders').slice(1), ...ms('reports').slice(1), ...ms('overview').slice(1)];
         t.ok(warm.length >= 3 && Math.max(...warm) <= warmMs, `route changes to a loaded module took at most ${Math.max(...warm).toFixed(0)} ms (${warm.map(x => x.toFixed(0)).join(', ')}), budget ${warmMs.toFixed(0)}`);
+    })],
+
+    // #2215: a module switch between a nav and a no-nav module slides the main column (transform only) instead of jumping: no layout shift, no scrollbar, nothing at 375, nothing under reduced motion, right-to-left the same.
+    ['mountApp nav toggle slide (#2215): a hash-driven switch between a module with a nav and one without shifts nothing at 1280 and in right-to-left, never shows a scrollbar, plays nothing at 375 or under reduced motion', async t => retryCase(async () => {
+        const run = async (width, { rtl = false, reduced = false } = {}) => {
+            const s = await demo(t, width, { hash: '#/orders' });
+            if (rtl) s.d.documentElement.dir = 'rtl';
+            if (reduced) { const mm = s.win.matchMedia.bind(s.win); s.win.matchMedia = q => /prefers-reduced-motion/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : mm(q); }
+            await wait(300);
+            const shell = s.d.querySelector('pk-app-shell'), main = shell.shadowRoot.querySelector('[part=main]'), de = s.d.documentElement, edge = () => { const r = main.getBoundingClientRect(); return rtl ? r.right : r.left; }, t0 = s.win.performance.now();
+            const shifts = [], po = new s.win.PerformanceObserver(l => shifts.push(...l.getEntries().filter(e => e.startTime >= t0))); po.observe({ type: 'layout-shift', buffered: true });
+            const out = { anims: 0, scroll: false, jumps: [], toggles: 0 };
+            for (const to of ['#/reports', '#/overview', '#/orders/7']) { 
+                const hidden0 = shell.hasAttribute('nav-hidden'), left0 = edge();
+                let done = false, first = true; const go = s.go(to).then(() => { done = true; });
+                while (!done) {
+                    await new Promise(r => s.win.requestAnimationFrame(r));
+                    if (shell.hasAttribute('nav-hidden') === hidden0) continue;
+                    if (first) { first = false; out.toggles++; out.jumps.push(Math.abs(edge() - left0)); }
+                    out.anims = Math.max(out.anims, main.getAnimations().length);
+                    if (de.scrollWidth > de.clientWidth || s.d.body.scrollWidth > s.d.body.clientWidth + 2) out.scroll = `${de.scrollWidth}/${de.clientWidth}`;
+                }
+                await go;
+            }
+            await wait(300); po.disconnect();
+            out.cls = shifts.filter(e => !e.hadRecentInput).reduce((n, e) => n + e.value, 0);
+            return out;
+        };
+        const wide = await run(1280);
+        t.ok(wide.toggles === 2, `the sequence toggled the nav twice (${wide.toggles})`);
+        t.ok(wide.anims > 0, 'a nav toggle plays a slide on the main column at 1280');
+        t.ok(wide.cls < 0.001, `layout shift across the nav toggles at 1280 is ${wide.cls.toFixed(4)}, expected 0`);
+        t.ok(!wide.scroll, `no horizontal scrollbar at any frame of the slide (${wide.scroll})`);
+        t.ok(wide.jumps.every(j => j <= 2), `the column starts the slide where it was (jumps ${wide.jumps.map(j => j.toFixed(1)).join(', ')} px)`);
+        const rtl = await run(1280, { rtl: true });
+        t.ok(rtl.anims > 0 && !rtl.scroll && rtl.jumps.every(j => j <= 2), `right-to-left slides from the inline-start edge too (CLS in right-to-left is not asserted: the page widens by itself when the direction flips after load, measured ${rtl.cls.toFixed(3)}): anims ${rtl.anims}, CLS ${rtl.cls.toFixed(4)}, scrollbar ${rtl.scroll}, jumps ${rtl.jumps.map(j => j.toFixed(1)).join(', ')}`);
+        const phone = await run(375);
+        t.eq(phone.anims, 0, 'no slide at 375 (the nav is a drawer)');
+        const still = await run(1280, { reduced: true });
+        t.eq(still.anims, 0, 'no slide under prefers-reduced-motion: reduce (matchMedia stubbed: the harness cannot emulate it)');
     })],
 
     ['mountApp: a cold load of a module that declares nav: false draws without the nav column and shifts nothing (CLS 0)', async t => retryCase(async () => {
@@ -928,4 +966,123 @@ export const appShellCases = [
         search.style.setProperty('--pk-button-border', 'red'); await t.settle();
         t.ok(!bare(bd(expand)), '--pk-button-border on the host reaches the collapsed button');
     }],
+// Bottom navigation (#2252): a floating glass bar below the wide breakpoint, drawn from the slotted side nav's rows. Each case opens the demo app at a width and gives its side nav a known set of rows.
+    ...(() => {
+        const ROWS = (n, current = 0) => Array.from({ length: n }, (_, i) => `<pk-nav-item href="#/orders/r${i}"${i === current ? ' current' : ''}><pk-icon slot="icon" name="document"></pk-icon>Row ${i}</pk-nav-item>`).join('');
+        const barOf = async (t, width, rows, mode = 'labels', { hash = '#/orders', expectBar = true } = {}) => {
+            const s = await demo(t, width, { hash });
+            const shell = s.d.querySelector('pk-app-shell'), nav = s.nav();
+            nav.setHTMLUnsafe(rows);
+            shell.setAttribute('bottom-nav', mode);
+            await until(() => shell.shadowRoot.querySelector('[part="bottom-nav"]:not([hidden]) > *') || mode === 'off' || !expectBar, 'the bottom bar', 80); await wait(200);
+            return { ...s, shell, bar: () => { const b = shell.shadowRoot.querySelector('[part="bottom-nav"]'); return b && !b.hidden ? b : null; } };
+        };
+        return [
+            ['bottom nav step 2 (#2252): a row with children is a bar trigger that opens its own child menu upward; the current child marks the trigger; a branch is not a link', async t => {
+                const branch = '<pk-nav-item><pk-icon slot="icon" name="document"></pk-icon>Reports<pk-nav-item slot="children" href="#/r/a">Sales</pk-nav-item><pk-nav-item slot="children" href="#/r/b" current>Costs</pk-nav-item></pk-nav-item>';
+                const s = await barOf(t, 375, ROWS(1, -1) + branch + ROWS(1, -1)), bar = s.bar(); await s.win.customElements.whenDefined('pk-dropdown');
+                t.eq(bar.querySelectorAll('a[href]').length, 2, 'two links and one branch trigger'); const dd = bar.querySelectorAll('pk-dropdown'); t.eq(dd.length, 1, 'one dropdown, no More');
+                const trigger = dd[0].querySelector('[slot="trigger"]'); t.ok(trigger.textContent.includes('Reports'), 'labelled by the row'); t.eq(trigger.getAttribute('aria-current'), 'true', 'a current child marks the trigger');
+                t.eq(trigger.getAttribute('aria-haspopup'), 'menu', 'a menu button'); t.eq(trigger.getAttribute('aria-expanded'), 'false', 'collapsed');
+                t.eq([...dd[0].querySelectorAll('pk-menu-item')].map(m => m.textContent.trim()).join(), 'Sales,Costs', 'lists exactly the children');
+                const r = trigger.getBoundingClientRect(); t.ok(r.width >= 44 && r.height >= 44, 'target at least 44px');
+                trigger.click(); await wait(700); t.ok(dd[0].open, 'opens'); t.eq(trigger.getAttribute('aria-expanded'), 'true', 'expanded');
+                const menu = dd[0].shadowRoot.querySelector('[part="menu"]').getBoundingClientRect(); t.ok(menu.bottom <= r.top + 2 && menu.top >= 0, 'above the trigger, inside the viewport');
+                s.d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); dd[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200); t.ok(!dd[0].open, 'Escape closes'); t.ok(s.shell.shadowRoot.activeElement === trigger || s.d.activeElement === trigger || trigger.matches(':focus'), 'focus returns to the trigger');
+            }],
+            ['bottom nav step 2 (#2252): a badge on a row is mirrored on its bar item and named for assistive tech, and follows a change', async t => {
+                const s = await barOf(t, 375, '<pk-nav-item href="#/a"><pk-icon slot="icon" name="document"></pk-icon>Inbox<span slot="badge">3</span></pk-nav-item>' + ROWS(2, -1)), a = s.bar().querySelector('a[href]');
+                const b = a.querySelector('[data-badge]'); t.ok(b && b.textContent === '3', 'the badge shows 3'); t.ok(/3/.test(a.getAttribute('aria-label') || a.textContent), 'the count is in the name'); t.ok(b.getBoundingClientRect().width > 0, 'drawn');
+                s.nav().querySelector('[slot="badge"]').textContent = '9'; await wait(200); t.eq(s.bar().querySelector('a[href] [data-badge]').textContent, '9', 'follows the row');
+                s.nav().querySelector('[slot="badge"]').remove(); await wait(200); t.ok(!s.bar().querySelector('[data-badge]'), 'gone with the row badge');
+            }],
+            ['bottom nav step 2 (#2252): while a text field in the body has focus the bar is hidden without moving anything, and returns on blur; arrow keys move along the bar; a row with no icon is said once', async t => {
+                const s = await barOf(t, 375, ROWS(4)), bar = s.bar(), body = s.shell.shadowRoot.querySelector('[part="body"]'), before = bar.getBoundingClientRect(), top = body.scrollTop;
+                const input = s.d.createElement('input'); input.type = 'text'; s.shell.append(input); input.focus({ preventScroll: true }); await wait(150);
+                t.eq(getComputedStyle(bar).visibility, 'hidden', 'hidden while typing'); const mid = bar.getBoundingClientRect(); t.ok(mid.top === before.top && mid.height === before.height, 'no layout shift'); t.eq(body.scrollTop, top, 'no scroll jump');
+                input.blur(); await wait(150); t.eq(getComputedStyle(bar).visibility, 'visible', 'back on blur');
+                const cb = s.d.createElement('input'); cb.type = 'checkbox'; s.shell.append(cb); cb.focus({ preventScroll: true }); await wait(100); t.eq(getComputedStyle(bar).visibility, 'visible', 'a checkbox raises no keyboard');
+                const links = [...bar.querySelectorAll('a[href]')]; links[0].focus(); const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
+                key(links[0], 'ArrowRight'); t.ok(bar.matches(':focus-within') && bar.getRootNode().activeElement === links[1], 'ArrowRight moves to the next item'); key(links[1], 'End'); t.ok(bar.getRootNode().activeElement === links[3], 'End goes to the last'); key(links[3], 'Home'); t.ok(bar.getRootNode().activeElement === links[0], 'Home goes to the first');
+                const warns = []; const w = s.win.console.warn; s.win.console.warn = (...a) => { warns.push(a.join(' ')); }; s.nav().insertAdjacentHTML('beforeend', '<pk-nav-item href="#/x">Lonely</pk-nav-item>'); await wait(250); s.nav().querySelector('[current]')?.removeAttribute('current'); await wait(200); s.win.console.warn = w;
+                t.eq(warns.filter(m => m.includes('Lonely')).length, 1, 'the row with no icon is warned about once: ' + warns.join(' | '));
+            }],
+            ['bottom nav step 2 (#2252): bottom-nav-overflow="scroll" keeps every row on the bar in a scrolling, inset pill with the next item half cut, no More, the current row scrolled into view (also right-to-left) and the focused item kept in view by the arrow keys', async t => {
+                const s = await barOf(t, 375, ROWS(8, 7)); const h0 = s.bar().getBoundingClientRect().height; s.shell.setAttribute('bottom-nav-overflow', 'scroll'); await wait(300);
+                const bar = s.bar(), track = bar.querySelector('[data-track]'); t.ok(track, 'a scrolling track'); const links = [...bar.querySelectorAll('a[href]')]; t.eq(links.length, 8, 'all eight rows stay on the bar'); t.ok(!bar.querySelector('pk-dropdown'), 'no More');
+                const br = bar.getBoundingClientRect(), shell = s.shell.getBoundingClientRect(); t.ok(br.left >= 8 && br.right <= shell.right - 8, 'still inset'); t.ok(Math.abs(br.height - h0) <= 1, 'same height as the More bar: no layout shift');
+                t.ok(track.scrollWidth > track.clientWidth, 'it scrolls'); for (const a of links) { const r = a.getBoundingClientRect(); t.ok(r.width >= 44 && r.height >= 44, 'target at least 44px'); }
+                const inView = a => { const r = a.getBoundingClientRect(), k = track.getBoundingClientRect(); return r.left >= k.left - 1 && r.right <= k.right + 1; };
+                t.ok(inView(links[7]), 'the current (last) row is scrolled into view'); t.ok(!inView(links[0]), 'the first is scrolled away, so the strip reads as scrollable');
+                track.scrollLeft = 0; await wait(150); const cut = links.filter(a => { const r = a.getBoundingClientRect(), k = track.getBoundingClientRect(); return r.left < k.right - 1 && r.right > k.right + 1; }); t.eq(cut.length, 1, 'one item is cut at the edge as the cue');
+                links[0].focus(); const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true })); key(links[0], 'End'); await wait(250); t.ok(bar.getRootNode().activeElement === links[7] && inView(links[7]), 'End focuses the last and scrolls it into view');
+                s.d.documentElement.dir = 'rtl'; s.shell.setAttribute('bottom-nav', 'icons'); await wait(300); const t2 = s.bar().querySelector('[data-track]'), cur = s.bar().querySelector('a[aria-current]'), k2 = t2.getBoundingClientRect(), c2 = cur.getBoundingClientRect(); t.ok(c2.left >= k2.left - 1 && c2.right <= k2.right + 1, 'rtl: the current row is in view');
+            }],
+            ['bottom nav step 2 (#2252): icons sit on one line and labels start on one line across items, one long label is clamped to a single line, and every item has the same height (labels, icons, scroll)', async t => {
+                const rows = ROWS(2, 0) + '<pk-nav-item href="#/l"><pk-icon slot="icon" name="document"></pk-icon>Quarterly performance reports for every region<span slot="badge">7</span></pk-nav-item>' + ROWS(1, -1);
+                for (const [mode, scroll] of [['labels', false], ['icons', false], ['labels', true]]) {
+                    const s = await barOf(t, 375, rows + (scroll ? ROWS(4, -1) : ''), mode); if (scroll) { s.shell.setAttribute('bottom-nav-overflow', 'scroll'); await wait(300); }
+                    const items = [...s.bar().querySelectorAll('a[href]')].slice(0, 4), top = sel => items.map(a => a.querySelector(sel)?.getBoundingClientRect().top), same = v => v.every(x => Math.abs(x - v[0]) <= 1);
+                    t.ok(same(top('pk-icon')), mode + (scroll ? ' scroll' : '') + ': icon tops equal ' + top('pk-icon').map(Math.round)); t.ok(same(items.map(a => a.getBoundingClientRect().height)), 'item heights equal');
+                    if (mode === 'labels') { t.ok(same(top('span:not([data-badge])')), 'label tops equal ' + top('span:not([data-badge])').map(Math.round)); const l = items[2].querySelector('span:not([data-badge])'); t.ok(l.getBoundingClientRect().height <= parseFloat(getComputedStyle(l).lineHeight) + 1, 'the long label is one line'); }
+                }
+            }],
+            ['bottom nav (#2252): with 8 rows a phone shows 4 links and More, each at least 44px, in a landmark named by the nav label, and More lists exactly the other 4', async t => {
+                const s = await barOf(t, 375, ROWS(8, 1)), bar = s.bar();
+                t.ok(bar, 'the bar exists'); t.eq(bar.localName, 'nav', 'it is a nav landmark'); t.ok(bar.getAttribute('aria-label'), 'with a name');
+                const links = [...bar.querySelectorAll('a[href]')]; t.eq(links.length, 4, 'four visible links');
+                for (const a of links) { const r = a.getBoundingClientRect(); t.ok(r.width >= 44 && r.height >= 44, 'target at least 44px: ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+                t.eq(links[1].getAttribute('aria-current'), 'page', 'the current row is aria-current'); t.eq(links.filter(a => a.hasAttribute('aria-current')).length, 1, 'only one');
+                t.ok(links[0].querySelector('pk-icon') && links[0].textContent.includes('Row 0'), 'icon and label');
+                const more = bar.querySelector('pk-dropdown'); t.ok(more, 'More is a dropdown'); await s.win.customElements.whenDefined('pk-dropdown');
+                t.eq(more.querySelectorAll('pk-menu-item').length, 4, 'the other four rows');
+            }],
+            ['bottom nav (#2252): five or fewer rows show no More; it is off by default, absent on a wide screen, and a shell without rows draws nothing', async t => {
+                const five = await barOf(t, 375, ROWS(5)); t.eq(five.bar().querySelectorAll('a[href]').length, 5, 'five links'); t.ok(!five.bar().querySelector('pk-dropdown'), 'no More');
+                const off = await barOf(t, 375, ROWS(5), 'off'); t.ok(!off.bar(), 'off draws no bar');
+                const wide = await barOf(t, 1280, ROWS(5), 'labels', { expectBar: false }); await wait(200); t.ok(!wide.bar() || getComputedStyle(wide.bar()).display === 'none', 'no bar above the drawer breakpoint');
+                const none = await barOf(t, 375, '', 'labels', { expectBar: false }); await wait(200); t.ok(!none.bar() || none.bar().hidden || getComputedStyle(none.bar()).display === 'none', 'no rows, no bar');
+            }],
+            ['bottom nav (#2252): on a tablet it is a centred, inset pill (not edge to edge) that floats on the glass surface; the last content is never under it; it adds no layout shift', async t => {
+                const s = await barOf(t, 800, ROWS(4)), bar = s.bar(), r = bar.getBoundingClientRect(), shell = s.shell.getBoundingClientRect(), cs = getComputedStyle(bar);
+                t.ok(r.width < shell.width - 40, 'narrower than the shell: ' + Math.round(r.width) + ' of ' + Math.round(shell.width));
+                const bodyR = s.shell.shadowRoot.querySelector('[part="body"]').getBoundingClientRect(); t.ok(Math.abs((r.left + r.right) / 2 - (bodyR.left + bodyR.right) / 2) <= 12, 'centred in the body');
+                t.ok(shell.bottom - r.bottom >= 8, 'inset from the bottom edge');
+                t.ok(parseFloat(cs.borderTopLeftRadius) >= 16, 'rounded: ' + cs.borderTopLeftRadius);
+                const glass = getComputedStyle(bar, '::before'); t.ok(glass.backdropFilter !== 'none', 'glass blur'); t.eq(cs.backdropFilter, 'none', 'not on the bar itself: a filter there would trap the More menu (fixed position)');
+                t.ok(!/^rgb\([^)]*\)$/.test(glass.backgroundColor) && glass.backgroundColor !== 'rgba(0, 0, 0, 0)', 'a translucent surface: ' + glass.backgroundColor);
+                const body = s.shell.shadowRoot.querySelector('[part="body"]'); body.scrollTop = body.scrollHeight; await wait(100);
+                const last = body.querySelector('slot').assignedElements().at(-1).getBoundingClientRect(), b2 = bar.getBoundingClientRect();
+                t.ok(last.bottom <= b2.top + 1, 'the last page content ends above the bar at the end of the scroll');
+            }],
+            ['bottom nav (#2252): it follows the nav (a current change and a new row), More opens upward inside the viewport and Escape returns focus to it', async t => {
+                const s = await barOf(t, 375, ROWS(7, 0));
+                s.nav().querySelectorAll('pk-nav-item').forEach((r, i) => r.toggleAttribute('current', i === 2)); await wait(150);
+                t.eq([...s.bar().querySelectorAll('a[href]')].findIndex(a => a.hasAttribute('aria-current')), 2, 'current follows');
+                s.nav().insertAdjacentHTML('beforeend', ROWS(1)); await wait(150); t.eq(s.bar().querySelector('pk-dropdown').querySelectorAll('pk-menu-item').length, 4, 'a new row joins More');
+                const more = s.bar().querySelector('pk-dropdown'); await s.win.customElements.whenDefined('pk-dropdown'); const trigger = more.querySelector('[slot="trigger"]'); t.eq(trigger.getAttribute('aria-label') || trigger.textContent.trim(), 'More', 'named More');
+                trigger.click(); await wait(700); t.ok(more.open, 'opens');
+                const menu = more.shadowRoot.querySelector('[part="menu"]').getBoundingClientRect(), tr = trigger.getBoundingClientRect();
+                t.ok(menu.bottom <= tr.top + 2 && menu.top >= 0, 'above the trigger, inside the viewport: menu ' + Math.round(menu.top) + '-' + Math.round(menu.bottom) + ' trigger ' + Math.round(tr.top) + ' ' + more.getAttribute('placement') + ' ' + more.shadowRoot.querySelector('[part="menu"]').getAttribute('style') + ' ' + more.shadowRoot.querySelector('[part="menu"]').dataset.placement + ' vh ' + s.win.innerHeight);
+                s.d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); more.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200);
+                t.ok(!more.open, 'Escape closes it');
+            }],
+            ['bottom nav (#2252): icons mode keeps the name, a row with no icon is only under More, and right-to-left mirrors the order', async t => {
+                const s = await barOf(t, 375, ROWS(2) + '<pk-nav-item href="#/x">No icon</pk-nav-item>', 'icons'), a = s.bar().querySelectorAll('a[href]');
+                t.eq(a.length, 2, 'the row without an icon is not a bar link'); t.ok(a[0].getAttribute('aria-label') === 'Row 0', 'icon-only keeps the accessible name');
+                const lab = a[0].querySelector('span'); t.ok(!lab || lab.getBoundingClientRect().width <= 1, 'the text is not shown'); t.ok(s.bar().querySelector('pk-dropdown').querySelectorAll('pk-menu-item').length === 1, 'the iconless row is in More');
+                const rtl = await barOf(t, 375, ROWS(3)); rtl.d.documentElement.dir = 'rtl'; await wait(150);
+                const ls = [...rtl.bar().querySelectorAll('a[href]')].map(x => x.getBoundingClientRect().left); t.ok(ls[0] > ls[2], 'first row is at the inline start (right) in rtl');
+            }],
+            ['bottom nav (#2252): the surface is solid under reduced transparency, more contrast and without backdrop-filter, and the label contrast holds on the translucent surface against black and white', async t => {
+                const s = await barOf(t, 375, ROWS(4)), bar = s.bar(), cs = getComputedStyle(bar), parse = c => c.match(/[\d.]+/g).map(Number);
+                const [r, g, b, al = 1] = parse(getComputedStyle(bar, '::before').backgroundColor), [tr, tg, tb] = parse(getComputedStyle(bar.querySelector('a')).color);
+                const lum = ([x, y, z]) => [x, y, z].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((p, v, i) => p + v * [0.2126, 0.7152, 0.0722][i], 0);
+                for (const back of [0, 255]) { const comp = [r, g, b].map(v => v * al + back * (1 - al)), L1 = lum(comp), L2 = lum([tr, tg, tb]), c = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); t.ok(c >= 4.5, 'label contrast ' + c.toFixed(2) + ' over ' + (back ? 'white' : 'black')); }
+                const css = [...s.shell.shadowRoot.adoptedStyleSheets, ...s.shell.shadowRoot.styleSheets].flatMap(x => [...x.cssRules]).map(x => x.cssText).join(' ');
+                t.ok(/prefers-reduced-transparency/.test(css) && /prefers-contrast/.test(css) && /@supports not/.test(css), 'solid fallbacks are written');
+            }],
+        ];
+    })(),
 ];
+

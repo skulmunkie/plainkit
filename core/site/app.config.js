@@ -11,6 +11,7 @@ export default {
         { id: 'files', title: 'Files', load: () => import('./modules/files.js') },
         { id: 'scorecard', title: 'Scorecard', load: () => import('./modules/scorecard.js'), contributes: [{ key: 'budgets', for: ['overview'], label: 'Budgets enforced', kind: 'stat', size: 'sm', order: 30 }] },
         { id: 'theme', title: 'Theme editor', load: () => import('./modules/theme.js'), contributes: [{ key: 'scheme', for: ['overview'], label: 'Colour scheme', kind: 'stat', size: 'sm', order: 40 }] },
+        { id: 'icon-maker', title: 'Icon maker', load: () => import('../modules/icon-maker/icon-maker.js') },
         { id: 'layout-builder', title: 'Layout builder', load: () => import('./modules/layout-builder.js') },
         { id: 'guides', title: 'Guides', load: () => import('./modules/guides.js'), contributes: [{ key: 'count', for: ['overview'], label: 'Guides', kind: 'stat', size: 'sm', order: 10 }] },
         { id: 'devtools', title: 'Dev tools', load: () => import('./modules/devtools.js') },

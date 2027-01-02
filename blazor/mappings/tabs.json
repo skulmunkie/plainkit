@@ -21,6 +21,16 @@
       "type": "TabsOverflow"
     },
     {
+      "name": "Orientation",
+      "prop": "orientation",
+      "type": "TabsOrientation"
+    },
+    {
+      "name": "Variant",
+      "prop": "variant",
+      "type": "TabsVariant"
+    },
+    {
       "name": "TabParam",
       "prop": "tabParam"
     },

@@ -27,6 +27,22 @@
       "description": "The side nav landmark name."
     },
     {
+      "name": "bottomNav",
+      "type": "enum",
+      "default": "off",
+      "values": ["off", "labels", "icons"],
+      "reflect": false,
+      "description": "The pk-app-shell bottom-nav of the same name, applied to the shell in this element's tree: a floating bottom bar of the nav rows below 1024px. Off by default."
+    },
+    {
+      "name": "bottomNavOverflow",
+      "type": "enum",
+      "default": "more",
+      "values": ["more", "scroll"],
+      "reflect": false,
+      "description": "The pk-app-shell bottom-nav-overflow of the same name: what the bar does with more than five rows."
+    },
+    {
       "name": "nav",
       "type": "json",
       "default": [],

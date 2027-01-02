@@ -3,7 +3,7 @@
   "title": "Card",
   "group": "Containers",
   "tier": "element",
-  "summary": "A titled panel with optional media, header actions and footer. Vertical or horizontal (stacking by its own width), flush for tables, and optionally one link.",
+  "summary": "A titled panel with optional media, header actions and footer. Vertical or horizontal (stacking by its own width), flush for tables, optionally one link, or one toggle button (a selectable picture tile).",
   "props": [
     {
       "name": "heading",
@@ -56,6 +56,32 @@
       "description": "Makes the whole card one link (a single tab stop named by the heading)."
     },
     {
+      "name": "selectable",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Makes the whole card one toggle button (a single tab stop named by the heading, aria-pressed) for a picture picker or library grid. Takes the place of href; slotted content must not be interactive."
+    },
+    {
+      "name": "selected",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "commit": "pk-card-select",
+      "description": "The card is chosen: aria-pressed and an accent ring. The user toggles it (click, Space, Enter) and pk-card-select reports it; a change you make raises nothing."
+    },
+    {
+      "name": "fit",
+      "type": "enum",
+      "default": "cover",
+      "values": [
+        "cover",
+        "contain"
+      ],
+      "reflect": true,
+      "description": "How slotted media fills its box: cover crops, contain shows the whole picture. Set a fixed height with --pk-card-media-height."
+    },
+    {
       "name": "fill",
       "type": "boolean",
       "default": false,
@@ -81,7 +107,17 @@
       "description": "Content below the body; hidden when empty."
     }
   ],
-  "events": [],
+  "events": [
+    {
+      "name": "pk-card-select",
+      "detail": "{ selected: boolean }",
+      "detailProps": {
+        "selected": "bool"
+      },
+      "description": "The user toggled a selectable card.",
+      "cancelable": false
+    }
+  ],
   "parts": [
     {
       "name": "card",
@@ -114,6 +150,10 @@
     {
       "name": "link",
       "description": "The overlay link when href is set."
+    },
+    {
+      "name": "select",
+      "description": "The overlay toggle button when selectable is set."
     }
   ],
   "cssProperties": [
@@ -133,13 +173,18 @@
       "default": "var(--radius-md)"
     },
     {
+      "name": "--pk-card-media-height",
+      "description": "Fixed height of the media box (a picture tile); unset it follows the media.",
+      "default": "100%"
+    },
+    {
       "name": "--pk-card-media-width",
       "description": "Media width in the horizontal layout.",
       "default": "40%"
     }
   ],
   "methods": [],
-  "a11y": "The title is exposed as a heading whose level you choose with level, so the card fits the page outline wherever it sits. With href the card holds one link named by the heading, so there is a single tab stop and no nested interactive content. The card adds no live region of its own; a page that draws a loading or error state into the body supplies its own announcement.",
+  "a11y": "The title is exposed as a heading whose level you choose with level, so the card fits the page outline wherever it sits. With href the card holds one link named by the heading, so there is a single tab stop and no nested interactive content. With selectable the card holds one button named by the heading, with aria-pressed for the chosen state; Space and Enter toggle it. The card adds no live region of its own; a page that draws a loading or error state into the body supplies its own announcement.",
   "examples": [
     {
       "title": "Titled card with an action",
@@ -152,6 +197,10 @@
     {
       "title": "Media, horizontal",
       "html": "<pk-card heading=\"Widget 1\" orientation=\"horizontal\">\n  <svg slot=\"media\" viewBox=\"0 0 4 3\" role=\"img\" aria-label=\"Cover\"><rect width=\"4\" height=\"3\" fill=\"currentColor\" opacity=\"0.15\"></rect></svg>\n  <p>First printing, near mint.</p>\n</pk-card>"
+    },
+    {
+      "title": "Selectable picture tile",
+      "html": "<pk-card heading=\"Harbour at dusk\" selectable selected fit=\"contain\">\n  <svg slot=\"media\" viewBox=\"0 0 4 3\" role=\"img\" aria-label=\"Preview\"><rect width=\"4\" height=\"3\" fill=\"currentColor\" opacity=\"0.15\"></rect></svg>\n  <p>4000 x 3000, 2.1 MB</p>\n  <pk-badge slot=\"footer\">RAW</pk-badge>\n</pk-card>"
     }
   ]
 }

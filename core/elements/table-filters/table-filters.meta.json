@@ -49,6 +49,20 @@
       "description": "Where the open panel goes: inline (the default) wraps onto its own row of the toolbar and pushes what follows down; start overlays it from the inline-start edge, just below the host's toolbar row, without moving anything, sliding in and staying inside the host's table area, with Escape closing it and focus returning to the trigger (a flyout; the host's toolbar must be positioned, as pk-data-table's is). end is the same from the inline-end edge. pk-data-table sets it from filterPanel."
     },
     {
+      "name": "fit",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "With placement start or end, size the flyout to its content instead of filling the area under the toolbar; it is still capped at --pk-table-filters-max and the body scrolls past that. For filters used outside a table."
+    },
+    {
+      "name": "iconOnly",
+      "type": "boolean",
+      "default": false,
+      "reflect": true,
+      "description": "Show only the filter icon on the Filters trigger at every width (a phone already does). The word stays the accessible name and becomes the tooltip, the active-count badge stays on the corner, and the trigger is at least the touch target."
+    },
+    {
       "name": "open",
       "type": "boolean",
       "default": false,
@@ -145,7 +159,7 @@
     },
     {
       "name": "--pk-table-filters-max",
-      "description": "Height of the flyout panel (placement start or end): the panel measures the area after its toolbar row (the host's parent's next sibling) while open and fills it, so the body scrolls inside the area and Clear filters stays pinned at the bottom; stacked one control per row.",
+      "description": "Height of the flyout panel (placement start or end; with fit, its largest height): the panel measures the area after its toolbar row (the host's parent's next sibling) while open and fills it, so the body scrolls inside the area and Clear filters stays pinned at the bottom; stacked one control per row.",
       "default": "60dvh"
     },
     {
@@ -163,6 +177,10 @@
   "a11y": "The search box is labelled by label. The Filters trigger reflects aria-expanded; the panel is a normal document region (not a modal: no focus trap, no backdrop), so the page behind stays usable. The close button is labelled Close filters.",
   "mobile": "The search box grows to full width; the trigger shows only its icon (the word stays its name) and the trigger, close and clear buttons are 44px.",
   "examples": [
+    {
+      "title": "Icon-only trigger",
+      "html": "<pk-table-filters icon-only filter-count=\"2\" label=\"Search products\">\n  <pk-select label=\"Category\"><option>Accessories</option></pk-select>\n</pk-table-filters>"
+    },
     {
       "title": "In a table's toolbar",
       "html": "<pk-table columns='[{\"key\":\"sku\",\"label\":\"SKU\"}]' rows='[{\"id\":1,\"sku\":\"AC-001\"}]'>\n  <pk-table-filters slot=\"toolbar\" label=\"Search products\" filter-count=\"1\">\n    <pk-select label=\"Category\"><option>Accessories</option></pk-select>\n  </pk-table-filters>\n</pk-table>"

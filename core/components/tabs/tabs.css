@@ -17,4 +17,27 @@
 [part="list"][data-fade="end"], [part="list"][data-rtl][data-fade="start"] { mask-image: linear-gradient(to right, black calc(100% - 1.75rem), transparent); }
 [part="list"][data-fade="start"], [part="list"][data-rtl][data-fade="end"] { mask-image: linear-gradient(to right, transparent, black 1.75rem); }
 [part="list"][data-fade="both"] { mask-image: linear-gradient(to right, transparent, black 1.75rem, black calc(100% - 1.75rem), transparent); }
-@media (--phone) { [part="more-trigger"] { --pk-button-padding: var(--space-2) var(--space-4); } [part="more-trigger"]::part(control) { min-width: var(--touch-target); } }
+/* vertical (orientation="vertical"): the list is a column on the inline-start side with the panel beside it; the selected mark moves from the bottom edge to the edge facing the panel. */
+:host([orientation="vertical"]) { display: flex; align-items: flex-start; gap: var(--space-4); }
+:host([orientation="vertical"]) [part="list"] { flex: none; flex-direction: column; align-items: stretch; flex-wrap: nowrap; overflow: visible; margin-bottom: 0; border-bottom: 0; border-inline-end: 1px solid var(--color-border); padding-inline-end: 0; gap: var(--space-1); }
+:host([orientation="vertical"]) [part="panels"] { flex: 1; min-width: 0; }
+:host([orientation="vertical"]) ::slotted(pk-tab) { justify-content: flex-start; white-space: nowrap; border-bottom: 0; border-inline-end: 2px solid transparent; }
+:host([orientation="vertical"]) ::slotted(pk-tab[selected]) { border-inline-end-color: var(--color-accent); }
+@media (--phone) {
+    [part="more-trigger"] { --pk-button-padding: var(--space-2) var(--space-4); } [part="more-trigger"]::part(control) { min-width: var(--touch-target); }
+    /* On a phone the column would squeeze the panel, so the list stacks above it at full width, still vertical (Up and Down keep their meaning). */
+    :host([orientation="vertical"]) { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+    :host([orientation="vertical"]) [part="list"] { border-inline-end: 0; border-bottom: 1px solid var(--color-border); }
+    :host([orientation="vertical"]) ::slotted(pk-tab) { border-inline-end: 0; border-inline-start: 2px solid transparent; }
+    :host([orientation="vertical"]) ::slotted(pk-tab[selected]) { border-inline-start-color: var(--color-accent); }
+}
+@media (--touch-short) {
+    [part="more-trigger"]::part(control) { min-width: var(--touch-target); }
+}
+/* pill (variant="pill"): no underline; the tabs are rounded and the selected one is a raised surface (own background, border and small shadow), so the selection is not told by colour alone. The border also shows in forced colours. */
+:host([variant="pill"]) [part="list"] { border-bottom: 0; border-inline-end: 0; padding: var(--space-1); gap: var(--space-1); }
+:host([variant="pill"]) ::slotted(pk-tab) { border: 1px solid transparent; border-radius: var(--radius-pill); min-height: var(--touch-target); box-sizing: border-box; }
+:host([variant="pill"]) ::slotted(pk-tab[selected]) { background: var(--color-surface); border-color: var(--color-border); box-shadow: var(--shadow-card); }
+:host([variant="pill"][orientation="vertical"]) [part="list"] { border-inline-end: 0; border-bottom: 0; }
+:host([variant="pill"][orientation="vertical"]) ::slotted(pk-tab) { border: 1px solid transparent; }
+:host([variant="pill"][orientation="vertical"]) ::slotted(pk-tab[selected]) { border-color: var(--color-border); }

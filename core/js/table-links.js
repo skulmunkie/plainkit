@@ -5,7 +5,7 @@
 
 import { sheetFor } from './element.js'; import { rowAt } from './rowset.js';
 
-const STYLES = 'a[data-row-link]{color:var(--color-link);text-underline-offset:0.15em}a[data-row-link]:hover{color:var(--color-link-hover)}a[data-row-link]:focus-visible{outline:var(--focus-ring)}';
+const STYLES = 'a[data-row-link]{color:var(--color-link);text-underline-offset:0.15em}@media (hover:hover){a[data-row-link]:hover{color:var(--color-link-hover)}}a[data-row-link]:focus-visible{outline:var(--focus-ring)}';
 let sheet;
 
 // A row's own address (#2086): the row property "_href" wins over the template; null or '' means this row has no link (quietly: no anchor, not clickable), any other invalid address warns.

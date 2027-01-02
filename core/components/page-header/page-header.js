@@ -29,10 +29,12 @@ export default Base => class extends Base {
         if (on) this.items();
     }
     items() {
-        const menu = this.part('overflow'), doc = this.ownerDocument, text = i => [...i.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.slot)).map(n => n.textContent).join('').trim();
+        const menu = this.part('overflow'), doc = this.ownerDocument, { customElements } = doc.defaultView, text = i => [...i.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.slot)).map(n => n.textContent).join('').trim();
         const rows = this.slotted('actions').flatMap(a => /^pk-(dropdown|card-menu)$/.test(a.localName) // a menu in the slot is flattened: its items become overflow items, headers and dividers stay
             ? [...a.children].filter(i => i.localName === 'pk-menu-item').map(a => ({ a, label: text(a), type: a.type, desc: a.description, off: a.disabled, bad: a.danger, warn: a.warning, icon: a.querySelector(':scope > [slot=prefix]')?.getAttribute('name') }))
             : [{ a, label: (a.label || a.getAttribute('aria-label') || a.textContent).trim(), off: a.hasAttribute('disabled'), bad: a.getAttribute('variant') === 'danger', warn: a.getAttribute('variant') === 'warn', icon: a.getAttribute('icon-name') }]).filter(r => r.label || r.type === 'divider');
+        // A menu item that has not upgraded yet has no warning, danger or disabled to read: draw again once it has (#2354).
+        if (!customElements.get('pk-menu-item')) customElements.whenDefined('pk-menu-item').then(() => this.requestUpdate());
         const key = JSON.stringify(rows.map(r => [r.label, r.icon, r.off, r.bad, r.warn, r.type, r.desc]));
         if (this.$items === key) return;
         this.$items = key;

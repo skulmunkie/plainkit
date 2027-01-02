@@ -1,55 +1,66 @@
 {
  "accordion-item": [
   "(prefers-reduced-motion: reduce)",
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "alert": [
   "(max-width: 640px)"
  ],
  "app-bar-search": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "app-shell": [
   "(min-width: 1025px)",
   "(max-width: 1024px)",
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "badge-popover": [
   "(prefers-reduced-motion: reduce)",
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "breadcrumb": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "button": [
-  "(max-width: 640px)",
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
   "(prefers-reduced-motion: reduce)"
+ ],
+ "button-group": [
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "calendar": [
   "(min-width: 641px)",
   "(max-width: 640px)"
  ],
  "canvas": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "chart": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "checkbox": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "code-block": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "code-view": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "colour-input": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "combobox": [
   "(max-width: 640px)",
-  "(max-width: 640px)"
+  "(pointer: coarse)and (max-height: 500px)",
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "command-palette": [
   "(prefers-reduced-motion: reduce)",
@@ -57,12 +68,16 @@
   "(prefers-contrast: more)",
   "(max-width: 640px)"
  ],
+ "curve": [
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
+  "(prefers-reduced-motion: reduce)"
+ ],
  "data-table": [
   "(min-width: 641px)",
   "(max-width: 640px)"
  ],
  "design-surface": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "dialog": [
   "(prefers-reduced-motion: reduce)",
@@ -81,6 +96,7 @@
   "(max-width: 640px)"
  ],
  "dropdown": [
+  "(max-width: 640px)",
   "(prefers-reduced-motion: reduce)",
   "(prefers-reduced-transparency: reduce)",
   "(prefers-contrast: more)"
@@ -111,10 +127,11 @@
  ],
  "image-gallery": [
   "(pointer: coarse),(max-width: 640px)",
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "input": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "kanban": [
   "(max-width: 640px)"
@@ -124,7 +141,8 @@
   "(prefers-reduced-transparency: reduce)"
  ],
  "list-group": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "loading-overlay": [
   "(prefers-reduced-motion: reduce)"
@@ -134,10 +152,11 @@
  ],
  "menu-item": [
   "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)",
   "(max-width: 640px)"
  ],
  "nav-item": [
-  "(max-width: 640px)",
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
   "(max-width: 1024px)",
   "(prefers-reduced-motion: reduce)"
  ],
@@ -147,7 +166,8 @@
   "(prefers-contrast: more)"
  ],
  "otp-input": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "page-header": [
   "(max-width: 640px)",
@@ -160,40 +180,42 @@
   "(max-width: 640px)"
  ],
  "pagination": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "popover": [
   "(prefers-reduced-motion: reduce)",
   "(prefers-reduced-transparency: reduce)",
   "(prefers-contrast: more)",
-  "(max-width: 640px)"
- ],
- "progress": [
-  "(prefers-reduced-motion: reduce)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "print-page": [
   "print",
   "(max-width: 640px)",
   "print"
  ],
+ "progress": [
+  "(prefers-reduced-motion: reduce)"
+ ],
  "radio-group": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "range": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "rating": [
-  "(max-width: 640px)",
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
   "(prefers-reduced-motion: reduce)"
  ],
  "scroll-progress": [
   "(prefers-reduced-motion: no-preference)"
  ],
  "select-menu": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "select": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "settings-page": [
   "(max-width: 640px)"
@@ -212,63 +234,75 @@
   "(prefers-reduced-motion: reduce)"
  ],
  "split-button": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
  ],
  "splitter": [
   "(pointer: coarse)",
   "(prefers-reduced-motion: reduce)",
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "step": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "switch": [
-  "(max-width: 640px)",
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)",
   "(prefers-reduced-motion: reduce)"
  ],
- "tab": [
-  "(max-width: 640px)"
- ],
  "tab-panel": [
-  "(max-width: 640px)"
+  "(max-width: 640px),(pointer: coarse)and (max-height: 500px)"
+ ],
+ "tab": [
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
+ ],
+ "table-filters": [
+  "(prefers-reduced-motion: reduce)",
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "table": [
   "(prefers-reduced-motion: reduce)",
   "(min-width: 641px)",
   "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)",
   "print"
  ],
- "table-filters": [
-  "(prefers-reduced-motion: reduce)",
-  "(max-width: 640px)"
- ],
  "tabs": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "tag-input": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "tag": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "textarea": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "toast-stack": [
   "(max-width: 640px)"
  ],
  "toast": [
   "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)",
   "(prefers-reduced-motion: reduce)"
  ],
  "toc": [
   "(max-width: 1024px)"
  ],
  "tooltip": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "tray": [
   "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)",
   "(prefers-reduced-motion: no-preference)"
  ],
  "tree-item": [
@@ -276,7 +310,8 @@
   "(prefers-reduced-motion: reduce)"
  ],
  "unit-input": [
-  "(max-width: 640px)"
+  "(max-width: 640px)",
+  "(pointer: coarse)and (max-height: 500px)"
  ],
  "workspace": [
   "(max-width: 1280px)",
@@ -285,6 +320,7 @@
  ],
  "plainkit.css": [
   "(max-width: 640px)",
+  "(pointer: coarse) and (max-height: 500px)",
   "(max-width: 640px)",
   "(max-width: 640px)",
   "(max-width: 1024px)",

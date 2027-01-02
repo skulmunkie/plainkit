@@ -68,7 +68,7 @@
 
 :host([group][rail]) [part="link"] { padding: 0; margin-block: var(--space-2); border-top: 1px solid var(--color-border); border-radius: 0; }
 
-@media (--phone) { [part="link"] { min-height: var(--touch-target); } }
+@media (--phone), (--touch-short) { [part="link"] { min-height: var(--touch-target); } }
 
 /* Below the navbar's own fold breakpoint its links column stretches each item (align-items: stretch on [part="links"]) the same
    way it stretches a plain slotted <a>; a horizontal nav-item's link needs to fill that stretched width and go back to full-height rows. */

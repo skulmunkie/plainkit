@@ -38,7 +38,7 @@ export function blocks(doc) {
     const crumbs = (...parts) => el('pk-breadcrumb', { slot: 'breadcrumb', label: 'Breadcrumb' }, parts.map(([label, href]) => (href ? el('a', { href }, label) : el('span', { 'aria-current': 'page' }, label))));
     const heading = (title, lead, crumb = null) => el('pk-page-header', { 'data-gx': 'head', level: '1', heading: title }, crumb, lead ? el('pk-text', { tone: 'muted', slot: 'meta' }, lead) : null);
     const section = (title, ...body) => el('pk-card', { heading: title }, el('pk-stack', { gap: 'sm' }, body));
-    const cardLink = (href, title, text, extra = null) => el('pk-card', { 'data-gx': 'tile', href, heading: title }, el('pk-text', { inline: true, tone: 'muted' }, text), extra);
+    const cardLink = (href, title, text, extra = null) => el('pk-card', { 'data-gx': 'tile', href, heading: title, fill: true }, el('pk-text', { 'data-gx': 'tile-text', tone: 'muted', title: text }, text), extra);
     const grid = (...cards) => el('pk-grid', { 'data-gx': 'tiles', min: '14rem' }, cards);
     const notFound = (title, lead, back) => el('pk-empty-state', { heading: title, ...(lead ? { description: lead } : {}) }, back ? el('a', { slot: 'actions', href: back[1] }, back[0]) : null);
     const nothing = () => el('pk-empty-state', { tone: 'compact', heading: 'Nothing in the gallery matches.' });

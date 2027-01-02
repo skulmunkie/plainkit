@@ -16,23 +16,22 @@ input { flex: 1; align-self: stretch; min-width: 0; text-overflow: ellipsis; pad
 :host([font=sans]) input { font-family: var(--font-sans); }
 :host([font=mono]) input { font-family: var(--font-mono); }
 ::placeholder { color: var(--color-muted); opacity: 1; }
-.ico, .cur, .clear, .reveal, .copy, .step { display: none; flex: none; }
+.ico, .cur, .clear, .reveal, .copy, .step, .fl { display: none; flex: none; }
 .ico { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--color-muted); }
 .ib { width: calc(var(--ctl-h) - 0.6rem); height: calc(var(--ctl-h) - 0.6rem); place-items: center; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--field-muted); font: inherit; font-size: var(--text-lg); cursor: pointer; }
 .ib:hover:not(:disabled) { background: var(--color-surface-alt); color: var(--color-text); }
 .ib:disabled { opacity: 0.4; cursor: not-allowed; }
 .ib:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
-:host([type="search"]) .ico, :host([format="money"]) .cur { display: block; }
+:host([type="search"]) .ico { display: block; }
 :host([clearable][has-value]) .clear { display: grid; }
 :host([reveal][type="password"]) .reveal { display: grid; }
 :host([copyable]) .copy { display: grid; }
 :host([stepper]) .step { display: grid; }
 :host([stepper]) input { text-align: center; appearance: textfield; }
-:host([format="money"]) input { text-align: end; font-variant-numeric: tabular-nums; }
 ::slotted([slot="prefix"]), ::slotted([slot="suffix"]) { color: var(--field-muted); white-space: nowrap; }
-.fl { position: absolute; inset: 0 var(--space-3); display: none; align-items: center; overflow: hidden; color: var(--field-muted); font-size: var(--text-read); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
-:host([floating]) .fl { display: flex; }
-:host([floating]) .box { min-height: calc(var(--ctl-h) * 1.35); }
-:host([floating]) input { padding: 1.15rem 0 0.2rem; }
-:host([floating]) .box:focus-within .fl, :host([floating][has-value]) .fl { bottom: auto; top: var(--space-1); align-items: flex-start; font-size: var(--text-meta); }
 @media (--phone) { :host { min-width: calc(var(--touch-target) * 1.6); } .box, input { min-height: var(--touch-target); } input { font-size: 16px; } .ib { width: var(--touch-target); height: var(--touch-target); } }
+@media (--touch-short) {
+    :host { min-width: calc(var(--touch-target) * 1.6); }
+    .box, input { min-height: var(--touch-target); }
+    .ib { width: var(--touch-target); height: var(--touch-target); }
+}

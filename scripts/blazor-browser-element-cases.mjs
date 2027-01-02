@@ -4,11 +4,12 @@
 // /lab/canvas, /lab/nav and /lab/drag (blazor/samples/PlainKit.AppSample/Components/Pages/Lab*.razor). Same rules as blazor-browser-cases.mjs: a failing case is a defect in the
 // product or the sample, file an issue, never weaken the case. Every wait is on a state (ctx.waitFor, stretched by the CPU load), never a fixed delay.
 import { BENIGN } from './blazor-browser-lab-cases.mjs';
+import { jsLiteral } from './js-literal.mjs';
 
 // The circuit has taken the page over once the element has its callback property; a click made on the prerendered copy is thrown away with it.
-const live = (ctx, tag, prop) => ctx.waitFor(`document.querySelector(${JSON.stringify(tag)}) && ${JSON.stringify(prop)} in document.querySelector(${JSON.stringify(tag)})`, `${tag} to be upgraded (${prop})`);
-const shown = (ctx, id, text) => ctx.waitFor(`document.getElementById(${JSON.stringify(id)})?.textContent.includes(${JSON.stringify(text)})`, `#${id} to say "${text}"`);
-const centre = (sel, nth = 0) => `(() => { const e = (${sel.startsWith("@") ? sel.slice(1) : `window.__deep.q(${JSON.stringify(sel)})`}).filter(x => x.getBoundingClientRect().width > 0)[${nth}]; if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`;
+const live = (ctx, tag, prop) => ctx.waitFor(`document.querySelector(${jsLiteral(tag)}) && ${jsLiteral(prop)} in document.querySelector(${jsLiteral(tag)})`, `${tag} to be upgraded (${prop})`);
+const shown = (ctx, id, text) => ctx.waitFor(`document.getElementById(${jsLiteral(id)})?.textContent.includes(${jsLiteral(text)})`, `#${id} to say "${text}"`);
+const centre = (sel, nth = 0) => `(() => { const e = (${sel.startsWith("@") ? sel.slice(1) : `window.__deep.q(${jsLiteral(sel)})`}).filter(x => x.getBoundingClientRect().width > 0)[${nth}]; if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`;
 
 /** A real mouse click (move, press, release) on the centre of the first visible element matching `sel`. */
 async function click(ctx, sel) {
@@ -66,7 +67,7 @@ export const ELEMENT_CASES = [
         await ctx.waitFor(`window.__deep.q('pk-code-view >>> [part="copy"]').length === 1 && window.__deep.q('pk-code-view [slot="actions"]').length === 1`, 'the code view header with Copy and the Actions fragment');
         const before = await ctx.eval(`document.getElementById('lab-collapsed').textContent`);
         await ctx.eval(`(() => { const t = document.querySelector('pk-splitter').shadowRoot.querySelector('[part="toggle"]'); t.click(); return true; })()`);
-        await ctx.waitFor(`document.getElementById('lab-collapsed').textContent !== ${JSON.stringify(before)}`, '@bind-Collapsed to follow the toggle');
+        await ctx.waitFor(`document.getElementById('lab-collapsed').textContent !== ${jsLiteral(before)}`, '@bind-Collapsed to follow the toggle');
         await ctx.noErrors(ctx.openMark, BENIGN);
       } },
 
@@ -161,8 +162,8 @@ export const ELEMENT_CASES = [
         await ctx.typeInto(`${table} >>> input[type="search"]`, 'Plum');
         await shown(ctx, 'lab-query', 'search: Plum');
         const size = `${table} >>> [part="size-select"]`;
-        await ctx.waitFor(`!!window.__deep.one(${JSON.stringify(size)})`, 'the pager page-size choice');
-        await ctx.eval(`(() => { const s = window.__deep.one(${JSON.stringify(size)}); s.value = '25'; s.dispatchEvent(new Event('change', { bubbles: true, composed: true })); })()`);
+        await ctx.waitFor(`!!window.__deep.one(${jsLiteral(size)})`, 'the pager page-size choice');
+        await ctx.eval(`(() => { const s = window.__deep.one(${jsLiteral(size)}); s.value = '25'; s.dispatchEvent(new Event('change', { bubbles: true, composed: true })); })()`);
         await shown(ctx, 'lab-query', 'Sort: name, descending: True, search: Plum, page size: 25'); // all four follow the reader
         await ctx.noErrors(ctx.openMark, BENIGN);
       } },

@@ -370,9 +370,11 @@ import { pageActionsCases, pageActionsPhase2Cases } from './cases-page-actions.j
 import { pageStaleCases } from "./cases-page-stale.js"; cases.push(...pageStaleCases);
 import { fieldGroupCases } from './cases-field-group.js'; cases.push(...fieldGroupCases);
 import { recordFormCases } from './cases-record-form.js'; cases.push(...recordFormCases);
-import { moduleMountCases, zeroGapCases, markdownInBuilderCases } from './cases-modules-mount.js'; cases.push(...moduleMountCases, ...zeroGapCases, ...markdownInBuilderCases);
+import { moduleMountCases, zeroGapCases, markdownInBuilderCases, examplesInBuilderCases } from './cases-modules-mount.js'; cases.push(...moduleMountCases, ...zeroGapCases, ...markdownInBuilderCases, ...examplesInBuilderCases);
 import { auditDashboardCases } from './cases-audit-dashboard.js'; cases.push(...auditDashboardCases);
 import { auditScreensCases } from './cases-audit-screens.js'; cases.push(...auditScreensCases);
+import { tabsVerticalCases } from "./cases-tabs-vertical.js"; cases.push(...tabsVerticalCases);
+import { tabsPillCases } from "./cases-tabs-pill.js"; cases.push(...tabsPillCases);
 import { dockCases, dockDeclCases } from './cases-dock.js'; cases.push(...dockCases, ...dockDeclCases);
 import { navItemCases } from './cases-nav-item.js'; cases.push(...navItemCases);
 import { marketingCases } from './cases-marketing.js'; cases.push(...marketingCases);
@@ -381,17 +383,21 @@ import { emptyPartsCases } from './cases-empty-parts.js'; cases.push(...emptyPar
 import { slotchangeLoopCases } from './cases-slotchange-loop.js'; cases.push(...slotchangeLoopCases);
 import { devtoolsWorkspaceCases } from './cases-devtools-workspace.js'; cases.push(...devtoolsWorkspaceCases);
 import { trayCases } from './cases-tray.js'; cases.push(...trayCases);
+import { menuBarCases } from './cases-menu-bar.js'; cases.push(...menuBarCases);
 import { designSurfaceCases } from './cases-design-surface.js'; cases.push(...designSurfaceCases);
 import { canvasCases } from './cases-canvas.js'; cases.push(...canvasCases);
 import { heatMapCases } from './cases-heat-map.js'; cases.push(...heatMapCases);
+import { curveCases } from './cases-curve.js'; cases.push(...curveCases);
 import { extrasCases } from './cases-extras.js'; cases.push(...extrasCases);
 import { guidesAppCases } from './cases-guides.js'; cases.push(...guidesAppCases);
+import { iconMakerCases } from './cases-icon-maker.js'; cases.push(...iconMakerCases);
 import { landingCases } from './cases-landing.js'; cases.push(...landingCases);
 import { appCases } from './cases-app.js'; cases.push(...appCases);
 import { navbarCases } from './cases-navbar.js'; cases.push(...navbarCases);
 import { appFrameCases } from './cases-app-frame.js'; cases.push(...appFrameCases);
 import { pageGutterCases } from './cases-page-gutter.js'; cases.push(...pageGutterCases);
 import { galleryCases, galleryAppCases } from './cases-gallery.js'; cases.push(...galleryCases, ...galleryAppCases);
+import { galleryFrameCases } from './cases-gallery-frame.js'; cases.push(...galleryFrameCases);
 import { iconCases } from './cases-icons.js'; cases.push(...iconCases);
 import { appShellCases } from './cases-app-shell.js'; cases.push(...appShellCases);
 
@@ -450,4 +456,6 @@ cases.push(['pk-field marks a control invalid when the control is defined after 
 }]);
 import { siteToolCases } from './cases-site-tools.js'; cases.push(...siteToolCases);
 import { dataTableFlyoutCases } from './cases-data-table-flyout.js'; cases.push(...dataTableFlyoutCases);
+import { tableFiltersFitCases } from './cases-table-filters-fit.js'; cases.push(...tableFiltersFitCases);
+import { tableFiltersIconOnlyCases } from './cases-table-filters-icon-only.js'; cases.push(...tableFiltersIconOnlyCases);
 import { rowActionsCases } from './cases-row-actions.js'; cases.push(...rowActionsCases);

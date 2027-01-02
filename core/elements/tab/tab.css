@@ -15,3 +15,7 @@
     :host([only="phone"]) { display: inline-flex; }
     :host([only="desktop"]) { display: none; }
 }
+@media (--touch-short) {
+    :host { min-height: var(--touch-target); }
+    [part="close"] { min-height: var(--touch-target); min-width: var(--touch-target); }
+}

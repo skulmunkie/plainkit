@@ -52,6 +52,26 @@
       "type": "RenderFragment?"
     },
     {
+      "name": "Selectable",
+      "prop": "selectable",
+      "type": "bool"
+    },
+    {
+      "name": "Selected",
+      "prop": "selected",
+      "type": "bool"
+    },
+    {
+      "name": "SelectedChanged",
+      "event": "pk-card-select",
+      "type": "{ selected: boolean }"
+    },
+    {
+      "name": "Fit",
+      "prop": "fit",
+      "type": "CardFit"
+    },
+    {
       "name": "Fill",
       "prop": "fill",
       "type": "bool"

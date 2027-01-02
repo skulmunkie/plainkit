@@ -278,6 +278,25 @@ export const galleryCases = [
             t.ok(again.doc.querySelector(`#gx-nav pk-nav-item[data-branch="${branch.dataset.branch}"]`)?.hasAttribute('expanded'), 'the fold the reader opened is open on the next visit');
         } finally { keys.forEach((k, i) => (saved[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, saved[i]))); }
     }],
+    // The Elements index (#2314): the cards start where the toolbar and breadcrumb start, a row of cards is one height, and a description is clamped.
+    ...[1916, 1280, 375].map(width => [`gallery: the Elements index at ${width}px aligns with the toolbar, equal card heights per row, descriptions clamped to 3 lines (#2314)`, async t => {
+        const p = await open(t, '#/elements', '', width);
+        const tiles = await until(() => { const c = [...p.view().querySelectorAll('pk-card[data-gx~="tile"]')]; return c.length > 20 && c; }, 'the element cards'); await wait(400);
+        const view = p.view().getBoundingClientRect(), grid = p.view().querySelector('pk-grid[data-gx~="tiles"]').getBoundingClientRect();
+        const pad = parseFloat(p.win.getComputedStyle(p.view()).paddingLeft);
+        t.ok(Math.abs(grid.left - (view.left + pad)) <= 1, `the grid's left edge (${grid.left}) is the view's content edge (${view.left + pad}), no dead gutter`);
+        const bar = p.doc.querySelector('#gx-bar').getBoundingClientRect(), first = p.view().querySelector('pk-page-header').getBoundingClientRect();
+        t.ok(Math.abs(first.left - grid.left) <= 1, `the page header and the grid share a left edge (${first.left} / ${grid.left})`);
+        t.ok(grid.left - bar.left <= pad + 1, `the grid starts within the view padding of the toolbar strip (${grid.left - bar.left}px, padding ${pad})`);
+        const rows = new Map();
+        for (const c of tiles) { const r = c.getBoundingClientRect(); const k = `${c.parentElement.dataset.gxGroup ?? c.parentElement.parentElement.firstElementChild.textContent.trim()} @${Math.round(r.top)}`; (rows.get(k) ?? rows.set(k, []).get(k)).push(r.height); }
+        const ragged = [...rows].filter(([, hs]) => hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 1).map(([k, hs]) => `${k}: ${hs.join('/')}`);
+        t.eq(ragged.slice(0, 3).join('; '), '', 'cards in a row share one height');
+        const lh = e => parseFloat(p.win.getComputedStyle(e).lineHeight) || 20;
+        const tall = tiles.map(c => c.querySelector('[data-gx~="tile-text"]')).filter(e => e && e.getBoundingClientRect().height > lh(e) * 3 + 2);
+        t.eq(tall.length, 0, 'no description runs past three lines');
+        t.ok(tiles.every(c => c.querySelector('[data-gx~="tile-text"]').getAttribute('title')), 'every description carries its full text as a title');
+    }]),
 ];
 
 // The gallery on an element page with the Details drawer open and its first API table (Properties) drawn.
@@ -302,6 +321,7 @@ export const galleryAppCases = [
     // #1297: the site's own modules contribute widgets to the Overview, the way the framework asks every app to.
     ['site Overview (#1297): the home route composes the cards the modules contribute, in order, shared rows on a wide screen and one column on a phone, each ready with a value', async t => {
         for (const width of [1280, 375]) {
+            window.scrollTo(0, 0); // cards start only near the viewport, and an earlier case may have left the page scrolled (#2362)
             const { d } = await openApp(t, '#/overview', width);
             const page = await until(() => d.querySelector('pk-dashboard-page'), 'the Overview dashboard');
             const cards = () => [...page.shadowRoot.querySelectorAll('pk-card')];

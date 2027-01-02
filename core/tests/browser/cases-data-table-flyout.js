@@ -197,4 +197,34 @@ export const dataTableFlyoutCases = [
         t.ok(b.width >= 8 * parseFloat(getComputedStyle(document.documentElement).fontSize) - 2, `the first column keeps a usable width (${Math.round(b.width)}px, row ${Math.round(b.height)}px tall)`);
         t.ok(sc.scrollWidth > sc.clientWidth, `the table scrolls horizontally in its own container (${sc.scrollWidth} > ${sc.clientWidth})`);
     }],
+    ['data-table loading skeleton sits directly under the toolbar and reflows with the open filter panel (#2283)', async t => {
+        const m = await mount(t, 'filter-panel="flyout-end" filter-panel-reflow', 1000, { height: 600 });
+        m.el.load = () => new Promise(() => {});
+        m.el.refresh(); await t.settle(); await wait(50);
+        const state = m.el.shadowRoot.querySelector('[part="state"]'), tb = m.el.shadowRoot.querySelector('[part="toolbar"]');
+        await until(() => state.querySelector('pk-skeleton'), 'the skeleton');
+        const gap = () => state.getBoundingClientRect().top - tb.getBoundingClientRect().bottom;
+        t.ok(gap() >= 0 && gap() <= 32, `the skeleton starts directly under the toolbar (gap ${Math.round(gap())}px)`);
+        const w0 = state.getBoundingClientRect().width;
+        m.f.toggle(true); await t.settle(); await wait(500);
+        const s = state.getBoundingClientRect(), p = m.panel.getBoundingClientRect();
+        t.ok(s.right <= p.left + 1, `the skeleton ends where the open panel starts (${Math.round(s.right)} <= ${Math.round(p.left)})`);
+        t.ok(s.width < w0 - 100, `the skeleton narrowed to make room (${Math.round(w0)} -> ${Math.round(s.width)})`);
+    }],
+    ...[['empty', ''], ['no-results', 'zzz']].map(([slot, search]) => ['data-table slotted ' + slot + ' state sits directly under the toolbar and reflows with the open filter panel (#2298)', async t => {
+        const m = await mount(t, 'filter-panel="flyout-end" filter-panel-reflow', 1000, { height: 600 });
+        const host = document.createElement('p'); host.slot = slot; host.textContent = 'Nothing here'; m.el.append(host);
+        m.el.load = async () => ({ rows: [], total: 0 });
+        if (search) m.el.search = search;
+        m.el.refresh(); await t.settle(); await wait(100);
+        const part = m.el.shadowRoot.querySelector(slot === 'empty' ? '[part="empty"]' : '[part="noResults"]'), tb = m.el.shadowRoot.querySelector('[part="toolbar"]');
+        await until(() => !part.hidden, 'the ' + slot + ' part');
+        const gap = () => part.getBoundingClientRect().top - tb.getBoundingClientRect().bottom;
+        t.ok(gap() >= 0 && gap() <= 32, 'the ' + slot + ' state starts directly under the toolbar (gap ' + Math.round(gap()) + 'px)');
+        const w0 = part.getBoundingClientRect().width;
+        m.f.toggle(true); await t.settle(); await wait(500);
+        const r = part.getBoundingClientRect(), p = m.panel.getBoundingClientRect();
+        t.ok(r.right <= p.left + 1, 'the ' + slot + ' state ends where the open panel starts (' + Math.round(r.right) + ' <= ' + Math.round(p.left) + ')');
+        t.ok(r.width < w0 - 100, 'the ' + slot + ' state narrowed to make room (' + Math.round(w0) + ' -> ' + Math.round(r.width) + ')');
+    }]),
 ];

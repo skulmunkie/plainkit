@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadSources, lintOne, build } from './build.mjs';
+import { loadSources, lintOne, build, checkCatalogue, MAX_ICON_BYTES } from './build.mjs';
 import { TIER_FOLDERS } from '../tools/element-folders.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,4 +107,31 @@ test('every icon has search tags: no tag for an unknown icon, 2 to 6 distinct lo
     }
     assert.deepEqual(JSON.parse(json).tags.trash, ['bin', 'delete', 'remove']);
     assert.deepEqual(JSON.parse(json).names, names);
+});
+
+test('the catalogue is unique and every icon is under the per-icon limit (no total size ceiling, #2237)', () => {
+    assert.deepEqual(checkCatalogue(loadSources()), []);
+});
+
+test('checkCatalogue fails a duplicate name, a duplicate geometry and an over-limit icon', () => {
+    const svg = d => `<svg viewBox='0 0 24 24'><path d='${d}'/></svg>`;
+    const a = { name: 'a', text: svg('M1 1L2 2') }, b = { name: 'b', text: svg('M3 3L4 4') };
+    assert.deepEqual(checkCatalogue([a, b]), []);
+    assert.match(checkCatalogue([a, { ...b, name: 'A' }]).join(), /duplicate icon name/);
+    assert.match(checkCatalogue([a, { name: 'c', text: svg('M1  1L2 2').replace('<svg', '<svg') }]).join(), /same geometry as a/);
+    assert.match(checkCatalogue([a, { name: 'big', text: svg('M' + '1 '.repeat(MAX_ICON_BYTES)) }]).join(), /over the per-icon limit/);
+});
+
+// The image-editor batch: adjustment settings, effects, boolean shape operations and layer actions (#2342, #2349, #2350, #2351).
+test('the sprite has the image-editor icons', () => {
+    const have = new Set(build().names);
+    const want = ['opacity', 'brightness', 'contrast', 'droplet', 'hue', 'temperature', 'black-and-white', 'sepia', 'sharpen', 'blur',
+        'round-corners', 'tint', 'shadow-size', 'shadow-x', 'shadow-y', 'glow', 'outline', 'letter-spacing', 'line-spacing',
+        'effects', 'unite', 'subtract-front', 'intersect', 'exclude-overlap', 'center-in-frame', 'clip-to-below', 'adjustment-layer'];
+    assert.deepEqual(want.filter(n => !have.has(n)), []);
+});
+
+test('the sprite carries the third-party icon notices, so they travel with every copy (#2367)', () => {
+    const svg = fs.readFileSync(new URL('../icons.svg', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    for (const s of ['Copyright (c) 2013-2023 Cole Bemis', 'Copyright (c) 2026 Lucide Icons and Contributors', 'The above copyright notice and this permission notice shall be included', 'Permission to use, copy, modify, and/or distribute']) assert.ok(svg.includes(s), `core/icons.svg is missing: ${s}`);
 });

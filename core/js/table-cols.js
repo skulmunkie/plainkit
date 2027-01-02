@@ -6,7 +6,7 @@ import { sheetFor } from './element.js'; import { mediaBelow } from './breakpoin
 
 const MIN = 48, MAX = 800, STEP = 10, DRAG = 5, HOLD = 400;
 const STYLES = (':host(:not([sticky-header])) th[data-key]{position:relative}:is(th[data-reorder],[data-resize]):focus-visible{outline:var(--focus-ring);outline-offset:-2px}th[data-drop]{box-shadow:inset calc(var(--_s,1)*var(--_d,1)*2px) 0 0 var(--color-accent)}th[data-drop=after]{--_s:-1}:host(:dir(rtl)){--_d:-1}' +
-    '[data-resize]{position:absolute;inset-block:0;inset-inline-end:-6px;inline-size:12px;z-index:1;cursor:col-resize;touch-action:none;background:linear-gradient(var(--color-border),var(--color-border)) center/2px 60% no-repeat}[data-resize]:hover{background-color:color-mix(in srgb,var(--color-accent) 25%,transparent)}th:last-child>[data-resize]{inset-inline-end:0}' +
+    '[data-resize]{position:absolute;inset-block:0;inset-inline-end:-6px;inline-size:12px;z-index:1;cursor:col-resize;touch-action:none;background:linear-gradient(var(--color-border),var(--color-border)) center/2px 60% no-repeat}@media (hover:hover){[data-resize]:hover{background-color:color-mix(in srgb,var(--color-accent) 25%,transparent)}}th:last-child>[data-resize]{inset-inline-end:0}' +
     'table[data-sized]{table-layout:fixed;inline-size:0}table[data-sized] tr:first-child>th:not([data-key]){inline-size:var(--space-8)}table[data-sized] tbody td:not([aria-invalid],[data-editing]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '@media (max-width:640px){[data-resize]{inset-inline-end:calc(var(--touch-target)/-2);inline-size:var(--touch-target)}:host([cards]) [data-resize]{display:none}}');
 let sheet;

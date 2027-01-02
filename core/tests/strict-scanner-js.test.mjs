@@ -97,7 +97,7 @@ test('stripJsCommentsAndKeepStrings blanks a block comment, preserving its newli
 test('stripJsCommentsAndKeepStrings does not treat "//" inside a string as a comment', () => {
     const text = 'const url = "http://example.com"; // real comment localStorage';
     const out = stripJsCommentsAndKeepStrings(text);
-    assert.ok(out.includes('http://example.com'), 'FIX: a string containing // was treated as a comment');
+    assert.ok(/http:\/\/example\.com/.test(out), 'FIX: a string containing // was treated as a comment');
     assert.ok(!out.includes('localStorage'));
 });
 
@@ -118,6 +118,6 @@ test('stripJsCommentsAndKeepStrings does not treat "//" inside a regex literal a
 test('stripJsCommentsAndKeepStrings keeps a template literal\'s "//"-like content intact', () => {
     const text = 'const s = `see https://example.com/${path}`; // localStorage note';
     const out = stripJsCommentsAndKeepStrings(text);
-    assert.ok(out.includes('https://example.com/'), 'FIX: a template literal containing // was treated as a comment');
+    assert.ok(/https:\/\/example\.com\//.test(out), 'FIX: a template literal containing // was treated as a comment');
     assert.ok(!out.includes('localStorage'));
 });

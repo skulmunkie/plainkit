@@ -92,26 +92,67 @@ export function parseOverrides(text) {
         } catch { return null; }
     }
     const result = { shared: {}, dark: {}, light: {} };
-    for (const m of t.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-        const target = m[1].includes('light') ? result.light : m[1].includes('dark') || m[1].includes(':root') ? result.dark : null;
+    for (const [selector, body] of cssBlocks(t, '[^}]')) {
+        const target = selector.includes('light') ? result.light : selector.includes('dark') || selector.includes(':root') ? result.dark : null;
         if (!target) continue;
-        for (const d of m[2].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) target[d[1]] = d[2].trim();
+        for (const [name, value] of cssDeclarations(body)) target[name] = value;
     }
     return sanitizeOverrides(result);
+}
+
+// Linear scanners for the small CSS the editor reads (no backtracking regex over user text).
+function stripCssComments(css) {
+    let out = '', i = 0;
+    for (;;) {
+        const open = css.indexOf('/*', i);
+        if (open < 0) return out + css.slice(i);
+        const close = css.indexOf('*/', open + 2);
+        if (close < 0) return out + css.slice(i, open) + css.slice(open);
+        out += css.slice(i, open);
+        i = close + 2;
+    }
+}
+// Every "selector { body }" of a stylesheet: the selector holds no brace; a body holds no "}" (and, when bodyClass is "[^{}]", no "{").
+function cssBlocks(css, bodyClass) {
+    const blocks = [], nested = bodyClass === '[^{}]';
+    let start = 0;
+    for (;;) {
+        const open = css.indexOf('{', start);
+        if (open < 0) return blocks;
+        const close = css.indexOf('}', open + 1);
+        if (close < 0) return blocks;
+        const body = css.slice(open + 1, close);
+        if (nested && body.includes('{')) { start = css.lastIndexOf('{', close) ; continue; }
+        const prev = Math.max(css.lastIndexOf('}', open), css.lastIndexOf('{', open - 1));
+        if (prev + 1 < open) blocks.push([css.slice(prev + 1, open), body]);
+        start = close + 1;
+    }
+}
+// "--name: value;" declarations of a block body, a declaration being ended by its semicolon.
+function cssDeclarations(body) {
+    const out = [], parts = body.split(';');
+    parts.pop(); // text after the last semicolon is not a finished declaration
+    for (const part of parts) {
+        const colon = part.indexOf(':');
+        if (colon < 0) continue;
+        const name = part.slice(0, colon).trim(), value = part.slice(colon + 1).trim();
+        if (/^--[a-z0-9-]+$/.test(name) && value) out.push([name, value]);
+    }
+    return out;
 }
 
 // Tokens a stylesheet declares, grouped by the block that declares them: { dark, light, root } of name -> value.
 // ":root, [data-theme=dark]" is the dark block, "[data-theme=light]" the light one, a bare ":root" is theme-independent.
 export function parseTokenBlocks(cssText) {
-    const css = String(cssText).replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = stripCssComments(String(cssText));
     const out = { dark: {}, light: {}, root: {} };
-    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const sel = m[1].trim().replace(/\s+/g, ' ');
+    for (const [selector, body] of cssBlocks(css, '[^{}]')) {
+        const sel = selector.trim().replace(/\s+/g, ' ');
         const which = /^\[data-theme="light"\]$/.test(sel) ? 'light'
             : /^:root, \[data-theme="dark"\]$/.test(sel) ? 'dark'
             : sel === ':root' ? 'root' : null;
         if (!which) continue;
-        for (const d of m[2].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) out[which][d[1]] = d[2].trim();
+        for (const [name, value] of cssDeclarations(body)) out[which][name] = value;
     }
     return out;
 }
@@ -128,7 +169,7 @@ export function tokenKind(name, value) {
 
 // "1.5rem" -> { number: 1.5, unit: "rem" } for a plain length; null for anything else (calc(), var(), lists).
 export function splitLength(value) {
-    const m = /^\s*(-?\d*\.?\d+)(px|rem|em|%|vh|vw|ms|s)?\s*$/.exec(String(value));
+    const m = /^\s*(-?(?:\d+(?:\.\d+)?|\.\d+))(px|rem|em|%|vh|vw|ms|s)?\s*$/.exec(String(value));
     return m ? { number: parseFloat(m[1]), unit: m[2] ?? '' } : null;
 }
 

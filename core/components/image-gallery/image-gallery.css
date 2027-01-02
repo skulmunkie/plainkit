@@ -34,7 +34,7 @@
 @media (pointer: coarse), (--phone) {
     [part="actions"] { --_handle-row: var(--touch-target); padding-inline-start: calc(var(--space-1) + var(--touch-target)); }
 }
-@media (--phone) {
+@media (--phone), (--touch-short) {
     [part="action"] { --pk-button-padding: calc((var(--touch-target) - 1.25 * var(--text-meta)) / 2) var(--space-2); }
     [part="add"]::part(zone) { min-block-size: var(--touch-target); }
 }

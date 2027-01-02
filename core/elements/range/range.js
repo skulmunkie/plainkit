@@ -33,6 +33,7 @@ export default Base => class extends Base {
         if (!this.$typing) { lo.value = String(this.dual ? this.valueLow : this.value); hi.value = String(this.valueHigh); }
         this.$typing = false;
         if (this.dual) { lo.setAttribute('aria-label', `${this.label || 'Range'} minimum`); hi.setAttribute('aria-label', `${this.label || 'Range'} maximum`); }
+        const vert = this.orientation === 'vertical'; if (vert) { lo.setAttribute('aria-orientation', 'vertical'); hi.setAttribute('aria-orientation', 'vertical'); } else { lo.removeAttribute('aria-orientation'); hi.removeAttribute('aria-orientation'); }
         this.paint();
         if (this.dual) { const fd = new FormData(); fd.append(this.name, String(this.valueLow)); fd.append(this.name, String(this.valueHigh)); this.setFormValue(fd); } else this.setFormValue(String(this.value));
     }

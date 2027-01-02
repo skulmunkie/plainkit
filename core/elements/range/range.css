@@ -19,4 +19,13 @@ input:focus-visible::-moz-range-thumb { outline: var(--focus-ring); outline-offs
 :host([disabled]) input { cursor: not-allowed; }
 .out { display: none; margin-top: var(--space-1); color: var(--field-muted); font-size: var(--text-meta); font-variant-numeric: tabular-nums; }
 :host([output]) .out { display: block; }
-@media (--phone) { .wrap { height: var(--touch-target); } }
+/* orientation="vertical": a vertical track, bottom = min, top = max (writing-mode + direction make the native input run upward, so keys, drag and touch are the browser's own). */
+:host([orientation="vertical"]) { display: inline-flex; flex-direction: column; inline-size: 1.75rem; vertical-align: top; }
+:host([orientation="vertical"]) .wrap { flex: 1 1 auto; min-block-size: var(--pk-range-length, 10rem); height: auto; width: 100%; }
+:host([orientation="vertical"]) .tr { inset-inline: auto; inset-block: 0; top: 0; bottom: 0; height: auto; width: var(--_bar); left: calc(50% - var(--_bar) / 2); background: linear-gradient(to top, var(--pk-range-fill, var(--color-accent)) calc(var(--f) * (100% - var(--_th)) + var(--_th) / 2), var(--pk-range-track, color-mix(in srgb, var(--color-muted) 45%, var(--color-input))) 0); }
+:host([orientation="vertical"][dual]) .tr { background: linear-gradient(to top, var(--pk-range-track, color-mix(in srgb, var(--color-muted) 45%, var(--color-input))) calc(var(--lo) * (100% - var(--_th)) + var(--_th) / 2), var(--pk-range-fill, var(--color-accent)) 0 calc(var(--hi) * (100% - var(--_th)) + var(--_th) / 2), var(--pk-range-track, color-mix(in srgb, var(--color-muted) 45%, var(--color-input))) 0); }
+:host([orientation="vertical"]) input { writing-mode: vertical-lr; direction: rtl; touch-action: pan-x; }
+:host([orientation="vertical"]) input::-webkit-slider-runnable-track { width: var(--_bar); height: auto; }
+:host([orientation="vertical"]) input::-moz-range-track { width: var(--_bar); height: auto; }
+:host([orientation="vertical"]) input::-webkit-slider-thumb { margin-top: 0; margin-top: 0; margin-left: calc((var(--_bar) - var(--_th)) / 2); }
+@media (--phone), (--touch-short) { .wrap { height: var(--touch-target); } :host([orientation="vertical"]) { inline-size: var(--touch-target); } }

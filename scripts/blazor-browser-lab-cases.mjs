@@ -1,3 +1,4 @@
+import { jsLiteral } from './js-literal.mjs';
 // More measuring cases of scripts/blazor-browser.mjs (#1333): the paths a bUnit test cannot cross because it never goes through the real JS-interop dispatcher, the
 // PkCallbackSlot / plainkit.blazor.js bridge (the 0.14.0 crash on every PkListPage and PkRecordPage was one of these). Each case drives the sample's own pages and the lab
 // pages (/lab/*, blazor/samples/PlainKit.AppSample/Components/Pages/Lab*.razor) in a real browser and asserts the visible result and an empty console.
@@ -6,9 +7,9 @@
 export const BENIGN = [/favicon\.ico/];
 export const MAIN = `window.__deep.text(document.querySelector('#pk-main'))`;
 const ALL = `window.__deep.text(document.body)`;
-const has = async (ctx, what, scope = MAIN) => ctx.eval(`${scope}.includes(${JSON.stringify(what)})`);
-export const waitText = (ctx, what, scope = MAIN, seconds = 15) => ctx.waitFor(`${scope}.includes(${JSON.stringify(what)})`, `"${what}" to appear`, seconds);
-const waitGone = (ctx, what, scope = MAIN) => ctx.waitFor(`!${scope}.includes(${JSON.stringify(what)})`, `"${what}" to go away`);
+const has = async (ctx, what, scope = MAIN) => ctx.eval(`${scope}.includes(${jsLiteral(what)})`);
+export const waitText = (ctx, what, scope = MAIN, seconds = 15) => ctx.waitFor(`${scope}.includes(${jsLiteral(what)})`, `"${what}" to appear`, seconds);
+const waitGone = (ctx, what, scope = MAIN) => ctx.waitFor(`!${scope}.includes(${jsLiteral(what)})`, `"${what}" to go away`);
 const RECORD = 'pk-record-page >>> pk-button';
 const edit = async ctx => { await ctx.clickDeep(`${RECORD}[part="edit"]`); await ctx.waitFor(`!!window.__deep.field('Title')`, 'the record fields to open for editing'); };
 
@@ -18,14 +19,14 @@ export const LAB_CASES = [
         await ctx.open('/lab/panes'); // #1415: each pane's content is a light-DOM child the element projects; Load (refresh) fills the master list
         await waitText(ctx, 'Loaded row', ALL);
         for (const id of ['lab-step', 'lab-nav', 'lab-main', 'lab-aside', 'lab-detail']) {
-            ctx.ok(await ctx.eval(`(() => { const e = document.getElementById(${JSON.stringify(id)}); return !!(e?.assignedSlot || e?.parentElement?.assignedSlot) && e.getBoundingClientRect().width > 0; })()`), `#${id} is not projected into a pane (no assigned slot or no size)`);
+            ctx.ok(await ctx.eval(`(() => { const e = document.getElementById(${jsLiteral(id)}); return !!(e?.assignedSlot || e?.parentElement?.assignedSlot) && e.getBoundingClientRect().width > 0; })()`), `#${id} is not projected into a pane (no assigned slot or no size)`);
         }
         await ctx.noErrors(ctx.openMark, BENIGN);
       } },
     // #2010: the sections page through the real dispatcher: a deep link (?tab=) picks the section, a tab click reaches OnSectionChange, the slot maps project, and OnAction still fires after Config is re-sent with another action key.
     { name: 'sections-page-slots-actions-tabs',
       async run(ctx) {
-        const shown = id => `(() => { const e = document.getElementById(${JSON.stringify(id)}); return !!e && e.getBoundingClientRect().width > 0; })()`;
+        const shown = id => `(() => { const e = document.getElementById(${jsLiteral(id)}); return !!e && e.getBoundingClientRect().width > 0; })()`;
         await ctx.open('/lab/sections?tab=activity');
         await ctx.waitInteractive();
         await ctx.waitFor(shown('lab-activity'), 'the Activity panel from the ?tab= deep link');
@@ -176,7 +177,7 @@ export const LAB_CASES = [
         await ctx.clickDeep(`${RECORD}[part="save"]`);
         await waitText(ctx, 'Save refused by the sample');
         const kept = await ctx.eval(`[window.__deep.field('Title').value, window.__deep.field('Notes').value]`);
-        ctx.ok(kept[0] === 'FAIL' && kept[1] === 'kept notes', `a rejected Save cleared the form: ${JSON.stringify(kept)}`);
+        ctx.ok(kept[0] === 'FAIL' && kept[1] === 'kept notes', `a rejected Save cleared the form: ${jsLiteral(kept)}`);
         await ctx.noErrors(ctx.openMark, [...BENIGN, /Save refused by the sample/]);
         // Leave the page clean (see the case above): empty the fields so the beforeunload guard is disarmed.
         await ctx.setField('Title', ''); await ctx.setField('Notes', '');
@@ -289,7 +290,7 @@ export const LAB_CASES = [
       async run(ctx) {
         await ctx.open('/lab/fields');
         const labels = ['Title', 'Notes', 'Estimate', 'Email', 'Secret', 'Due', 'Opened', 'Time of day', 'Site', 'Phone', 'Kind', 'Done', 'Owner'];
-        const missing = await ctx.eval(`${JSON.stringify(labels)}.filter(n => !window.__deep.field(n))`);
+        const missing = await ctx.eval(`${jsLiteral(labels)}.filter(n => !window.__deep.field(n))`);
         ctx.ok(!missing.length, `no control for the field(s) ${missing.join(', ')}`);
         ctx.ok(await ctx.eval(`window.__deep.field('Opened').getAttribute('type') === 'datetime-local'`), 'the DateTime field is not a datetime-local input');
         ctx.ok(await ctx.eval(`window.__deep.field('Secret').getAttribute('autocomplete') === 'new-password' && !window.__deep.field('Title').hasAttribute('autocomplete')`), 'the Secret field lost its AutoComplete token (new-password), or Title gained one');
@@ -416,7 +417,7 @@ export const LAB_CASES = [
     { name: 'reconnect-banner', // #1714: PkOptions.Reconnect makes PkApp start the themed banner; a real dropped socket shows it, a held reconnect request keeps it, and every state paints its buttons
       async run(ctx) {
         const BAR = `document.querySelector('#components-reconnect-modal [data-part="bar"]')`;
-        const fire = state => ctx.eval(`document.getElementById('components-reconnect-modal').dispatchEvent(new CustomEvent('components-reconnect-state-changed', { detail: { state: ${JSON.stringify(state)} } }))`);
+        const fire = state => ctx.eval(`document.getElementById('components-reconnect-modal').dispatchEvent(new CustomEvent('components-reconnect-state-changed', { detail: { state: ${jsLiteral(state)} } }))`);
         const shown = act => ctx.eval(`!document.querySelector('#components-reconnect-modal [data-act="${act}"]').hidden`);
         // the page keeps its sockets, so the case can close the circuit's own from the page (new document only: installed before the page's scripts)
         const { identifier } = await ctx.cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__sockets = []; const O = WebSocket; window.WebSocket = function (...a) { const s = new O(...a); window.__sockets.push(s); return s; }; window.WebSocket.prototype = O.prototype; for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) window.WebSocket[k] = O[k];` });
@@ -503,7 +504,7 @@ export const LAB_CASES = [
         const before = await ctx.eval(`document.documentElement.getAttribute('data-theme')`);
         await ctx.clickDeep('pk-button[label="Settings menu"]');
         await ctx.clickDeep('pk-menu-item', 'Toggle theme');
-        await ctx.waitFor(`document.documentElement.getAttribute('data-theme') !== ${JSON.stringify(before)}`, 'the theme attribute to change (applyTheme bridge call)');
+        await ctx.waitFor(`document.documentElement.getAttribute('data-theme') !== ${jsLiteral(before)}`, 'the theme attribute to change (applyTheme bridge call)');
         await ctx.noErrors(ctx.openMark, BENIGN);
       } },
     { name: 'app-search-query-and-select',
@@ -554,7 +555,7 @@ export const LAB_CASES = [
         await ctx.eval(`(async () => { const m = await import('/_content/PlainKit.Blazor/plainkit.blazor.js'); await m.init(['markdown']); for (const t of ['pk-dock', 'pk-dock', 'pk-markdown']) document.body.append(document.createElement(t)); })()`);
         await ctx.sleep(800);
         const errors = ctx.errorsSince(ctx.openMark, BENIGN).filter(e => e.includes('PlainKitExtras'));
-        ctx.ok(errors.length === 1 && errors[0].includes('<pk-dock> is in plainkit.dock, which this app did not declare: add dock to <PlainKitExtras> in the project file'), `expected one report for pk-dock, got: ${JSON.stringify(errors)}`);
+        ctx.ok(errors.length === 1 && errors[0].includes('<pk-dock> is in plainkit.dock, which this app did not declare: add dock to <PlainKitExtras> in the project file'), `expected one report for pk-dock, got: ${jsLiteral(errors)}`);
         await ctx.eval(`document.querySelectorAll('body > pk-dock, body > pk-markdown').forEach(e => e.remove())`);
       } },
     // #1664: PkCombobox OnSearch. A newer query aborts the older search's signal, which reaches the C# CancellationToken (Cancel through the real PkCallbackSlot); only the newest answer is listed.
@@ -570,6 +571,28 @@ export const LAB_CASES = [
         await ctx.waitFor(`${options} === 'ab-one,ab-two'`, 'the answer to the newest query to be listed');
         ctx.ok((await text()).includes('Calls: 2') && (await text()).includes('finished: 1'), `unexpected counters: ${await text()}`);
         await ctx.noErrors(ctx.openMark, BENIGN);
+      } },
+    // #2252: the sample opts in to the floating bottom bar (PkApp BottomNav="labels"); on a phone it is drawn from the same rows as the drawer, sits on the bottom edge and a tap navigates without a reload.
+    { name: 'phone-touch-bottom-bar-navigates',
+      async run(ctx) {
+        const BAR = `window.__deep.all('[part=bottom-nav]')[0]`;
+        await onPhone(ctx, async () => {
+            await ctx.open('/orders');
+            await ctx.waitFor(`(() => { const b = ${BAR}; return !!b && !b.hidden && b.querySelectorAll('a[href], [slot=trigger]').length >= 2; })()`, 'the bottom bar to be drawn');
+            const m = await ctx.eval(`(() => { const b = ${BAR}.getBoundingClientRect(), links = [...${BAR}.querySelectorAll('a[href]')].map(a => { const r = a.getBoundingClientRect(); return { h: r.height, w: r.width, path: new URL(a.href).pathname }; }); return { bottom: b.bottom, vh: innerHeight, links, name: ${BAR}.getAttribute('aria-label'), sx: document.documentElement.scrollWidth }; })()`);
+            ctx.ok(m.bottom <= m.vh + 1 && m.bottom >= m.vh - 90, `the bar rests at the bottom, above the footer strip (bottom ${m.bottom}, viewport ${m.vh})`);
+            ctx.ok(m.links.length > 0 && m.links.every(l => l.h >= 44 && l.w >= 44), `every bar link is at least 44 x 44 (${JSON.stringify(m.links)})`);
+            ctx.ok(m.name === 'Primary' && m.sx <= 375, `the bar is the Primary landmark and the page does not scroll sideways (${m.name}, ${m.sx})`);
+            const target = m.links.find(l => l.path !== '/orders');
+            ctx.ok(!!target, 'a second bar link to tap');
+            await ctx.eval(`window.__pkMark = 'same'`);
+            await ctx.tap(`[part=bottom-nav] a[href$="${target.path}"]`);
+            await ctx.waitFor(`location.pathname === '${target.path}'`, 'a tap on a bar link to navigate');
+            await ctx.sleep(600);
+            ctx.ok(await ctx.eval(`window.__pkMark === 'same'`), 'a tap on a bar link reloaded the document');
+            ctx.ok(await ctx.eval(`${BAR}.querySelector('a[aria-current="page"]')?.pathname === '${target.path}'`), 'the tapped link is now the current one');
+            await ctx.noErrors(ctx.openMark, BENIGN);
+        });
       } },
     { name: 'phone-touch-list-and-record',
       async run(ctx) {
@@ -598,6 +621,7 @@ export async function onPhone(ctx, fn) {
 
 /** Screenshots of the lab pages, for the same viewports and themes as the plan in blazor-browser-cases.mjs. */
 export const LAB_SHOTS = [
+    async (ctx, vp, theme) => { await ctx.open('/orders'); await ctx.sleep(800); await ctx.shot('lab-bottom-bar', vp, theme); }, // #2252: the opt-in bar on the sample (drawn below 1024px only)
     async (ctx, vp, theme) => { await ctx.open('/lab/fields'); await ctx.sleep(500); await ctx.shot('lab-fields', vp, theme); },
     async (ctx, vp, theme) => { await ctx.open('/lab/tickets'); await ctx.sleep(800); await ctx.shot('lab-list', vp, theme); },
     async (ctx, vp, theme) => { await ctx.open('/lab/url-state?q=Ticket+3'); await ctx.sleep(1000); await ctx.shot('lab-url-state', vp, theme); }, // #1946: the view restored from the address

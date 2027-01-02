@@ -177,6 +177,24 @@ export const overlaysCases = [
         el.querySelector('pk-menu-item').click(); await t.settle(); t.ok(!el.open);
     }],
 
+    ['context menu: a long menu uses the viewport height, moves up to fit and every item is reachable (#2290)', async t => {
+        const vh = document.documentElement.clientHeight;
+        for (const n of [14, 60]) {
+            const items = Array.from({ length: n }, (_, i) => '<pk-menu-item slot="menu">Item ' + i + '</pk-menu-item>').join('');
+            const el = await t.mount('<pk-context-menu><div>Area</div>' + items + '</pk-context-menu>');
+            el.showAt(40, vh - 30, true); await t.settle(); await wait(50);
+            const m = el.part('menu'), r = m.getBoundingClientRect();
+            t.ok(r.top >= 0 && r.bottom <= vh + 1, n + ' items: the menu stays inside the viewport (' + r.top + '..' + r.bottom + ' of ' + vh + ') style=' + m.style.cssText + ' mh=' + getComputedStyle(m).maxHeight);
+            if (n === 14) t.ok(m.scrollHeight <= m.clientHeight + 1 || r.height > 384, '14 items are not cut at the old fixed height (' + r.height + ')');
+            const rows = [...el.querySelectorAll('pk-menu-item')];
+            rows.at(-1).focus(); await t.settle();
+            m.scrollTop = m.scrollHeight; await wait(30);
+            const lr = rows.at(-1).getBoundingClientRect(), mr = m.getBoundingClientRect();
+            t.ok(lr.bottom <= mr.bottom + 1 && lr.top >= mr.top - 1, n + ' items: the last item is reachable');
+            el.hide();
+        }
+    }],
+
     ['context menu: Shift+F10 names data-pk-context, and a synchronous slot swap from the pk-open handler is what gets focused', async t => {
         const el = await t.mount('<pk-context-menu><div data-pk-context="row-2"><button type="button">cell</button></div><pk-menu-item slot="menu">Old</pk-menu-item></pk-context-menu>');
         let opened;
@@ -449,6 +467,17 @@ export const overlaysCases = [
         h.remove();
     }],
 
+    ['toast stack: a toast pushed before pk-toast is upgraded still times out once it upgrades (#2282)', async t => {
+        const st = await t.mount('<pk-toast-stack position="top"></pk-toast-stack>'); await t.load(st); await t.settle();
+        const inert = document.implementation.createHTMLDocument('');
+        const toast = inert.createElement('pk-toast'); toast.setAttribute('duration', '80'); toast.textContent = 'Saved';
+        let reason; toast.addEventListener('pk-dismiss', e => { reason = e.detail.reason; });
+        st.push(document.adoptNode(toast)); // upgrades when it connects, after the stack already ran layout
+        await t.load(toast); await wait(240);
+        t.eq(reason, 'timeout'); t.ok(!toast.isConnected, 'the toast removed itself');
+        st.remove();
+    }],
+
     ['toast stack: shows at most max toasts and reveals the next as one is dismissed', async t => {
         const st = await t.mount('<pk-toast-stack max="2" position="top"><pk-toast duration="0">1</pk-toast><pk-toast duration="0">2</pk-toast><pk-toast duration="0">3</pk-toast></pk-toast-stack>');
         await t.load(st); await t.settle();
@@ -474,6 +503,20 @@ export const overlaysCases = [
         const topStack = await t.mount('<pk-toast-stack position="top"><pk-toast duration="0">Hi</pk-toast></pk-toast-stack>'); await t.load(topStack); await t.settle();
         const y = topStack.getBoundingClientRect().top; topStack.style.setProperty('--pk-toast-stack-offset-block-end', '40px'); await t.settle();
         t.eq(topStack.getBoundingClientRect().top, y, 'a top stack ignores the bottom offset'); topStack.remove();
+    }],
+
+    ['toast stack: --pk-toast-stack-offset-block-start drops a top stack below a header, and the end hook does not move it (#2255)', async t => {
+        const host = await t.mount('<div><div data-bar>Header <button>Save</button></div><pk-toast-stack position="top"><pk-toast duration="0">Saved</pk-toast></pk-toast-stack></div>');
+        const bar = host.querySelector('[data-bar]'), st = host.querySelector('pk-toast-stack');
+        for (const [k, v] of [['position', 'fixed'], ['inset-inline', '0'], ['inset-block-start', '0'], ['height', '56px']]) bar.style.setProperty(k, v);
+        await t.load(st); await t.settle();
+        const toast = st.querySelector('pk-toast'), y = () => st.getBoundingClientRect().top;
+        const plain = y(); t.eq(plain, 0, 'without the hook a top stack starts at the viewport top');
+        st.style.setProperty('--pk-toast-stack-offset-block-start', '56px'); await t.settle();
+        t.ok(Math.abs((y() - plain) - 56) <= 1, `the stack moved by the offset: ${y() - plain}px`);
+        t.ok(toast.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom, 'the toast starts below the header, clear of its buttons');
+        st.style.removeProperty('--pk-toast-stack-offset-block-start'); st.style.setProperty('--pk-toast-stack-offset-block-end', '40px'); await t.settle();
+        t.eq(y(), plain, 'the end hook does not move a top stack');
     }],
 
     ['alert: role follows the kind and dismiss hides it unless vetoed', async t => {
@@ -749,6 +792,7 @@ export const overlaysCases = [
 
     ['app-bar-search: a pill that grows to the room it is given, and compact keeps the icon button at any width', async t => {
         const row = await t.mount('<div><pk-app-bar-search label="Search" placeholder="Search products, orders"></pk-app-bar-search></div>');
+        await Promise.all(['pk-button', 'pk-input'].map(n => customElements.whenDefined(n))); await t.settle(); // the element loads the pk-button and pk-input in its shadow tree itself, not awaited by t.load: wait for them (#2311)
         row.style.display = 'flex'; row.style.width = '900px';
         const el = row.firstElementChild, box = el.part('box'), r = box.getBoundingClientRect();
         t.ok(r.width > 300 && r.width <= 34 * 16 + 1, 'the field fills the row up to 34rem, not a fixed 14rem');

@@ -3,7 +3,7 @@
   "title": "Button group",
   "group": "Actions",
   "tier": "element",
-  "summary": "Buttons fused into one bar, horizontal, vertical or full width; with mode=\"single\" its toggle buttons behave as one choice, which makes it the SDK's segmented control (a Dark/Light switch, a view or density picker).",
+  "summary": "Buttons fused into one bar, horizontal, vertical or full width; with mode=\"single\" its toggle buttons behave as one choice, which makes it the SDK's segmented control (a Dark/Light switch, a view or density picker). A vertical group of stacked pk-buttons is a tool strip: on a phone, or a phone held sideways, it becomes one scrolling row with the next tool peeking (phone=\"column\" keeps the column).",
   "props": [
     {
       "name": "orientation",
@@ -41,6 +41,17 @@
       ],
       "reflect": true,
       "description": "single: the toggle buttons in the group release each other (one is always pressed); multi and none leave each toggle alone."
+    },
+    {
+      "name": "phone",
+      "type": "enum",
+      "default": "row",
+      "values": [
+        "row",
+        "column"
+      ],
+      "reflect": true,
+      "description": "How a vertical group lays out on a phone, and on a phone held sideways (a coarse pointer on a short screen): row (one scrolling row) or column (keep the vertical strip). Ignored by a horizontal group."
     }
   ],
   "slots": [
@@ -58,8 +69,12 @@
   ],
   "cssProperties": [],
   "methods": [],
-  "a11y": "role=group with an aria-label (a group of toggle buttons, not a radiogroup: each keeps its own tab stop and Space or Enter presses it). In single mode the pressed state lives in each button's aria-pressed and the group keeps exactly one pressed. Buttons keep their 44px phone height. A segmented control: give each toggle button a value and listen for pk-toggle on the group (it bubbles); the choice is the event whose detail.pressed is true, and pressing the pressed button again also raises pk-toggle with pressed false, which the group immediately undoes, so ignore that one.",
+  "a11y": "role=group with an aria-label (a group of toggle buttons, not a radiogroup: each keeps its own tab stop and Space or Enter presses it). In single mode the pressed state lives in each button's aria-pressed and the group keeps exactly one pressed. Buttons keep their 44px phone height. A vertical group on a phone (or a phone held sideways; phone=\"column\" opts out) is one horizontally scrolling row (about 4.5 tools visible, scroll-snap, no scrollbar); choosing a tool scrolls it into view. A segmented control: give each toggle button a value and listen for pk-toggle on the group (it bubbles); the choice is the event whose detail.pressed is true, and pressing the pressed button again also raises pk-toggle with pressed false, which the group immediately undoes, so ignore that one.",
   "examples": [
+    {
+      "title": "Tool strip (vertical; one scrolling row on a phone)",
+      "html": "<pk-button-group orientation=\"vertical\" mode=\"single\" label=\"Tools\">\n<pk-button stacked toggle pressed variant=\"plain\" block icon-name=\"edit\">Pen</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"search\">Find</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"settings\">Tune</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"edit\">Crop</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"search\">Text</pk-button>\n<pk-button stacked toggle variant=\"plain\" block icon-name=\"settings\">Fill</pk-button>\n</pk-button-group>"
+    },
     {
       "title": "Segmented control (Dark and Light)",
       "html": "<pk-button-group label=\"Theme\" mode=\"single\"><pk-button toggle pressed value=\"dark\" variant=\"ghost\">Dark</pk-button><pk-button toggle value=\"light\" variant=\"ghost\">Light</pk-button></pk-button-group>"
