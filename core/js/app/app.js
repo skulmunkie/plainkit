@@ -83,11 +83,11 @@ export function mountApp(container, config) {
     loadElements(container);
 
     // ---- theme: one observer, whoever changes data-theme (the switch, ctx.theme, a theme editor) ----
-    const paintTheme = () => { ui.themeItem.textContent = currentTheme(root) === 'dark' ? 'Light theme' : 'Dark theme'; };
+    const paintTheme = () => { ui.themeItem.textContent = currentTheme(root) === 'dark' ? 'Light mode' : 'Dark mode'; };
     const themeWatch = new (win?.MutationObserver ?? MutationObserver)(() => { settings.set('theme', currentTheme(root)); paintTheme(); });
     paintTheme();
     themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    ui.themeItem.addEventListener('pk-select', () => toggleTheme(root));
+    ui.themeItem.addEventListener('pk-select', () => toggleTheme(root)); let dropLooks; if (cfg.theme.picker) loadChunk('svc-looks').then(m => { if (!dead) dropLooks = m.default(ui.themeItem.parentNode, ui.themeItem, cfg.storage); }).catch(e => log.error('could not load the theme picker', e));
 
     // ---- what the reader sees for the module that is mounted ----
     // The side nav is the active module's own tree. The module picker (#388) switches modules: in the bar when wide, the drawer's first row when narrow (ONE menu on a phone, the drawer).
@@ -209,7 +209,7 @@ export function mountApp(container, config) {
             clearTimeout(timer);
             stopRoute();
             router.destroy();
-            themeWatch.disconnect();
+            themeWatch.disconnect(); dropLooks?.();
             narrow.removeEventListener('change', onNarrow);
             await host.destroy();
             for (const svc of [tasks, notify, dialogs]) svc.destroy();

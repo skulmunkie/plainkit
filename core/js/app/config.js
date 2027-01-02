@@ -10,7 +10,7 @@
 //       home: 'orders',                                      // where '#/' goes (default: the first module in the bar)
 //       routing: 'hash', base: '',                           // 'hash' ('#/<moduleId>/...', static hosting, the default) or 'path' (server rewrites; base = the prefix)
 //       search: { placeholder: 'Search', minLength: 1 },     // the header search; false leaves it out. Results: the active module's `search(query, ctx)`, else its nav
-//       theme: { default: 'dark', param: 'theme' },          // ?theme=light wins over the stored choice, which wins over the default
+//       theme: { default: 'dark', param: 'theme' },          // ?theme=light wins over the stored choice, which wins over the default; picker: false hides the Original / Glass choice (#2387)
 //       storage: { prefix: 'pk', version: 1, legacy: { theme: 'pk-site-theme' } },   // the store's namespace and schema version; legacy: old localStorage keys read once
 //       auth, can,                                           // ctx.auth (opaque to the framework) and the app-wide (entry, { auth, id, route }) => true | { allow: false, redirect }
 //   }
@@ -56,7 +56,7 @@ export function readConfig(config) {
     if (c.can !== undefined && !isFn(c.can)) fail('can', 'must be a function'); if (!['off', 'labels', 'icons'].includes(c.bottomNav ?? 'off')) fail('bottomNav', "must be 'off', 'labels' or 'icons'"); if (!['more', 'scroll'].includes(c.bottomNavOverflow ?? 'more')) fail('bottomNavOverflow', "must be 'more' or 'scroll'");
     const brand = { text: str(known(obj(c.brand, 'brand'), ['text'], 'brand.').text, 'brand.text', 'App') };
     const search = c.search === false ? null : known(obj(c.search, 'search'), ['placeholder', 'minLength'], 'search.');
-    const [theme, storage] = [known(obj(c.theme, 'theme'), ['default', 'param'], 'theme.'), known(obj(c.storage, 'storage'), ['prefix', 'version', 'legacy'], 'storage.')];
+    const [theme, storage] = [known(obj(c.theme, 'theme'), ['default', 'param', 'picker'], 'theme.'), known(obj(c.storage, 'storage'), ['prefix', 'version', 'legacy'], 'storage.')];
     if (theme.default !== undefined && theme.default !== 'light' && theme.default !== 'dark') fail('theme.default', "must be 'light' or 'dark'");
     if (storage.version !== undefined && !Number.isInteger(storage.version)) fail('storage.version', 'must be an integer');
     return {
@@ -66,7 +66,7 @@ export function readConfig(config) {
         bottomNav: c.bottomNav ?? 'off', bottomNavOverflow: c.bottomNavOverflow ?? 'more', routing: c.routing ?? 'hash', base: str(c.base, 'base', ''),
         search: search && { placeholder: str(search.placeholder, 'search.placeholder', 'Search'), minLength: Number.isInteger(search.minLength) && search.minLength >= 0 ? search.minLength : 1 },
         footer: c.footer === undefined ? null : readFooter(c.footer, 'footer'),
-        theme: { default: theme.default ?? 'dark', param: str(theme.param, 'theme.param', 'theme') },
+        theme: { default: theme.default ?? 'dark', param: str(theme.param, 'theme.param', 'theme'), picker: theme.picker !== false },
         storage: { prefix: str(storage.prefix, 'storage.prefix', 'pk'), version: storage.version ?? 1, legacy: obj(storage.legacy, 'storage.legacy') },
     };
 }

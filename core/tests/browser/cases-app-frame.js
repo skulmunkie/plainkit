@@ -15,6 +15,22 @@ async function open(t, width) {
 }
 
 export const appFrameCases = [
+    ['app-frame theme picker (#2387): the settings menu offers Original and Glass, choosing one is not a light or dark toggle, and no-theme-picker removes it', async t => {
+        const { frame, q } = await open(t, 1280), d = frame.ownerDocument;
+        d.defaultView.localStorage.removeItem('pk.look');
+        const items = () => [...frame.shadowRoot.querySelectorAll('pk-menu-item[data-look]')];
+        for (let i = 0; i < 100 && items().length < 2; i++) await wait(30);
+        t.eq(items().map(i => i.textContent).join(), 'Original,Glass', 'both themes are offered');
+        let toggles = 0; frame.addEventListener('pk-theme-toggle', () => { toggles++; });
+        items()[1].click(); await wait(300);
+        t.ok(d.head.querySelector('link[data-pk-look]') && d.documentElement.dataset.look === 'glass', 'Glass is applied to the page');
+        t.eq(toggles, 0, 'picking a theme does not toggle light and dark');
+        q('[part="theme"]').click(); await wait(100);
+        t.eq(toggles, 1, 'the mode item still does');
+        frame.setAttribute('no-theme-picker', ''); await wait(300);
+        t.ok(!items().length && !d.head.querySelector('link[data-pk-look]'), 'no-theme-picker removes the choices and the stylesheet');
+        d.defaultView.localStorage.removeItem('pk.look');
+    }],
     // #1533: the frame's shadow tree is out of reach of the page's `:not(:defined)` rules, so the shell inside it (and the bar, side nav and breadcrumb under that) used to show unstyled and move the page when they upgraded.
     ['late upgrade (#1533): the shell inside the frame upgrading after the frame holds the screen and hides its contents until then, so the page does not shift (layout shift 0), at 375 and 1280', async t => {
         for (const w of [375, 1280]) {

@@ -503,7 +503,7 @@ export const LAB_CASES = [
         await ctx.open('/overview');
         const before = await ctx.eval(`document.documentElement.getAttribute('data-theme')`);
         await ctx.clickDeep('pk-button[label="Settings menu"]');
-        await ctx.clickDeep('pk-menu-item', 'Toggle theme');
+        await ctx.clickDeep('pk-menu-item', 'Toggle light or dark');
         await ctx.waitFor(`document.documentElement.getAttribute('data-theme') !== ${jsLiteral(before)}`, 'the theme attribute to change (applyTheme bridge call)');
         await ctx.noErrors(ctx.openMark, BENIGN);
       } },
