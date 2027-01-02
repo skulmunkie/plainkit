@@ -39,7 +39,7 @@ export default Base => class extends Base {
     looks() {
         if (this.noThemePicker) { this.$looks = this.$looks?.(); return; }
         const item = this.part('theme');
-        this.$looks ??= mountLooks(this.part('settings'), item);
+        this.$looks ??= mountLooks(this.part('settings'), item, { wait: this.part('shell') });
     }
 
     footer() {
