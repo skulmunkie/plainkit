@@ -65,6 +65,23 @@ async function demo(t, width, { hash = '#/orders', app = 'index.html', search = 
 }
 
 export const appShellCases = [
+    ['mountApp with a saved Glass theme (#2394): the stylesheet is asked for at once and the shell stays unseen until it is in, so Original never shows first', async t => {
+        const { mountApp, defineModule } = await src('js/app.js'), address = location.href;
+        const mod = defineModule({ id: 'a', title: 'A', routes: [{ path: '/', page: 'custom', config: { mount: () => {} } }] });
+        const el = document.createElement('div'); t.stage('').append(el);
+        localStorage.setItem('pk-t2394.look', JSON.stringify({ v: 1, data: { name: 'glass' } }));
+        const app = mountApp(el, { modules: [{ id: 'a', title: 'A', load: async () => mod }], storage: { prefix: 'pk-t2394' } });
+        const shell = el.querySelector('pk-app-shell'), link = document.head.querySelector('link[data-pk-look="glass"]');
+        t.ok(link, 'the stylesheet is linked before mountApp returns');
+        t.eq(getComputedStyle(shell).visibility, 'hidden', 'and the shell is not shown without it');
+        await until(() => getComputedStyle(shell).visibility === 'visible', 'the shell to show');
+        t.ok(link.sheet && link.isConnected, 'by then the stylesheet is in, and the picker kept the same link');
+        await until(() => el.querySelector('pk-menu-item[data-look="glass"][checked]'), 'the picker to show Glass ticked');
+        t.eq(document.head.querySelectorAll('link[data-pk-look]').length, 1, 'one link, not two');
+        await app.destroy();
+        localStorage.removeItem('pk-t2394.look');
+        history.replaceState(history.state, '', address);
+    }],
     ['mountApp theme picker (#2387): the settings menu offers Original and Glass with no config, Glass loads its stylesheet and is remembered, and theme.picker: false leaves it out', async t => {
         const { mountApp, defineModule } = await src('js/app.js'), address = location.href; // the app writes its route into the runner's address: put it back for the cases after this one
         const mod = defineModule({ id: 'a', title: 'A', routes: [{ path: '/', page: 'custom', config: { mount: host => { const h1 = host.ownerDocument.createElement('h1'); h1.textContent = 'A'; host.append(h1); } } }] });

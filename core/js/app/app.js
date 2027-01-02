@@ -33,7 +33,7 @@ import { createLogger } from '../log.js';
 import { createPage } from '../page.js';
 import { createStore } from '../store.js';
 import { withLegacy } from '../store-extras.js';
-import { setTheme, currentTheme, toggleTheme } from '../theme-core.js';
+import { setTheme, currentTheme, toggleTheme } from '../theme-core.js'; import { applyLook, LOOK_SPEC } from '../look-core.js';
 import { loadElements } from '../loader.js';
 import { mountRouter } from '../router.js';
 import { mediaBelow } from '../breakpoints.js';
@@ -76,7 +76,7 @@ export function mountApp(container, config) {
         router: { navigate: (...a) => router.navigate(...a), href: (...a) => router.href(...a) },
     });
     router = mountRouter(container, { mode: cfg.routing, base: cfg.base, guard: host.guard, aliases: { '/': `/${cfg.home}` }, notFound: 'Not found', intercept: cfg.routing === 'path' });
-    const ui = buildShell(doc, cfg, hrefOf);
+    const ui = buildShell(doc, cfg, hrefOf); if (cfg.theme.picker) applyLook(doc, store.module('look', LOOK_SPEC).get('name'), ui.shell);
     ui.host.replaceWith(...box.childNodes);
     const page = createPage({ breadcrumb: ui.crumbs, fullscreen: true, scope: 'app' });
     container.replaceChildren(...ui.nodes);
@@ -87,7 +87,7 @@ export function mountApp(container, config) {
     const themeWatch = new (win?.MutationObserver ?? MutationObserver)(() => { settings.set('theme', currentTheme(root)); paintTheme(); });
     paintTheme();
     themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    ui.themeItem.addEventListener('pk-select', () => toggleTheme(root)); let dropLooks; if (cfg.theme.picker) loadChunk('svc-looks').then(m => { if (!dead) dropLooks = m.default(ui.themeItem.parentNode, ui.themeItem, cfg.storage); }).catch(e => log.error('could not load the theme picker', e));
+    ui.themeItem.addEventListener('pk-select', () => toggleTheme(root)); let dropLooks = () => applyLook(doc); if (cfg.theme.picker) loadChunk('svc-looks').then(m => { if (!dead) dropLooks = m.default(ui.themeItem.parentNode, ui.themeItem, cfg.storage); }).catch(e => log.error('could not load the theme picker', e));
 
     // ---- what the reader sees for the module that is mounted ----
     // The side nav is the active module's own tree. The module picker (#388) switches modules: in the bar when wide, the drawer's first row when narrow (ONE menu on a phone, the drawer).
@@ -209,7 +209,7 @@ export function mountApp(container, config) {
             clearTimeout(timer);
             stopRoute();
             router.destroy();
-            themeWatch.disconnect(); dropLooks?.();
+            themeWatch.disconnect(); dropLooks();
             narrow.removeEventListener('change', onNarrow);
             await host.destroy();
             for (const svc of [tasks, notify, dialogs]) svc.destroy();

@@ -7,6 +7,7 @@
 [part="header"] { flex: none; display: flex; align-items: center; gap: var(--space-3); min-height: var(--app-header-h); padding: var(--pad-header); padding-top: env(safe-area-inset-top); padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); background: var(--color-panel); border-bottom: 1px solid var(--color-border); }
 
 [part="header"][hidden] { display: none; }
+:host([data-pk-wait]) { visibility: hidden; } /* a saved theme whose stylesheet is not in yet (js/look-core.js, issue 2394) */
 
 [part="back"] { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-target); min-height: var(--touch-target); margin-inline-start: calc(var(--space-2) * -1); border-radius: var(--radius-sm); color: var(--color-text); font-size: var(--text-lg); text-decoration: none; }
 
