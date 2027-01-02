@@ -130,3 +130,8 @@ test('the sprite has the image-editor icons', () => {
         'effects', 'unite', 'subtract-front', 'intersect', 'exclude-overlap', 'center-in-frame', 'clip-to-below', 'adjustment-layer'];
     assert.deepEqual(want.filter(n => !have.has(n)), []);
 });
+
+test('the sprite carries the third-party icon notices, so they travel with every copy (#2367)', () => {
+    const svg = fs.readFileSync(new URL('../icons.svg', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    for (const s of ['Copyright (c) 2013-2023 Cole Bemis', 'Copyright (c) 2026 Lucide Icons and Contributors', 'The above copyright notice and this permission notice shall be included', 'Permission to use, copy, modify, and/or distribute']) assert.ok(svg.includes(s), `core/icons.svg is missing: ${s}`);
+});
