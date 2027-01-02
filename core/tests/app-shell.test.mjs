@@ -27,7 +27,7 @@ test('the config: defaults, the first bar module is home', () => {
     assert.equal(c.routing, 'hash');
     assert.equal(c.home, 'orders');
     assert.equal(c.modules[1].title, 'reports');
-    assert.deepEqual(c.theme, { default: 'dark', param: 'theme' });
+    assert.deepEqual(c.theme, { default: 'dark', param: 'theme', picker: true });
     assert.equal(c.search.placeholder, 'Search');
     assert.equal(readConfig({ ...base, search: false }).search, null);
     assert.equal(readConfig({ modules: [{ id: 'about', menu: 'settings', load }, { id: 'orders', load }] }).home, 'orders');

@@ -1,6 +1,7 @@
 import { loadElements } from '../../js/loader.js';
 import { safeHref } from '../../js/safe-url.js';
 import { mediaBelow } from '../../js/breakpoints.js';
+import { mountLooks } from '../../js/looks.js';
 
 // pk-app-frame: the app frame a Blazor PkApp (or any host) needs, driven by data: the nav rows, the current row and the branches to open, the module list,
 // the breadcrumb trail and the search results come in as props; the page is the default slot, a footer the footer slot. The composition is the one
@@ -32,7 +33,14 @@ export default Base => class extends Base {
         this.part('picker').addEventListener('pk-select', e => e.stopPropagation());
         this.part('settings').addEventListener('pk-select', e => { e.stopPropagation(); this.emit('pk-theme-toggle', {}, { cancelable: false }); });
     }
-    disconnected() { this.$mo?.disconnect(); this.$mq?.removeEventListener('change', this.$mqf); }
+    disconnected() { this.$mo?.disconnect(); this.$mq?.removeEventListener('change', this.$mqf); this.$looks = this.$looks?.(); }
+
+    // The theme picker is on unless no-theme-picker is set (#2387); it needs nothing from the host.
+    looks() {
+        if (this.noThemePicker) { this.$looks = this.$looks?.(); return; }
+        const item = this.part('theme');
+        this.$looks ??= mountLooks(this.part('settings'), item);
+    }
 
     footer() {
         const has = !!this.querySelector(':scope > [slot="footer"]'), span = this.$f ??= this.part('footer');
@@ -41,6 +49,7 @@ export default Base => class extends Base {
 
     updated() {
         this.footer();
+        this.looks();
         const brand = this.part('brand'), href = safeHref(this.brandHref);
         brand.textContent = this.brand;
         if (href) brand.setAttribute('href', href); else brand.removeAttribute('href');

@@ -65,6 +65,35 @@ async function demo(t, width, { hash = '#/orders', app = 'index.html', search = 
 }
 
 export const appShellCases = [
+    ['mountApp theme picker (#2387): the settings menu offers Original and Glass with no config, Glass loads its stylesheet and is remembered, and theme.picker: false leaves it out', async t => {
+        const { mountApp, defineModule } = await src('js/app.js'), address = location.href; // the app writes its route into the runner's address: put it back for the cases after this one
+        const mod = defineModule({ id: 'a', title: 'A', routes: [{ path: '/', page: 'custom', config: { mount: host => { const h1 = host.ownerDocument.createElement('h1'); h1.textContent = 'A'; host.append(h1); } } }] });
+        const el = document.createElement('div'); t.stage('').append(el);
+        const config = extra => ({ modules: [{ id: 'a', title: 'A', load: async () => mod }], storage: { prefix: 'pk-t2387' }, ...extra });
+        const items = () => [...el.querySelectorAll('pk-menu-item[data-look]')], link = () => document.head.querySelector('link[data-pk-look]');
+        localStorage.removeItem('pk-t2387.look');
+        let app = mountApp(el, config());
+        await until(() => items().length === 2 && items()[1].shadowRoot, 'the two theme choices');
+        t.eq(items().map(i => `${i.textContent}${i.hasAttribute('checked') ? '*' : ''}`).join(), 'Original*,Glass', 'Original is ticked to start with');
+        t.ok(!link(), 'no theme stylesheet until one is chosen');
+        items()[1].click();
+        await until(() => link()?.sheet && document.documentElement.dataset.look === 'glass', 'the Glass stylesheet to load');
+        t.ok(getComputedStyle(document.body).backgroundImage.includes('radial-gradient'), 'the page takes the dot grid with no class to add');
+        t.eq(getComputedStyle(el.querySelector('pk-app-shell')).backgroundColor, 'rgba(0, 0, 0, 0)', 'and the shell lets it show');
+        await app.destroy();
+        t.ok(!link() && !document.documentElement.dataset.look, 'destroy takes the theme off again');
+        app = mountApp(el, config());
+        await until(() => link() && items()[1]?.hasAttribute('checked'), 'the choice to come back');
+        items()[0].click();
+        await until(() => !link(), 'Original to remove the stylesheet');
+        await app.destroy();
+        app = mountApp(el, config({ theme: { picker: false } }));
+        await wait(400);
+        t.eq(items().length, 0, 'theme.picker: false offers no choice');
+        await app.destroy();
+        localStorage.removeItem('pk-t2387.look');
+        history.replaceState(history.state, '', address);
+    }],
     ['mountApp on a phone: the one hamburger opens the drawer, every module of the config is in it, and choosing one navigates and closes it', async t => {
         const s = await demo(t, 375, { hash: '#/overview' });
         const toggle = s.d.querySelector('[data-nav-toggle]');

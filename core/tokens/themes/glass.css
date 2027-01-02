@@ -1,6 +1,6 @@
 /* Optional theme "Glass" (#2273): glass surfaces, a dot-grid canvas and an ink primary button. Link it after plainkit.css (one plain file, no imports; copy it into any flat asset folder).
    It has a light and a dark mode, following data-theme. It sets existing tokens (colour, shadow, radius, the #1814 surface tokens) and the documented card hooks; no element is changed.
-   Canvas: add class="glass-canvas" to the page root (body or the app wrapper) for the #eef0f3 ground (blue-black in dark) with a 22px dot grid. Elements that read --surface-tint (dialog, drawer, dropdown,
+   Canvas: the app shells' theme picker (#2387) needs nothing; elsewhere add class="glass-canvas" to the page root (body or the app wrapper) for the #eef0f3 ground (blue-black in dark) with a 22px dot grid. Elements that read --surface-tint (dialog, drawer, dropdown,
    navbar, popover, command palette, app shell) blur and tint themselves and fall back to solid under reduced transparency, more contrast or no backdrop-filter. pk-card has no blur
    part, so the theme tints it only and returns it to solid under the same two media conditions. Primary buttons take --color-accent-fill: ink in light, near-white with dark text in dark. */
 [data-theme="light"] {
@@ -51,9 +51,11 @@
     --surface-border-highlight: rgba(255, 255, 255, 0.1);
     --glass-dot: #2c313c;
 }
+/* The app shells paint their own ground: let the canvas on <body> show through. */
+html[data-look="glass"] pk-app-shell, html[data-look="glass"] pk-app-frame::part(shell) { background: transparent; }
 /* The heat map mixes the fill under light text, so it keeps a blue fill in dark. */
 [data-theme="dark"] pk-heat-map { --color-accent-fill: #2276d7; }
 [data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--surface-tint); --pk-card-radius: var(--radius-lg); }
-[data-theme="light"] .glass-canvas, [data-theme="dark"] .glass-canvas { background-color: var(--color-bg); background-image: radial-gradient(circle, var(--glass-dot) 1px, transparent 1px); background-size: 22px 22px; }
+[data-theme="light"] .glass-canvas, [data-theme="dark"] .glass-canvas, html[data-look="glass"] body { background-color: var(--color-bg); background-image: radial-gradient(circle, var(--glass-dot) 1px, transparent 1px); background-size: 22px 22px; }
 @media (prefers-reduced-transparency: reduce) { [data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--color-panel); } }
-@media (prefers-contrast: more) { [data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--color-panel); } [data-theme="light"] .glass-canvas, [data-theme="dark"] .glass-canvas { background-image: none; } }
+@media (prefers-contrast: more) { [data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--color-panel); } [data-theme="light"] .glass-canvas, [data-theme="dark"] .glass-canvas, html[data-look="glass"] body { background-image: none; } }
