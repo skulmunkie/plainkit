@@ -729,6 +729,9 @@ layoutCases.push(
             t.ok(h(search).height >= min && h(search).height > 0, `${at}: the search box is ${Math.round(h(search).height)}px tall`);
             for (const r of rows) t.ok(h(r).height >= min, `${at}: a clickable row is ${Math.round(h(r).height)}px tall`);
             for (const b of boxes) t.ok(h(b).height >= min && h(b).width >= min, `${at}: a checkbox is ${Math.round(h(b).width)}x${Math.round(h(b).height)}px`);
+            // Issue 2374: the toolbar holds the search box's height before it arrives, so the list below does not move when it does.
+            const held = parseFloat(win.getComputedStyle(dt.part('toolbar')).minHeight);
+            if (phone) t.ok(held >= h(search).height - 0.5, `${at}: the toolbar holds ${held}px for a ${h(search).height}px search box`);
             if (!phone) t.ok(h(rows[0]).height < 44, `${at}: desktop rows stay compact (${Math.round(h(rows[0]).height)}px)`);
             fr.remove();
         }
