@@ -91,3 +91,11 @@ test('image inside link text: [![alt](img)](href) is a link around an img; hosti
     assert.equal(find(g, 'a').filter(n => n.attrs.href).length, 0);
     assert.equal(find(g, 'a').length === 0 || find(g, 'a').every(n => !n.attrs.href), true);
 });
+
+test('a text over the preview limit ends with the same shortened notice as the basic renderer (#2333)', async () => {
+    const { renderMarkdown: basic, MAX_PREVIEW } = await import('./render.js');
+    const long = 'a'.repeat(MAX_PREVIEW + 10);
+    const notice = f => f.kids.at(-1);
+    assert.equal(notice(renderMarkdown(long, doc)).attrs.class, 'pk-md-truncated');
+    assert.deepEqual(notice(renderMarkdown(long, doc)), notice(basic(long, doc)));
+});

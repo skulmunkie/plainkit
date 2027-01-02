@@ -68,7 +68,7 @@ export const byCommand = {
 /** A pasted http, https or mailto address over a selected piece of one line makes that text a link; null for anything else (the paste then proceeds as usual). */
 export function pasteLink(text, a, b, pasted) {
     const [s, e] = norm(text, a, b), u = String(pasted ?? '').trim();
-    if (s === e || text.slice(s, e).includes('\n') || !/^(https?:\/\/|mailto:)\S+$/i.test(u)) return null;
+    if (s === e || text.slice(s, e).includes('\n') || !/^(\w+:\/\/|mailto:)\S+$/i.test(u)) return null;
     const r = insertLink(text, s, e, u);
     return r.error ? null : r;
 }
