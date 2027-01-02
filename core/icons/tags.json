@@ -75,6 +75,7 @@
   "flip-vertical": ["mirror", "reflect", "flip"],
   "folder": ["directory", "files", "group"],
   "folder-open": ["directory", "browse", "files"],
+  "glasses-3d": ["three-d", "glasses", "preview", "stereo", "anaglyph", "view"],
   "globe": ["world", "web", "language"],
   "glow": ["halo", "light", "effect", "editor"],
   "gradient": ["fade", "blend", "ramp"],
