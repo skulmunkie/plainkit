@@ -141,7 +141,7 @@ export async function mountGallery(container, options = {}) {
     const { state, g } = Object.assign(m, { g: m.store.module('gallery', GALLERY_STATE), app: m.store.module('app', APP_THEME) });
     state.theme = m.opts.theme ?? currentTheme(doc.documentElement);
     state.width = m.opts.width ?? g.get('width');
-    state.glass = g.get('glass') && state.theme === 'light';
+    state.glass = g.get('glass');
     state.scale = m.bare ? 1 : g.get('scale');
     state.open = new Set(m.bare ? [] : g.get('open'));
     if (m.opts.theme) setTheme(doc.documentElement, m.opts.theme);
@@ -151,8 +151,6 @@ export async function mountGallery(container, options = {}) {
     // A scoped mount with no address of its own opens the first view of its scope (the address says so from then on).
     if (!addressOf(win).hash && isScoped(m.opts) && !collection()) goTo(initialHash(m.rt.tree()), true);
     const set = (patch, key) => {
-        // Glass is a light theme: choosing dark, by any switch, turns it off.
-        if (patch.theme === 'dark' && state.glass) { patch.glass = false; g.set('glass', false); }
         Object.assign(state, patch); if (key) g.set(key, patch[key]); if ('glass' in patch) paintGlass(doc, patch.glass); m.rt.refreshFrames(patch); m.chrome?.paint();
     };
     if (state.glass) paintGlass(doc, true);
@@ -163,7 +161,7 @@ export async function mountGallery(container, options = {}) {
         m.chrome = createChrome({ doc, B, hosted: false, state, on, pageUrl: m.rt.pageUrl, navVariant: m.rt.navVariant, sections: () => m.hostSections,
             settings: chromeSettings(g),
             act: { go: goTo, theme: next => { setTheme(doc.documentElement, next); m.app.set('theme', next); set({ theme: next }); },
-                width: w => { doc.documentElement.dataset.width = w; set({ width: w }, 'width'); }, glass: on => { if (on) { setTheme(doc.documentElement, 'light'); m.app.set('theme', 'light'); set({ theme: 'light' }); } set({ glass: on }, 'glass'); }, scale: v => set({ scale: v }, 'scale') } });
+                width: w => { doc.documentElement.dataset.width = w; set({ width: w }, 'width'); }, glass: on => set({ glass: on }, 'glass'), scale: v => set({ scale: v }, 'scale') } });
         m.view = m.chrome.view;
         container.replaceChildren(m.chrome.shell);
     }

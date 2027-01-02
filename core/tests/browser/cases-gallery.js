@@ -19,20 +19,21 @@ async function open(t, hash = '', search = '', width = 1280) {
 }
 
 export const galleryCases = [
-    ['gallery: the Display menu turns on the Glass theme for the gallery and its framed samples, and choosing dark turns it off (#2329)', async t => {
+    ['gallery: the Display menu turns on the Glass theme for the gallery and its framed samples, and it stays on in light and dark (#2329, #2388)', async t => {
         const p = await open(t, '#/elements/pk-button');
         const item = () => p.doc.querySelector('#gx-bar pk-menu-item[data-glass]'), glass = d => { const c = d?.querySelector('.glass-canvas'); return Boolean(c) && d.defaultView.getComputedStyle(c).backgroundImage.includes('radial-gradient'); };
         t.ok(!glass(p.doc), 'the gallery is not glass to start with');
         item().click();
         await until(() => glass(p.doc), 'the page to take the glass canvas');
-        t.eq(p.doc.documentElement.getAttribute('data-theme'), 'light', 'glass is a light theme, so the page turns light');
         t.ok(item().hasAttribute('checked'), 'the menu item is ticked');
         await p.go('#/samples/layouts/shell');
         const framed = () => { const d = p.view().querySelector('iframe.gx-page-frame')?.contentDocument; return d?.body?.firstElementChild ? d.defaultView.getComputedStyle(d.documentElement).getPropertyValue('--glass-dot') + (glass(d) ? ' dots' : '') : null; };
         await until(() => framed()?.includes('dots'), 'a framed sample to take the glass canvas too');
-        p.doc.documentElement.setAttribute('data-theme', 'dark');
-        await until(() => !glass(p.doc) && framed() === '', 'dark to turn glass off');
-        t.ok(!item().hasAttribute('checked'), 'and the menu item is unticked');
+        for (const [theme, dot] of [['dark', '#2c313c'], ['light', '#d5d8de']]) {
+            p.doc.documentElement.setAttribute('data-theme', theme);
+            await until(() => glass(p.doc) && framed() === `${dot} dots`, `glass to stay on in ${theme}`);
+            t.ok(item().hasAttribute('checked'), `the menu item stays ticked in ${theme}`);
+        }
     }],
 
     ['gallery: every foundation, every overview and the sample lists draw a titled page, and none logs a problem or says "Not found" (the views are one module, #401)', async t => {

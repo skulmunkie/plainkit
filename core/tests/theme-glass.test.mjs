@@ -30,3 +30,15 @@ test('the old atomm name is gone: no atomm.css is built and no source names it (
     assert.match(css, /glass-canvas/);
     assert.doesNotMatch(css, /atomm/i);
 });
+
+test('glass has a dark mode: its own tokens, AA text on the canvas and glass, and a readable primary fill (#2388)', () => {
+    const dark = css.match(/\[data-theme="dark"\] \{([^}]*)\}/)?.[1] ?? '';
+    const v = n => dark.match(new RegExp(`--${n}: (#[0-9a-f]{6})`))?.[1] ?? assert.fail(`dark glass sets --${n}`);
+    const tint = dark.match(/--surface-tint: rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/);
+    assert.ok(tint, 'dark glass sets a tint');
+    const canvas = rgb(v('color-bg')), glass = over(tint.slice(1, 4).map(Number), canvas, Number(tint[4]));
+    for (const n of ['color-text', 'color-muted', 'color-accent']) for (const bg of [canvas, glass]) assert.ok(contrastRatio(rgb(v(n)), bg) >= 4.5, `${n} on ${bg}`);
+    for (const fill of ['color-accent-fill', 'color-accent-fill-hover']) assert.ok(contrastRatio(rgb(v('btn-primary-fg')), rgb(v(fill))) >= 4.5, `text on ${fill}`);
+    assert.match(css, /\[data-theme="dark"\] pk-card \{[^}]*--surface-tint|\[data-theme="dark"\] pk-card[ ,]/);
+    for (const q of ['prefers-reduced-transparency: reduce', 'prefers-contrast: more']) assert.match(css, new RegExp(`@media \\(${q}\\)[^\\n]*\\[data-theme="dark"\\] pk-card`));
+});

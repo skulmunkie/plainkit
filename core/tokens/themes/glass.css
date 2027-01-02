@@ -1,8 +1,8 @@
 /* Optional theme "Glass" (#2273): glass surfaces, a dot-grid canvas and an ink primary button. Link it after plainkit.css (one plain file, no imports; copy it into any flat asset folder).
-   Light only: the dark theme keeps its own tokens. It sets existing tokens (colour, shadow, radius, the #1814 surface tokens) and the documented card hooks; no element is changed.
-   Canvas: add class="glass-canvas" to the page root (body or the app wrapper) for the #eef0f3 ground with a 22px dot grid. Elements that read --surface-tint (dialog, drawer, dropdown,
+   It has a light and a dark mode, following data-theme. It sets existing tokens (colour, shadow, radius, the #1814 surface tokens) and the documented card hooks; no element is changed.
+   Canvas: add class="glass-canvas" to the page root (body or the app wrapper) for the #eef0f3 ground (blue-black in dark) with a 22px dot grid. Elements that read --surface-tint (dialog, drawer, dropdown,
    navbar, popover, command palette, app shell) blur and tint themselves and fall back to solid under reduced transparency, more contrast or no backdrop-filter. pk-card has no blur
-   part, so the theme tints it only and returns it to solid under the same two media conditions. Primary buttons take --color-accent-fill, which the theme sets to the ink colour. */
+   part, so the theme tints it only and returns it to solid under the same two media conditions. Primary buttons take --color-accent-fill: ink in light, near-white with dark text in dark. */
 [data-theme="light"] {
     --color-bg: #eef0f3;
     --color-text: #17181a;
@@ -22,7 +22,38 @@
     --surface-border-highlight: rgba(255, 255, 255, 0.85);
     --glass-dot: #d5d8de;
 }
-[data-theme="light"] pk-card { --pk-card-bg: var(--surface-tint); --pk-card-radius: var(--radius-lg); }
-[data-theme="light"] .glass-canvas { background-color: var(--color-bg); background-image: radial-gradient(circle, var(--glass-dot) 1px, transparent 1px); background-size: 22px 22px; }
-@media (prefers-reduced-transparency: reduce) { [data-theme="light"] pk-card { --pk-card-bg: var(--color-panel); } }
-@media (prefers-contrast: more) { [data-theme="light"] pk-card { --pk-card-bg: var(--color-panel); } [data-theme="light"] .glass-canvas { background-image: none; } }
+/* Dark: the same look on a blue-black ground. The ink fill turns over: a near-white primary button with dark text. */
+[data-theme="dark"] {
+    --color-bg: #101216;
+    --color-panel: #1c1f26;
+    --color-flyout: #23262f;
+    --color-input: #262a33;
+    --color-input-border: #3a404c;
+    --color-surface: #262a33;
+    --color-surface-alt: #232730;
+    --color-text: #eceef2;
+    --color-muted: #a3a9b6;
+    --color-muted-strong: #b6bcc8;
+    --color-border: #2c313c;
+    --color-accent: #8ab4ff;
+    --color-accent-hover: #a8c7ff;
+    --color-accent-fill: #eceef2;
+    --color-accent-fill-hover: #d2d6de;
+    --btn-primary-fg: #17181a;
+    --color-link: #8ab4ff;
+    --color-link-hover: #a8c7ff;
+    --radius-lg: 18px;
+    --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.5);
+    --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.5);
+    --surface-tint: rgba(34, 38, 48, 0.72);
+    --surface-blur: 18px;
+    --surface-saturate: 140%;
+    --surface-border-highlight: rgba(255, 255, 255, 0.1);
+    --glass-dot: #2c313c;
+}
+/* The heat map mixes the fill under light text, so it keeps a blue fill in dark. */
+[data-theme="dark"] pk-heat-map { --color-accent-fill: #2276d7; }
+[data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--surface-tint); --pk-card-radius: var(--radius-lg); }
+[data-theme="light"] .glass-canvas, [data-theme="dark"] .glass-canvas { background-color: var(--color-bg); background-image: radial-gradient(circle, var(--glass-dot) 1px, transparent 1px); background-size: 22px 22px; }
+@media (prefers-reduced-transparency: reduce) { [data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--color-panel); } }
+@media (prefers-contrast: more) { [data-theme="light"] pk-card, [data-theme="dark"] pk-card { --pk-card-bg: var(--color-panel); } [data-theme="light"] .glass-canvas, [data-theme="dark"] .glass-canvas { background-image: none; } }

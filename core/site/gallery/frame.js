@@ -21,7 +21,7 @@ export function sampleDoc(html, { theme = 'dark', scale = 1, script = '', patter
         + `<script type="module" src="frame-boot.js"></script></body></html>`;
 }
 
-// The Glass theme (light only) on one document, the gallery's own or a sample's: its stylesheet and with it the dot grid on every .glass-canvas (the class does nothing without the stylesheet).
+// The Glass theme (light and dark) on one document, the gallery's own or a sample's: its stylesheet and with it the dot grid on every .glass-canvas (the class does nothing without the stylesheet).
 export function paintGlass(doc, on) {
     const link = doc.head.querySelector('link[data-gx-glass]');
     if (on && !link) doc.head.append(h(doc, 'link', { rel: 'stylesheet', href: new URL(GLASS_CSS, import.meta.url).href, 'data-gx-glass': true }));
