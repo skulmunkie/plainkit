@@ -134,7 +134,7 @@ test('pasting an address over a selection links it; anything else is not taken',
     const r = pasteLink('see site now', 4, 8, ' https://x.test\n');
     assert.equal(r.text, 'see [site](https://x.test) now'); assert.equal(r.text.slice(r.start, r.end), 'site');
     assert.equal(pasteLink('mail me', 0, 4, 'mailto:a@example.com').text, '[mail](mailto:a@example.com) me');
-    for (const p of ['text', JS + 'alert(1)', 'http://a b', 'http://a)b', 'data:x', '']) assert.equal(pasteLink('site', 0, 4, p), null);
+    for (const p of ['text', JS + 'alert(1)', 'http://a b', 'http://a)b', 'data:x', '', 'http:x', 'https:/x', 'ftp://x']) assert.equal(pasteLink('site', 0, 4, p), null);
     assert.equal(pasteLink('site', 2, 2, 'https://x.test'), null); assert.equal(pasteLink('a\nb', 0, 3, 'https://x.test'), null);
 });
 

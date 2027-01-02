@@ -2,7 +2,7 @@
 // resolving. Only pk-markdown imports it, so pk-markdown-editor's preview chunk stays as small as it was. Nothing here writes markup: nodes are built by
 // render.js's ext hook with createElement/setAttribute, and every address is checked again after it is resolved.
 import { parseMarkdown, parseInline, safeMdUrl } from './parse.js';
-import { renderAst, MAX_PREVIEW } from './render.js';
+import { renderMarkdown } from './render.js';
 import { isSafeUrl } from '../safe-url.js';
 
 /** An image source: http, https or relative (never mailto). */
@@ -115,13 +115,5 @@ const ext = (n, el, inl) => {
  * the address to use (null drops it, an unsafe result is dropped too); an in-page #anchor is not passed to it.
  */
 export function renderDocs(text, doc = document, opts = {}) {
-    const s = String(text ?? ''), cut = s.length > MAX_PREVIEW;
-    const frag = renderAst(finish(parseDocs(cut ? s.slice(0, MAX_PREVIEW) : s), opts), doc, ext);
-    if (cut) {
-        const p = doc.createElement('p');
-        p.setAttribute('class', 'pk-md-truncated');
-        p.appendChild(doc.createTextNode('Preview shortened: the text is longer than ' + MAX_PREVIEW + ' characters.'));
-        frag.appendChild(p);
-    }
-    return frag;
+    return renderMarkdown(text, doc, s => finish(parseDocs(s), opts), ext);
 }

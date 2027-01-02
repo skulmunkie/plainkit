@@ -32,10 +32,10 @@ export function renderAst(ast, doc = document, ext) {
     return frag;
 }
 
-/** Markdown text to a DocumentFragment, safe for untrusted input (see the hostile corpus test). */
-export function renderMarkdown(text, doc = document) {
+/** Markdown text to a DocumentFragment, safe for untrusted input (see the hostile corpus test). The documentation renderer passes its own `parse` and `ext`. */
+export function renderMarkdown(text, doc = document, parse = parseMarkdown, ext) {
     const s = String(text ?? '');
-    const frag = renderAst(parseMarkdown(s.length > MAX_PREVIEW ? s.slice(0, MAX_PREVIEW) : s), doc);
+    const frag = renderAst(parse(s.slice(0, MAX_PREVIEW)), doc, ext);
     if (s.length > MAX_PREVIEW) {
         const p = doc.createElement('p');
         p.setAttribute('class', 'pk-md-truncated');
