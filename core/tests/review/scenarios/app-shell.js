@@ -113,7 +113,7 @@ export default {
         }
         if (t.shot === 'settings-menu') {
             t.visible('pk-menu-item[value=theme]', 'the theme switch');
-            t.ok(/theme/i.test(t.text('pk-menu-item[value=theme]')), 'the theme switch says which theme it turns on');
+            t.ok(/^(Light|Dark) mode$/.test(t.text('pk-menu-item[value=theme]').trim()), 'the mode switch says which mode it turns on');
             t.inViewport('pk-menu-item[value=theme]');
         }
     },
