@@ -28,7 +28,7 @@ test('findChrome returns the first path that exists, null when none does, and re
 
 test('chromeArgs are the flags that work on this repository, with a desktop-sized window', () => {
     const args = chromeArgs({ profile: '/tmp/p', url: 'http://localhost:5341/tests/browser/', extra: '--no-sandbox  --foo' });
-    assert.deepEqual(args, ['--headless=new', '--disable-gpu', '--no-first-run', '--user-data-dir=/tmp/p', '--window-size=1280,900', '--no-sandbox', '--foo', 'http://localhost:5341/tests/browser/']);
+    assert.deepEqual(args, ['--headless=new', '--disable-gpu', '--no-first-run', '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4', '--user-data-dir=/tmp/p', '--window-size=1280,900', '--no-sandbox', '--foo', 'http://localhost:5341/tests/browser/']);
 });
 
 test('summarizeReport counts the run and is strict about what a good report is', () => {
