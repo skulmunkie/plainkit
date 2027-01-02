@@ -60,7 +60,7 @@ export default Base => class extends Base {
             res.addEventListener('pointerdown', e => this.rDown(e));
             res.addEventListener('pointermove', e => this.rMove(e));
             res.addEventListener('pointerup', e => this.rUp(e));
-            res.addEventListener('pointercancel', () => { this.$r = null; });
+            res.addEventListener('pointercancel', () => { this.$rz = null; });
             res.addEventListener('keydown', e => this.rKey(e));
         }
         syncDialog(this, dlg);
@@ -68,14 +68,15 @@ export default Base => class extends Base {
     }
     disconnected() { const d = this.part('panel'); if (d.open) d.close(); }
     changed(name) {
-        if (name === 'open') {
-            if (this.open && this.resizable && this.resizeKey && !(this.width > 0)) {
-                try { const saved = Number(localStorage.getItem(`pk-drawer-w:${this.resizeKey}`)); if (saved > 0) this.width = saved; } catch (e) { this.log.debug('resizeKey read failed', e); }
-            }
-            syncDialog(this, this.part('panel')); this.empty();
-        }
+        if (name === 'open') { syncDialog(this, this.part('panel')); this.empty(); }
+    }
+    // The saved width, read when the drawer is first drawn open, so one that starts open gets it too.
+    restore() {
+        if (!this.open || !this.resizable || !this.resizeKey || this.width > 0) return;
+        try { const saved = Number(localStorage.getItem(`pk-drawer-w:${this.resizeKey}`)); if (saved > 0) this.width = saved; } catch (e) { this.log.debug('resizeKey read failed', e); }
     }
     updated() {
+        this.restore();
         const dlg = this.part('panel'), res = this.part('resize'), side = normalizeSide(this.side);
         res.hidden = !this.resizable || side === 'bottom';
         const vw = globalThis.innerWidth || 0;
@@ -103,17 +104,17 @@ export default Base => class extends Base {
         e.stopPropagation(); e.preventDefault();
         const res = this.part('resize'), dlg = this.part('panel');
         res.setPointerCapture?.(e.pointerId);
-        this.$r = { id: e.pointerId, x: e.clientX, w: dlg.offsetWidth || clampDrawerWidth(this.width, this.minWidth, this.maxWidth, globalThis.innerWidth || 0) };
+        this.$rz = { id: e.pointerId, x: e.clientX, w: dlg.offsetWidth || clampDrawerWidth(this.width, this.minWidth, this.maxWidth, globalThis.innerWidth || 0) };
     }
     rMove(e) {
-        const r = this.$r; if (!r) return;
+        const r = this.$rz; if (!r) return;
         const side = normalizeSide(this.side);
         const next = side === 'left' ? r.w + (e.clientX - r.x) : r.w - (e.clientX - r.x);
         this.width = clampDrawerWidth(next, this.minWidth, this.maxWidth, globalThis.innerWidth || 0);
     }
     rUp(e) {
-        const r = this.$r; if (!r) return;
-        this.$r = null;
+        const r = this.$rz; if (!r) return;
+        this.$rz = null;
         this.part('resize').releasePointerCapture?.(e.pointerId);
         this.commitWidth(this.width);
     }

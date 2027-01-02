@@ -1099,4 +1099,36 @@ overlaysCases.push(
         const el = await t.mount('<pk-drawer heading="Cart"><p>Item one</p><p>Item two</p></pk-drawer>'); await t.settle();
         t.eq(Math.round(el.getBoundingClientRect().height), 0, 'once defined, a closed drawer still takes no room');
     }],
+
+    ['drawer resizable (#2229): the handle sits on the inner edge and the keyboard and a drag change the width, within min and max', async t => {
+        for (const [side, grow] of [['right', 'ArrowLeft'], ['left', 'ArrowRight']]) {
+            const el = await t.mount(`<pk-drawer side="${side}" heading="Filters" resizable min-width="300" max-width="500">Body</pk-drawer>`);
+            el.open = true; await t.settle(); await new Promise(r => setTimeout(r, 250));
+            const panel = el.part('panel'), handle = el.part('resize'), got = [];
+            el.addEventListener('pk-width-change', e => got.push(e.detail.width));
+            const p = panel.getBoundingClientRect(), h = handle.getBoundingClientRect();
+            t.ok(Math.abs(side === 'right' ? h.left - p.left : p.right - h.right) <= 2 && Math.abs(h.height - p.height) <= 2, `${side}: the handle runs the full inner edge`);
+            const press = key => handle.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            const width = () => Math.round(panel.getBoundingClientRect().width);
+            press('Home'); await t.settle(); t.eq(width(), 300, `${side}: Home is the minimum`);
+            press(grow); await t.settle(); t.eq(width(), 316, `${side}: the arrow toward the page widens`);
+            press('End'); await t.settle(); t.eq(width(), 500, `${side}: End is the maximum`);
+            press('Home'); await t.settle();
+            const x = handle.getBoundingClientRect().left + 3, dir = side === 'right' ? -1 : 1;
+            const at = (type, clientX) => handle.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientX, clientY: 100 }));
+            at('pointerdown', x); at('pointermove', x + dir * 80); at('pointerup', x + dir * 80); await t.settle();
+            t.eq(width(), 380, `${side}: dragging 80px widens by 80px`);
+            t.eq(got.at(-1), 380, `${side}: the event carries the width`);
+            t.eq(handle.getAttribute('aria-valuenow'), '380');
+            el.open = false; el.remove();
+        }
+    }],
+
+    ['drawer resizable (#2229): a saved width is restored, also when the drawer starts open', async t => {
+        localStorage.setItem('pk-drawer-w:case-2229', '420');
+        const el = await t.mount('<pk-drawer open heading="Filters" resizable resize-key="case-2229">Body</pk-drawer>');
+        await new Promise(r => setTimeout(r, 250));
+        t.eq(Math.round(el.part('panel').getBoundingClientRect().width), 420);
+        el.open = false; localStorage.removeItem('pk-drawer-w:case-2229');
+    }],
 );

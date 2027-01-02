@@ -106,7 +106,7 @@
       "type": "string",
       "default": "",
       "reflect": false,
-      "description": "Optional localStorage key suffix to persist and restore the drawer width."
+      "description": "Optional key under which the drawer width is saved in the browser and restored."
     }
   ],
   "slots": [
@@ -142,10 +142,7 @@
     },
     {
       "name": "pk-width-change",
-      "detail": "{ width: number }",
-      "detailProps": {
-        "width": "number"
-      },
+      "detail": {"width": "number"},
       "description": "The user resized the drawer width."
     }
   ],
