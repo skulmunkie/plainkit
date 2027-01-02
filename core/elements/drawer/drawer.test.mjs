@@ -2,13 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { normalizeSide, lockedAxis, dragOffset, shouldClose, swipeOutcome, axisOf } from './drawer.js';
+import { normalizeSide, lockedAxis, dragOffset, shouldClose, swipeOutcome, axisOf, clampDrawerWidth } from './drawer.js';
 
 test('an unknown side is a right drawer', () => {
     assert.equal(normalizeSide('top'), 'right');
     assert.equal(normalizeSide('bottom'), 'bottom');
     assert.equal(axisOf('bottom'), 'y');
     assert.equal(axisOf('left'), 'x');
+});
+
+test('clampDrawerWidth clamps between minWidth, maxWidth, and viewport width', () => {
+    assert.equal(clampDrawerWidth(100, 240, 600, 1200), 240);
+    assert.equal(clampDrawerWidth(800, 240, 600, 1200), 600);
+    assert.equal(clampDrawerWidth(900, 240, 0, 700), 700);
+    assert.equal(clampDrawerWidth(450, 240, 600, 1200), 450);
 });
 
 test('a drag has no axis until it has moved a few pixels, then takes the larger one', () => {

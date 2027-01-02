@@ -58,6 +58,16 @@
       "map": "prop",
       "prop": "closeLabel"
     },
+    { "name": "Resizable", "prop": "resizable", "type": "bool" },
+    {
+      "name": "Width",
+      "prop": "width",
+      "type": "int",
+      "bind": { "event": "pk-width-change", "value": "detail.width" }
+    },
+    { "name": "MinWidth", "prop": "minWidth", "type": "int" },
+    { "name": "MaxWidth", "prop": "maxWidth", "type": "int" },
+    { "name": "ResizeKey", "prop": "resizeKey", "type": "string" },
     {
       "name": "Wide",
       "type": "bool",
