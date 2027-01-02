@@ -74,7 +74,8 @@ export function build(sources = loadSources(), tagSource = loadTags()) {
     const symbols = sources // sprite order: filename order (matches the source folder listing, stable across runs)
         .map(({ name, text }) => `  <symbol id="${name}" viewBox="0 0 24 24">${text.trim().replace(/^<svg viewBox="0 0 24 24">/, '').replace(/<\/svg>$/, '')}</symbol>`)
         .join('\n');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols}\n</svg>\n`;
+    const notice = fs.readFileSync(path.join(root, 'NOTICE.txt'), 'utf8').replace(/\r\n/g, '\n'); // third-party licences that must travel with every copy of the sprite (#2367)
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg">\n<!--\n${notice}-->\n${symbols}\n</svg>\n`;
 
     const spriteBytes = Buffer.byteLength(svg.replace(/\n/g, '\r\n'), 'utf8');
 

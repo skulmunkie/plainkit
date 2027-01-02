@@ -4,6 +4,10 @@ The source of truth for every icon in the SDK sprite (`core/icons.svg`, generate
 This is phase 1 of issue #111: the grid, the rule set and the build. Coverage is the first real batch (what the SDK
 already needs), not the full ~120-icon wishlist; the gallery browse page is `gallery/#/foundations/icons` (core/site/gallery/icons-view.js).
 
+## Third-party notices
+
+Some icons are identical to or derived from Feather (MIT) and Lucide (ISC). `NOTICE.txt` holds both licences; the build writes it into the sprite as a comment, so every package and download carries it. Replacing those icons with our own is issue #2378; third-party libraries as namespaced packs is #2379.
+
 ## Grid
 
 Confirmed by inspecting the icons already in the sprite (39 at the time; the count now is the number of files in `src/`) (`search`, `settings`, `trash`,
