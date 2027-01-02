@@ -165,7 +165,8 @@ export const formCases = [
 
     ['input: money shows the plain number while editing and the formatted amount when left, and keeps the number in value', async t => {
         const el = await t.mount('<pk-input format="money" value="1234.5"></pk-input>');
-        const i = el.part('control'); t.eq(i.value, '1,234.50'); t.eq(el.part('currency').textContent, '$');
+        const i = el.part('control'); for (let n = 0; n < 100 && !i.value; n++) await new Promise(r => setTimeout(r, 10)); // the money code is a lazy part (#2375)
+        t.eq(i.value, '1,234.50'); t.eq(el.part('currency').textContent, '$');
         i.dispatchEvent(new Event('focus')); await t.settle(); t.eq(i.value, '1234.5');
         await type(t, i, '$99.999'); t.eq(el.value, '99.999');
         i.dispatchEvent(new Event('blur')); await t.settle(); t.eq(i.value, '100.00'); t.eq(el.value, '99.999');
