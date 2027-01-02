@@ -26,14 +26,14 @@ export function createChrome({ doc, B, hosted, state, settings, act, on, pageUrl
     const radios = (head, attr, rows, current, scoped) => [el('pk-menu-item', { type: 'header', 'data-nav-scope': scoped, hidden: scoped }, head),
         ...rows.map(([v, l]) => el('pk-menu-item', { type: 'radio', [`data-${attr}`]: v, checked: v === current, 'data-nav-scope': scoped, hidden: scoped }, l))];
     const display = withNav => el('pk-dropdown', { placement: 'bottom-end' }, el('pk-button', { slot: 'trigger', variant: 'ghost' }, 'Display'),
-        ...(withNav ? radios('Navigation', 'nav', [['side', 'Side'], ['top', 'Top']], 'side', true) : []), ...radios('Viewport', 'set-width', [['desktop', 'Desktop'], ['phone', 'Phone 375']], 'desktop'), ...radios('Text size', 'scale', SCALES, '1'));
+        ...(withNav ? radios('Navigation', 'nav', [['side', 'Side'], ['top', 'Top']], 'side', true) : []), ...radios('Viewport', 'set-width', [['desktop', 'Desktop'], ['phone', 'Phone 375']], 'desktop'), ...radios('Text size', 'scale', SCALES, '1'), el('pk-menu-item', { type: 'checkbox', 'data-glass': true }, 'Glass theme'));
     const at = name => (hosted ? {} : { slot: name }); // the stack has no slots
     const title = el('strong', { id: 'gx-title' }), back = el('pk-button', { variant: 'ghost', icon: true, id: 'gx-back', href: `${B()}/samples`, label: 'Back' }, el('pk-icon', { name: 'chevron-left' }));
     const theme = el('pk-button', { variant: 'ghost', id: 'gx-theme', 'data-toggle-theme': true }), open = el('pk-button', { variant: 'ghost', id: 'gx-open', href: `${B()}/samples`, target: '_blank', rel: 'noopener', label: 'Open in a new page' }, 'Open');
     const details = el('pk-button', { variant: 'ghost', toggle: true, id: 'gx-inspect', 'aria-controls': 'gx-inspector', hidden: true }, 'Details');
     const bar = el('pk-toolbar', { ...at('header'), id: 'gx-bar', role: 'toolbar', 'aria-label': 'Preview settings' }, display(false), details);
     const pagebar = el('pk-toolbar', { ...at('header'), id: 'gx-pagebar', role: 'toolbar', 'aria-label': 'Page preview', hidden: true }, back, title, display(true), theme, open);
-    const view = el('div', { id: 'gx-view' }), handle = el('div', { id: 'gx-resize', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the inspector', tabindex: 0, hidden: true });
+    const view = el('div', { id: 'gx-view', class: 'glass-canvas' }), handle = el('div', { id: 'gx-resize', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize the inspector', tabindex: 0, hidden: true });
     const body = el('pk-stack', { fill: true, gap: 'none', id: 'gx-body' }), drawer = el('pk-drawer', { docked: true, id: 'gx-inspector', heading: 'Inspector', 'aria-label': 'Inspector' }, el('div', { id: 'gx-inspector-body' }));
     body.append(view, handle, drawer);
     // the embed's own nav column and its phone button come first; the site app has its own
@@ -48,6 +48,7 @@ export function createChrome({ doc, B, hosted, state, settings, act, on, pageUrl
     function paint() {
         for (const b of shell.querySelectorAll('[data-set-theme]')) setAttr(b, 'pressed', b.dataset.setTheme === state.theme);
         for (const b of shell.querySelectorAll('[data-set-width]')) setAttr(b, 'checked', b.dataset.setWidth === state.width);
+        for (const b of shell.querySelectorAll('pk-menu-item[data-glass]')) setAttr(b, 'checked', Boolean(state.glass));
         for (const i of shell.querySelectorAll('pk-menu-item[data-scale]')) setAttr(i, 'checked', Number(i.dataset.scale) === state.scale);
         const full = cur.full;
         shell.toggleAttribute('data-full', Boolean(full));
@@ -116,6 +117,7 @@ export function createChrome({ doc, B, hosted, state, settings, act, on, pageUrl
         const w = e.target.closest('[data-set-width]'); if (w) act.width(w.dataset.setWidth);
         const go = e.target.closest('[data-goto]'); if (go) act.go(go.dataset.goto);
         const sc = e.target.closest('pk-menu-item[data-scale]'); if (sc) act.scale(Number(sc.dataset.scale));
+        if (e.target.closest('pk-menu-item[data-glass]')) act.glass(!state.glass);
     });
     paint();
     return {

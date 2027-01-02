@@ -3,7 +3,7 @@
 // can reach into them to set the theme and text size.
 // Framework-free; ES module.
 
-import { PAGE_CSS } from './paths.js';
+import { PAGE_CSS, GLASS_CSS } from './paths.js';
 import { SCRIPT_NAME, DESTROY_EVENT } from './pattern-mount.js';
 import { applyDynamic } from '../../js/dynamic.js';
 import { on, h } from '../../js/mount-support.js';
@@ -17,14 +17,22 @@ export const PHONE_WIDTH = 375;
 export function sampleDoc(html, { theme = 'dark', scale = 1, script = '', pattern = '' } = {}) {
     return `<!doctype html><html lang="en" data-theme="${theme}" data-scale="${scale}"${script ? ` data-boot="${script}"` : ''}${SCRIPT_NAME.test(pattern) ? ` data-pattern="${pattern}"` : ''}><head><meta charset="utf-8">`
         + `<meta name="viewport" content="width=device-width, initial-scale=1"><base href="${GALLERY_BASE}">`
-        + `${PAGE_CSS.map(h => `<link rel="stylesheet" href="${h}">`).join('')}<link rel="stylesheet" href="frame.css"></head><body>${html}`
+        + `${PAGE_CSS.map(h => `<link rel="stylesheet" href="${h}">`).join('')}<link rel="stylesheet" href="frame.css"></head><body class="glass-canvas">${html}`
         + `<script type="module" src="frame-boot.js"></script></body></html>`;
 }
 
-export function applyToFrame(frame, { theme, scale, width }) {
+// The Glass theme (light only) on one document, the gallery's own or a sample's: its stylesheet and with it the dot grid on every .glass-canvas (the class does nothing without the stylesheet).
+export function paintGlass(doc, on) {
+    const link = doc.head.querySelector('link[data-gx-glass]');
+    if (on && !link) doc.head.append(h(doc, 'link', { rel: 'stylesheet', href: new URL(GLASS_CSS, import.meta.url).href, 'data-gx-glass': true }));
+    if (!on) link?.remove();
+}
+
+export function applyToFrame(frame, { theme, scale, width, glass }) {
     const doc = frame.contentDocument;
     if (doc?.documentElement) {
         if (theme) doc.documentElement.setAttribute('data-theme', theme);
+        if (glass !== undefined && doc.body) paintGlass(doc, glass);
         if (scale) {
             doc.documentElement.dataset.dyn = `font-size:${(14 * scale).toFixed(2)}px`;
             applyDynamic(doc.documentElement);
@@ -39,10 +47,11 @@ export function applyToFrame(frame, { theme, scale, width }) {
 
 // A full-page frame: the page inside scrolls itself, so the frame is never resized to its content; only its width (desktop is the whole
 // stage, phone a centred 375px device) and the theme and text size inside change.
-export function applyToPage(frame, { theme, scale, width }) {
+export function applyToPage(frame, { theme, scale, width, glass }) {
     const doc = frame.contentDocument;
     if (doc?.documentElement) {
         if (theme) doc.documentElement.setAttribute('data-theme', theme);
+        if (glass !== undefined && doc.body) paintGlass(doc, glass);
         if (scale !== undefined) {
             doc.documentElement.dataset.dyn = `font-size:${scale === 1 ? '' : `${(14 * scale).toFixed(2)}px`}`;
             applyDynamic(doc.documentElement);

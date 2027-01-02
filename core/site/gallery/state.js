@@ -6,9 +6,9 @@ import { createStore } from '../../js/store.js';
 
 export const GALLERY_STATE = withLegacy({
     version: 1,
-    defaults: { width: 'desktop', scale: 1, inspector: '', w: 0, open: [] },
+    defaults: { width: 'desktop', glass: false, scale: 1, inspector: '', w: 0, open: [] },
     schema: { width: { enum: ['desktop', 'phone'] }, scale: { min: 0.5, max: 2 }, inspector: { enum: ['', '1', '0'] }, w: { min: 0, max: 4000 }, open: { maxLength: 4000 } },
-    persist: ['width', 'scale', 'inspector', 'w', 'open'],
+    persist: ['width', 'glass', 'scale', 'inspector', 'w', 'open'],
     legacy: { width: 'pk-gallery-width', scale: 'pk-gallery-scale', inspector: 'pk-gallery-inspector', w: 'pk-gallery-inspector-w', open: 'pk-gallery-open' },
 });
 

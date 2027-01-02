@@ -1,6 +1,20 @@
 {
     "allow": [
         {
+            "rule": "S3",
+            "path": "core/site/gallery/frame.js",
+            "count": 1,
+            "reason": "glass-canvas is the Glass theme's documented page-root hook (themes/glass.css); no pk-* element draws it, and the class does nothing until the reader turns the theme on. Owner approved.",
+            "issue": "https://github.com/skulmunkie/plainkit/issues/2329"
+        },
+        {
+            "rule": "S3",
+            "path": "core/site/gallery/preview.html",
+            "count": 1,
+            "reason": "glass-canvas is the Glass theme's documented page-root hook (themes/glass.css); no pk-* element draws it, and the class does nothing until the reader turns the theme on. Owner approved.",
+            "issue": "https://github.com/skulmunkie/plainkit/issues/2329"
+        },
+        {
             "rule": "P2",
             "path": "core/samples/app/app.js",
             "count": 1,
